@@ -18,3 +18,7 @@
   X-Robots-Tag: noindex
 /bda/*
   X-Robots-Tag: noindex
+/sw.js
+  Cache-Control: no-cache
+/offline.js
+  Cache-Control: no-cache
