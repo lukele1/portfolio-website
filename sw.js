@@ -1,8 +1,8 @@
 // Offline copy of the field tools. Saves every tool page + the files they need
 // the first time someone opens the site online, then serves them with no internet.
-const V = 'tools-2026-11-30a';
+const V = 'tools-2026-11-30b';
 const PAGES = ['/', '/700/', '/800/', '/uhf/', '/vhf/', '/700-800/', '/uhf-vhf/', '/anritsu/', '/report/', '/calc/', '/practice/', '/bda/'];
-const FILES = ['/offline.js', '/report/banner.png',
+const FILES = ['/offline.js', '/guides.js', '/report/banner.png',
   '/report/ocr/tesseract.min.js', '/report/ocr/worker.min.js', '/report/ocr/eng.traineddata.gz',
   '/report/ocr/tesseract-core-lstm.wasm.js', '/report/ocr/tesseract-core-simd-lstm.wasm.js', '/report/ocr/tesseract-core-relaxedsimd-lstm.wasm.js'];
 const FONTS = ['https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap',

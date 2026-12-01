@@ -228,6 +228,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 .guide{border-color:var(--accent)}.guide summary{color:var(--accent)}.gl{padding-left:20px;margin:6px 0}.gl li{margin:5px 0}
 </style>
 <script src="/offline.js" defer></script>
+<script src="/guides.js"></script>
 </head>
 <body>
 <div class="top"><div class="in">
@@ -336,6 +337,7 @@ function calc(s,chans,ants,band){
 /*CALC-END*/
 
 // ---------- rendering helpers ----------
+const GUIDE=window.GUIDE||{start:()=>'',sweep:()=>'',testDL:()=>'Use an <b>unused test frequency</b> in the band, not an assigned channel.',ulmax:()=>'',gain:()=>''};
 const P = t => `<span class="port">${t}</span>`;
 const inp = (k,ph='',scope='s') => `<input data-k="${scope}.${k}" id="i-${scope}-${k}" inputmode="decimal" placeholder="${ph}" value="${(S[scope][k]??'')}">`;
 const fld = (k,label,ph='',extra='') => `<div class="fld"><label for="i-s-${k}">${label}</label>${extra||inp(k,ph)}</div>`;
@@ -445,9 +447,9 @@ return `<details class="how guide"><summary>Step by step: reading the donor on t
 function render(){
   const B=BAND, H=[];
   H.push(card('','Site',`<div class="fields">
-    ${['name:Site','date:Date','tech:Tech','model:BDA model'].map(x=>{const [k,l]=x.split(':');return `<div class="fld"><label for="i-site-${k}">${l}</label><input data-k="site.${k}" id="i-site-${k}" value="${S.site[k]??''}" style="font-family:var(--sans)"></div>`}).join('')}
+    ${['name:Site','code:Site code (file names)','date:Date','tech:Tech','model:BDA model'].map(x=>{const [k,l]=x.split(':');return `<div class="fld"><label for="i-site-${k}">${l}</label><input data-k="site.${k}" id="i-site-${k}" value="${S.site[k]??''}" style="font-family:var(--sans)"></div>`}).join('')}
     ${fld('mi','Miles to tower','e.g. 3')}${fld('cap','AHJ gain cap (dB)','blank = none')}</div>
-    <p class="note">DL range ${B.dl}. ${B.ulrule}.</p>`).replace('<span class="n"></span>',''));
+    <p class="note">DL range ${B.dl}. ${B.ulrule}.</p>${GUIDE.start([B])}`).replace('<span class="n"></span>',''));
 
   H.push(card('0A','Sweep the lines',
     `<p class="use"><b>Use:</b> Anritsu in cable &amp; antenna (VNA) mode. Proves the coax and connectors are good before anything gets powered.</p>`+
@@ -455,7 +457,7 @@ function render(){
       `Calibrate (Open / Short / Load) at the <b>end of your test cable</b>.`,
       `Anritsu ${P('VNA port 1 / Reflection')} → test cable → donor cable.`,
       `Save Return Loss and DTF. Then do the same on the <b>DAS</b> cable, unhooked from the BDA ${P('DAS / Server')} port.`])+
-    how('Anritsu settings',[['Mode','Vector Network Analyzer (cable &amp; antenna)'],['Measurement','Return Loss, then DTF Return Loss'],['Frequency','Start/Stop around your band ('+B.sweep+')'],['Limit line','−12 dB, pass/fail on'],['DTF distance','0 ft to the last antenna (or the donor)'],['Save','Name it SITE_TEST_LOCATION, e.g. SITE_DTF_DONOR']])+
+    GUIDE.sweep([B])+
     `<div class="fields">${fld('rlDonor','Donor line return loss (dB)','−18')}${fld('rlDas','DAS line return loss (dB)','−16')}</div>`+
     `<p class="note">Pass: the trace stays below −12 dB across the band. A spike on DTF at 140 ft means a bad connector, kink or water about 140 ft down the cable.</p>`,'BDA OFF'));
 
@@ -463,7 +465,7 @@ function render(){
   H.push(card('0B','Antenna verification',
     `<p class="use"><b>Use:</b> Anritsu (or a signal generator) to inject + the <b>PCTEL</b> to read at each antenna. Proves every service antenna is connected and radiating, and gives you real DAS loss.</p>`+
     hook('Hook up',[`At the head end: Anritsu ${P('Sig gen out')} (or the signal generator OUT) → the <b>DAS</b> cable, still unhooked from the BDA ${P('DAS / Server')} port.`,
-      `CW tone at your injected level: <b>0 dBm</b> from the Anritsu, or <b>+10 dBm</b> if you use a signal generator that goes that high. Type it in the <b>Injected</b> box below. Use an <b>unused test frequency</b> in the band, <b>not</b> an assigned channel. Ask your lead which one.`])+
+      `CW tone at your injected level: <b>0 dBm</b> from the Anritsu, or <b>+10 dBm</b> if you use a signal generator that goes that high. Type it in the <b>Injected</b> box below. ${GUIDE.testDL([B])}`])+
     hook('Walk it with the PCTEL',[`Set the PCTEL to scan that same test frequency.`,
       `Take it to each service antenna and hold the PCTEL antenna <b>right at the antenna</b> if you can reach it (or straight under it). Same spot and distance every time.`,
       `Write down the reading for each antenna in the table below.`,
@@ -558,7 +560,7 @@ function render(){
       `<b>Gain check (Anritsu):</b> BDA disconnected first. Anritsu ${P('Sig gen out')} at the real donor level (about −60, <b>never above −30 dBm</b>) → BDA ${P('Donor')}. BDA ${P('DAS / Server')} → <b>30 dB pad</b> → Anritsu ${P('RF In')}. Enter the pad as external loss.`,
       `<b>UL noise:</b> BDA ${P('Donor')} → <b>30 dB pad</b> → Anritsu ${P('RF In')}. RBW 10 kHz, no radios keyed. Must be under −43 dBm (FCC). Look outside the band too: no spurs.`,
       `Reconnect everything, torque it, clear alarms.`])+
-    OG([B])+eq('Gain check = Power OUT − Power IN (same channel)',[['','Power OUT','in','gOut'],['−','Power IN','in','gIn']],'Measured gain (dB)','gchk')+verdictBox('gchk')+
+    OG([B])+GUIDE.ulmax([B])+GUIDE.gain([B])+eq('Gain check = Power OUT − Power IN (same channel)',[['','Power OUT','in','gOut'],['−','Power IN','in','gIn']],'Measured gain (dB)','gchk')+verdictBox('gchk')+
     `<div class="fields">${fld('ulNoise','UL noise reading (dBm)','−68')}</div>`));
 
   H.push(card(12,'Finish and prove it',

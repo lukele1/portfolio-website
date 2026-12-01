@@ -1,0 +1,106 @@
+// Anritsu step-by-step guides shared by every band worksheet (700, 800, UHF, VHF, 700/800, UHF/VHF).
+// Each guide is a fold-out box inside the worksheet step where you take that reading.
+(function () {
+  const P = t => `<span class="port">${t}</span>`;
+  const big = B => B.key === '700' || B.key === '800';
+  const TESTF = { '700': { dl: '772.000', ul: '802.000' }, '800': { dl: '855.000', ul: '810.000' }, 'UHF': { dl: '460.000', ul: '465.000' }, 'VHF': { dl: '154.000', ul: '154.000' } };
+  const ol = items => `<ol class="gl">${items.map(x => `<li>${x}</li>`).join('')}</ol>`;
+  const ex = (t, b) => `<p class="explain"><b>${t}</b> ${b}</p>`;
+  const fn = n => `<code>SITE_${n}</code>`;
+  const box = (title, body, id) => `<details class="how guide"${id ? ` id="${id}"` : ''}><summary>${title}</summary><div class="b">${body}</div></details>`;
+  const padOn = '<span class="gpad on">PAD ON</span>', padOff = '<span class="gpad off">PAD OFF</span>';
+  const each = (bands, f) => bands.length > 1 ? bands.map(B => `<b>${B.name}:</b> ${f(B)}`).join('<br>') : f(bands[0]);
+
+  const start = bands => box('Before you start: Anritsu ports, the 30 dB pad, saving screenshots',
+    ex('Ports on the S412E:', `${P('VNA Port 1')} for sweeps. ${P('RF In')} for the spectrum analyzer. ${P('Sig gen out')} for the test tone (on some units it shares Port 1, check your front panel).`) +
+    ex('Two rules that save the Anritsu:', `RF In gets damaged at <b>+33 dBm</b>, so anything coming out of the BDA goes through a <b>30 dB pad</b> first. And never put the generator into a cable that's still hooked to a powered BDA.`) +
+    `<table class="gtab">` +
+    [['0A Sweep', 'No pad. The sweep is on VNA Port 1.'], ['0B Antenna check', 'No pad. The Anritsu is the generator.'], ['1 Isolation', padOff + ' External Loss 0'], ['4 Donor / Power IN', padOff + ' External Loss 0'], ['11 Output, gain step, noise, max UL, spurious', padOn + ' External Loss 30'], ['11 Measured system gain', padOn + ' External Loss 30']]
+      .map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('') +
+    `</table>` +
+    ex('The rule:', `pad on = External Loss 30. Pad off = External Loss 0. Change both together, every time. Check the left side of the screen: "30.0 dB Ext Loss" shows when it's on. Why not leave the pad on for everything? Donor and isolation signals are weak (−40 to −100), and the pad lifts your floor from about −110 to about −80, so a weak isolation leak just disappears.`) +
+    ex('Bring:', `cal kit (open / short / load) or the auto-cal module, a good test jumper, a 30 dB pad, DC block if you have one, charged battery, and a USB stick for the files.`) +
+    `<p class="explain"><b>How to save a screenshot:</b></p>` +
+    ol([`<b>Get the screen right first.</b> Markers on, Marker Table on if you're reading more than one, the trace settled.`,
+      `<b>Open Save:</b> Shift → File (7) → <b>Save</b>.`,
+      `<b>Pick the type:</b> Change Type → <b>JPEG</b>. That's the picture for the report.`,
+      `<b>Pick where:</b> Change Save Location → the USB stick or SD card, one folder per site. Internal memory fills up.`,
+      `<b>Type the name</b> from the list below. Caps, underscores, no spaces. Put your site code in the <b>Site code</b> box above and every name on this page fills in with it.`,
+      `<b>Tap Enter.</b> The file name flashes at the bottom. That's your proof it saved.`,
+      `<b>Save it twice if it matters</b> (sweeps, donor, isolation): once as JPEG, once as <b>Measurement</b> so you can reopen the real trace later in Line Sweep Tools.`]) +
+    ex('Speed it up:', '<b>Change Quick Name</b> lets you set your own buttons (site code, DL, UL, ISO, DTF). Then a name is three taps instead of typing.') +
+    ex('Before you leave site:', 'plug the stick into your laptop and open a few. A blank or wrong screenshot is a trip back.') +
+    `<table class="gtab">` +
+    [['0A', 'RL_DONOR', 'Return Loss, donor line, limit line on'], ['0A', 'DTF_DONOR', 'DTF, donor line, worst peak marked'], ['0A', 'RL_DAS', 'Return Loss, DAS line'], ['0A', 'DTF_DAS', 'DTF, DAS line, to the last antenna'],
+     ['1', 'ISO_A', 'DL test tone, marker on it'], ['1', 'ISO_B', 'UL test tone, marker on it'],
+     ['4', 'DL_DONOR', 'Donor channels, Marker Table on'],
+     ['11', 'DL_OUT', 'BDA output, every channel marked, 30 dB Ext Loss showing'], ['11', 'GAIN_STEP_1', 'One channel before +10 dB (then _2 after)'],
+     ['11', 'UL_NOISE_ON', 'Wide span, BDA on (then _OFF with RF off)'], ['11', 'UL_MAX', 'UL test tone at the BDA\'s limit'], ['11', 'UL_SPUR', 'Wide span past both band edges'], ['11', 'GAIN_DL', 'Measured system gain, marker on the tone (GAIN_UL for uplink)']]
+      .map(r => `<tr><td>${r[0]}</td><td>${fn(r[1])}<br><small>${r[2]}</small></td></tr>`).join('') +
+    `</table><p class="note">More than one donor or DAS line? Add a number: ${fn('DTF_DAS2')}. Second band on the same site? Add it: ${fn('ISO_A_800')}.</p>`);
+
+  const sweep = (bands, range) => box('Step by step: sweeping on the Anritsu',
+    ol([`<b>Hook up:</b> BDA <b>off</b>. Unhook the cable you're sweeping from the BDA. Test jumper on ${P('VNA Port 1')}.`,
+      `<b>Mode:</b> Shift → Mode (9) → <b>Cable &amp; Antenna Analyzer</b> (VNA).`,
+      `<b>Freq:</b> Start / Stop ${range || each(bands, B => B.sweep)}.`,
+      `<b>Calibrate:</b> Shift → Calibrate (2) → Start Cal. Put open, short and load on the <b>end of the test jumper</b> (not on the Anritsu), one at a time when it asks. Cal again any time you change frequency or jumper.`,
+      `<b>Measurement:</b> Return Loss. Limit line on at <b>−12 dB</b> (or your company's number), pass/fail on.`,
+      `<b>Connect the cable</b> and read the worst point across the band. Save: ${fn('RL_DONOR')} or ${fn('RL_DAS')}.`,
+      `<b>Now DTF:</b> Measurement → DTF Return Loss. Distance 0 to just past the end of the run (last antenna, or the donor). Enter the cable type so distance and loss come out right.`,
+      `<b>Read the peaks:</b> Marker → Peak Search. Write down the biggest peak and how far out it is. Save: ${fn('DTF_DONOR')} or ${fn('DTF_DAS')}.`,
+      `<b>Do the other line</b> the same way: donor first, then DAS.`]) +
+    ex('What good looks like:', `Return Loss stays under the limit line across the whole band. On DTF, small bumps at each connector and splitter, and the last antenna at the end.`) +
+    ex('A tall spike on DTF:', `bad connector, crushed or kinked cable, or water. The distance tells you where to walk to. Fix it and sweep again.`) +
+    ex('Return Loss "fails" but DTF looks clean:', `check your cal and your jumper first. A bad jumper fails every line.`));
+
+  const testDL = bands => `Use an <b>unused test frequency</b>, not an assigned channel. Our standard: ${bands.map(B => `<b>${B.name} → ${TESTF[B.key].dl} MHz</b>`).join(', ')}. Check it's empty on the Anritsu first.`;
+
+  const ulmax = bands => box('Step by step: max uplink output and spurious emissions on the Anritsu',
+    `<p class="explain"><b>Hook up:</b> signal generator → BDA ${P('DAS / Server')} port. BDA ${P('Donor')} → <b>30 dB pad</b> → Anritsu ${P('RF In')}. Both cables off the BDA, so the tone never reaches an antenna.</p>` +
+    `<p class="explain"><b>A. Max uplink output</b></p>` +
+    ol([`${padOn} Amplitude → External Loss <b>30 dB</b>. Ref Level <b>+30 dBm</b>, Input Atten <b>20 dB</b>.`,
+      `<b>Tone:</b> an unused UL test frequency. Our standard: ${bands.map(B => `${B.name} → ${TESTF[B.key].ul}`).join(', ')} MHz. Check it's empty first. Start the generator around <b>−50 dBm</b>.`,
+      `<b>Anritsu:</b> Center = the UL test frequency, Span 1 MHz, RBW 3 kHz, VBW 1 kHz, Max Hold, Marker 1 on the tone.`,
+      `<b>Turn the tone up</b> a few dB at a time. The output climbs with it, then stops. Where it stops is the <b>max uplink output</b>. Don't keep pushing past that.`,
+      `<b>Save:</b> ${fn('UL_MAX')}. The number goes in the report's Max Uplink Output box.`]) +
+    ex('Good:', `it tops out near the UL limit set in the GUI (example: 14.1 dBm).`) +
+    `<p class="explain"><b>B. Uplink spurious emissions</b> (same hookup, tone still on)</p>` +
+    ol([`Pad on, External Loss 30. Ref Level +20 dBm, Atten 20, RBW 10 kHz, VBW 3 kHz, Average.`,
+      `<b>Wide span</b> so you see past both band edges: ${each(bands, B => big(B) ? 'about 70 MHz around the band' : 'about 10 MHz around the band')}.`,
+      `<b>Markers</b> on the band edges, and on anything sticking up outside the band.`,
+      `<b>Save:</b> ${fn('UL_SPUR')}.`]) +
+    ex('Good:', `your tone and the band's hump, then it drops off at the edges with nothing poking up outside. A spike outside the band = a spur or the start of oscillation, find it before you leave. The FCC limit for signal booster spurious emissions is generally −13 dBm, check with your lead.`) +
+    ex('Done:', 'generator off before you unhook anything.'));
+
+  const gain = bands => box('Step by step: measured system gain on the Anritsu (both cables off)',
+    `<p class="explain"><b>Hook up:</b> BDA on, <b>both cables off the BDA</b> so the tone never reaches an antenna (these are real channel frequencies).<br><b>Downlink:</b> signal generator → BDA ${P('Donor')}. BDA ${P('DAS / Server')} → <b>30 dB pad</b> → ${P('RF In')}.<br><b>Uplink:</b> flip it. Generator → BDA ${P('DAS / Server')} on the UL frequency. BDA ${P('Donor')} → 30 dB pad → ${P('RF In')}.</p>` +
+    ol([`${padOn} Amplitude → External Loss <b>30 dB</b>. Ref Level <b>+20 dBm</b>, Atten <b>10 dB</b>.`,
+      `<b>Generator:</b> CW at about the real donor level (−55 dBm is our usual, <b>never above −30</b>), on the channel's frequency.`,
+      `<b>Anritsu:</b> Center = that frequency, Span 1 MHz, RBW 3 kHz, VBW 1 kHz. Marker 1 on the tone.`,
+      `<b>Gain = marker reading − generator level.</b> Example: −55 in, +4.2 out = 59.2 dB. Put the two numbers in the gain check above, and in the report's Measured System Gain table.`,
+      `<b>Next channel:</b> on a control channel site you usually only do the control channel. On a traffic site, every channel.`,
+      `<b>Save</b> one screenshot each way: ${fn('GAIN_DL')} and ${fn('GAIN_UL')}.`]) +
+    ex('Good:', `within about <b>2 dB</b> of the GUI gain.`) +
+    ex('All about the same amount low?', 'check for attenuation in the GUI. Real gain = GUI gain − attenuation.') +
+    ex('Turn off:', 'generator off and pad off before you hook the cables back up.'));
+
+  window.GUIDE = { start, sweep, testDL, ulmax, gain, TESTF };
+
+  // styles for the bits the worksheets don't already have
+  const css = document.createElement('style');
+  css.textContent = '.gpad{display:inline-block;font:700 11px/1 var(--mono,monospace);padding:3px 6px;border-radius:4px;margin-right:4px;color:#fff}.gpad.on{background:#b42318}.gpad.off{background:#1e7d3a}code.fnx{white-space:nowrap}.gtab{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}.gtab tr{display:block;border-top:1px solid var(--line,#2a3a4a);padding:7px 0}.gtab td{display:block;padding:1px 0}.gtab td:first-child{font-weight:600}.gtab small{opacity:.75}';
+  document.head.appendChild(css);
+
+  // fill the site code into every SITE_ file name on the page
+  const codeInput = () => document.querySelector('input[data-k$="site.code"]');
+  const fill = () => {
+    const v = ((codeInput() || {}).value || '').trim().toUpperCase().replace(/[^A-Z0-9-]+/g, '') || 'SITE';
+    document.querySelectorAll('code').forEach(c => {
+      if (!c.dataset.fn) { if (!/^SITE_/.test(c.textContent)) return; c.dataset.fn = c.textContent.slice(5); c.classList.add('fnx'); }
+      const t = v + '_' + c.dataset.fn; if (c.textContent !== t) c.textContent = t;
+    });
+  };
+  let q = 0; const later = () => { if (!q) q = requestAnimationFrame(() => { q = 0; fill(); }); };
+  document.addEventListener('DOMContentLoaded', () => { fill(); new MutationObserver(later).observe(document.body, { childList: true, subtree: true }); });
+  document.addEventListener('input', e => { if (e.target.matches && e.target.matches('input[data-k$="site.code"]')) fill(); });
+})();

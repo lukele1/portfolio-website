@@ -243,6 +243,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 .guide{border-color:var(--accent)}.guide summary{color:var(--accent)}.gl{padding-left:20px;margin:6px 0}.gl li{margin:5px 0}
 </style>
 <script src="/offline.js" defer></script>
+<script src="/guides.js"></script>
 </head>
 <body>
 <div class="top"><div class="in">
@@ -355,6 +356,7 @@ function calc(s,chans,ants,band){
 const BN = PAIR.bands.map(b=>b.name);
 const two = () => String(S.sh.donors||'1')==='2';
 const both = f => PAIR.bands.map((B,i)=>`<b>${B.name}:</b> ${f(B,i)}`).join(' · ');
+const GUIDE=window.GUIDE||{start:()=>'',sweep:()=>'',testDL:()=>'Use an <b>unused test frequency</b> in the band, not an assigned channel.',ulmax:()=>'',gain:()=>''};
 const P = t => `<span class="port">${t}</span>`;
 const path = (k,i) => SHK.includes(k) ? `sh.${k}` : `b.${i}.${k}`;
 const getP = p => { let t=S; for(const x of p.split('.')){ if(t==null) return undefined; t=t[x]; } return t; };
@@ -469,11 +471,11 @@ return `<details class="how guide"><summary>Step by step: reading the donor on t
 function render(){
   uid=0; const H=[];
   H.push(card('','Site',`<div class="fields">
-    ${['name:Site','date:Date','tech:Tech','model:BDA model'].map(x=>{const [k,l]=x.split(':');return `<div class="fld"><label for="site-${k}">${l}</label><input data-k="sh.site.${k}" id="site-${k}" value="${S.sh.site[k]??''}" style="font-family:var(--sans)"></div>`}).join('')}
+    ${['name:Site','code:Site code (file names)','date:Date','tech:Tech','model:BDA model'].map(x=>{const [k,l]=x.split(':');return `<div class="fld"><label for="site-${k}">${l}</label><input data-k="sh.site.${k}" id="site-${k}" value="${S.sh.site[k]??''}" style="font-family:var(--sans)"></div>`}).join('')}
     ${fld('donors','Donor antennas','',0,sel('donors',0,[['1','One donor (both bands)'],['2','Two donors (one per band)']]))}${fld('cap','AHJ gain cap (dB)','blank = none')}</div>
     <p class="note">${both(B=>`DL ${B.dl}, ${B.ulrule}`)}.</p>
     <p class="note">${two()?'<b>Two donors:</b> each band has its own donor, cable and pad in step 2. If they meet at a combiner, put the combiner loss in each band\'s pad.':'<b>One donor:</b> one antenna and one cable feed both bands. Type the cable length once in step 2. Gain, loss per foot and pad stay per band, since they change with frequency.'}</p>
-    <p class="note">Boxes outside the band columns are shared: type them once. Anything that changes with frequency is worked per band, side by side.</p>`));
+    <p class="note">Boxes outside the band columns are shared: type them once. Anything that changes with frequency is worked per band, side by side.</p>${GUIDE.start(PAIR.bands)}`));
 
   H.push(card('0A','Sweep the lines',
     `<p class="use"><b>Use:</b> Anritsu in cable &amp; antenna (VNA) mode. Proves the coax and connectors are good before anything gets powered.</p>`+
@@ -481,7 +483,7 @@ function render(){
       `Calibrate (Open / Short / Load) at the <b>end of your test cable</b>.`,
       `Anritsu ${P('VNA port 1 / Reflection')} → test cable → donor cable.`,
       `Save Return Loss and DTF. Then do the same on the <b>DAS</b> cable, unhooked from the BDA ${P('DAS / Server')} port.`])+
-    how('Anritsu settings',[['Mode','Vector Network Analyzer (cable &amp; antenna)'],['Measurement','Return Loss, then DTF Return Loss'],['Frequency','Start/Stop '+PAIR.sweep],['Limit line','−12 dB, pass/fail on'],['DTF distance','0 ft to the last antenna (or the donor)'],['Save','Name it SITE_TEST_LOCATION, e.g. SITE_DTF_DONOR']])+
+    GUIDE.sweep(PAIR.bands,PAIR.sweep)+
     `<div class="fields">${fld('rlDonor','Donor line return loss (dB)','−18')}${fld('rlDas','DAS line return loss (dB)','−16')}</div>`+
     (two()?`<p class="note"><b>Two donors:</b> sweep each donor run on its own, one per band. Through a combiner, each band only reaches its own antenna, so sweep the shared cable once in each band's range and save each trace separately.</p>`:'')+`<p class="note">Pass: the trace stays below −12 dB across ${PAIR.sweepNote}. A spike on DTF at 140 ft means a bad connector, kink or water about 140 ft down the cable.</p>`,'BDA OFF'));
 
@@ -489,7 +491,7 @@ function render(){
   H.push(card('0B','Antenna verification',
     `<p class="use"><b>Use:</b> Anritsu (or a signal generator) to inject + the <b>PCTEL</b> to read at each antenna. One walk is enough: the same antennas carry both bands. Use a test frequency in either band.</p>`+
     hook('Hook up',[`At the head end: Anritsu ${P('Sig gen out')} (or the signal generator OUT) → the <b>DAS</b> cable, still unhooked from the BDA ${P('DAS / Server')} port.`,
-      `CW tone at your injected level: <b>0 dBm</b> from the Anritsu, or <b>+10 dBm</b> if you use a signal generator that goes that high. Type it in the <b>Injected</b> box below. Use an <b>unused test frequency</b>, <b>not</b> an assigned channel. Ask your lead which one.`])+
+      `CW tone at your injected level: <b>0 dBm</b> from the Anritsu, or <b>+10 dBm</b> if you use a signal generator that goes that high. Type it in the <b>Injected</b> box below. ${GUIDE.testDL(PAIR.bands)}`])+
     hook('Walk it with the PCTEL',[`Set the PCTEL to scan that same test frequency.`,
       `Take it to each service antenna and hold the PCTEL antenna <b>right at the antenna</b> if you can reach it (or straight under it). Same spot and distance every time.`,
       `Write down the reading for each antenna in the table below.`,
@@ -588,7 +590,7 @@ function render(){
       `<b>Gain check (Anritsu):</b> BDA disconnected first. Anritsu ${P('Sig gen out')} at the real donor level (about −60, <b>never above −30 dBm</b>) → BDA ${P('Donor')}. BDA ${P('DAS / Server')} → <b>30 dB pad</b> → Anritsu ${P('RF In')}. Enter the pad as external loss.`,
       `<b>UL noise:</b> BDA ${P('Donor')} → <b>30 dB pad</b> → Anritsu ${P('RF In')}. RBW 10 kHz, no radios keyed. Must be under −43 dBm (FCC). Look outside each band too: no spurs.`,
       `Reconnect everything, torque it, clear alarms.`])+
-    OG(PAIR.bands)+duo(i=>eq('Gain check = Power OUT − Power IN',[['','Power OUT','in','gOut'],['−','Power IN','in','gIn']],'Measured gain (dB)','gchk',i)+vbox('gchk',i)+
+    OG(PAIR.bands)+GUIDE.ulmax(PAIR.bands)+GUIDE.gain(PAIR.bands)+duo(i=>eq('Gain check = Power OUT − Power IN',[['','Power OUT','in','gOut'],['−','Power IN','in','gIn']],'Measured gain (dB)','gchk',i)+vbox('gchk',i)+
       `<div class="fields">${fld('ulNoise','UL noise reading (dBm)','−68',i)}</div>`)));
 
   H.push(card(12,'Finish and prove it',
