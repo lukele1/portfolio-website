@@ -265,7 +265,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <header>
   <h1>BDA Setting Gain · Split antennas, dual band</h1>
   <p class="sheettype">Worksheet: <b>Split antennas, two bands</b> <a href="../commission/">Change type</a></p>
-    <p><b>For a dual-band BDA with separate DL and UL antennas:</b> a DL donor, a UL donor, and DL and UL antennas inside. Pick 700/800 or UHF/VHF in the Site box. Go top to bottom. Physical stuff (site, cable lengths, splitters, building) is typed once. Anything that changes with frequency is worked per band, side by side. Type readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
+      <p><b>For a dual-band BDA with separate DL and UL antennas:</b> a DL donor, a UL donor, and DL and UL antennas inside. Pick 700/800 or UHF/VHF in the Site box. Go top to bottom. Physical stuff (site, cable lengths, splitters, building) is typed once. Anything that changes with frequency is worked per band, side by side. Type readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
   <button type="button" id="mkreport" class="primary">Make report</button>
@@ -412,6 +412,29 @@ const WHY={'0A':"Bad coax or a loose connector makes every reading after this wr
 const MEXPL=`<p class="explain"><b>What this is:</b> the real loss between the BDA and the weakest spot, all in one number: DAS cable, splitters, the antenna and the walls.</p><p class="explain"><b>How:</b> pick a control channel (always on). Read its <b>Power OUT</b> in the BDA GUI. Walk to the weakest spot (the worst grid or the weak area on the heat map), hold the PCTEL at radio height, and read the same channel. Type both dBm readings.</p><p class="explain"><b>Why it helps:</b> the path is the same in both directions, since DL and UL are only 30–45 MHz apart. So the radio's uplink loses this same amount on the way back to the BDA. That gives you a real uplink number without keying up on the live system. Once both boxes are filled, "Radio inside" uses your reading and step 9 uses this path instead of the N, distance and DAS loss guesses.</p>`;
 const TPEXPL=`<p class="explain"><b>What this is:</b> proof that the BDA's GUI reads the tower signal right, since your DL gain is set off those GUI numbers. Do it on the <b>strongest</b> channel (first check) and the <b>weakest</b> (second check). Type the Anritsu's dBm reading and the GUI's Power IN for that same channel. Within 2 dB means you can trust the GUI. Weakest one is a voice channel? Use Max Hold for a few minutes, or use the weakest control channel.</p>`;
 const MEAS=i=>`<div class="measure"><b class="t">Measured on site (replaces the estimate)</b><div class="fields">${fld('pout','BDA Power OUT in the GUI (dBm)','25',i)}${fld('pwalk','PCTEL at the worst spot (dBm)','−72',i)}</div>`+eq('Path loss = Power OUT − PCTEL reading',[['','Power OUT','calc','pout'],['−','PCTEL at worst spot','calc','pwalk']],'Path loss (dB)','mpath',i)+`<p class="note" id="m-src-${i}"></p>`+(i===0?MEXPL:`<p class="explain">Same as the left column, on one of this band's control channels.</p>`)+`</div>`;
+const XG=bands=>`<details class="how guide"><summary>Step by step: cross paths on the Anritsu</summary><div class="b">
+<p class="explain"><b>Same setup as the isolation reads,</b> just different cables and frequencies. Pad off, External Loss 0. Tone at <b>0 dBm</b> (or whatever you type as "Injected").</p>
+<ol class="gl">
+<li><b>Anritsu:</b> Spectrum Analyzer. Ref Level −30 dBm, Atten 0 dB, Span 1 MHz, RBW 3 kHz, VBW 1 kHz, Trace Normal, Marker 1 typed onto the test frequency.</li>
+<li><b>Donor side:</b> ${P('Sig gen out')} → <b>UL donor</b> cable. ${P('RF In')} → <b>DL donor</b> cable. Use the <b>UL test frequency</b> (${bands.map(B=>`${B.name} ${(window.GUIDE&&GUIDE.TESTF&&GUIDE.TESTF[B.key]||{}).ul||''}`).join(', ')} MHz): that's the frequency the UL donor really transmits, so it's what leaks into the DL donor. Read the marker → "Donor UL → donor DL read". Save: SITE_ISO_XD.</li>
+<li><b>DAS side:</b> ${P('Sig gen out')} → <b>DAS DL</b> cable. ${P('RF In')} → <b>DAS UL</b> cable. Use the <b>DL test frequency</b> (${bands.map(B=>`${B.name} ${(window.GUIDE&&GUIDE.TESTF&&GUIDE.TESTF[B.key]||{}).dl||''}`).join(', ')} MHz): the DL antennas transmit DL, so that's what leaks into the UL antennas. Read → "DAS DL → DAS UL read". Save: SITE_ISO_XS.</li>
+${bands.length>1?'<li><b>Second band:</b> same two reads on that band\'s test frequencies.</li>':''}
+</ol>
+<p class="explain"><b>Check the frequency's empty first</b> (tone off), same as isolation.</p>
+<p class="explain"><b>Expect these to read a lot stronger than the loop reads.</b> The two donors are usually a few feet apart, so −40 to −60 is common. That's why this test exists. Tone sitting in the floor? Write the floor number in, it's the safe answer.</p>
+</div></details>`;
+const NG=bands=>`<details class="how guide"><summary>Step by step: desense check on the Anritsu</summary><div class="b">
+<ol class="gl">
+<li><b>Hook up:</b> BDA ${P('Donor UL out')} → <b>30 dB pad</b> → ${P('RF In')}. <span class="gpad on">PAD ON</span> External Loss <b>30 dB</b>. Nobody keys a radio.</li>
+<li><b>Anritsu:</b> Ref Level −20 dBm, Atten 0, RBW 10 kHz, VBW 3 kHz, Trace <b>Average</b>. Center on the middle of the UL band, Span ${bands.map(B=>B.key==='700'||B.key==='800'?`${B.name} about 20 MHz`:`${B.name} about 10 MHz`).join(', ')}.</li>
+<li><b>Marker 1</b> on an empty spot in the middle of the UL band (not on a channel). Use the same marker spot for both reads.</li>
+<li><b>Read 1, DL on:</b> BDA running normally. Let the average settle, read the marker → "UL floor, DL on". Save: SITE_DESENSE_ON.</li>
+<li><b>Read 2, DL off:</b> in the GUI turn <b>DL RF off</b> (leave UL on). Let it settle, read the same marker → "UL floor, DL off". Save: SITE_DESENSE_OFF.</li>
+<li><b>Turn DL back on</b> and check it came back in the GUI before you move on.</li>
+${bands.length>1?'<li><b>Second band:</b> move the center to that band\'s UL range and do both reads again.</li>':''}
+</ol>
+<p class="explain"><b>Good:</b> the two reads are within about 1 dB. <b>Bad:</b> the floor drops a few dB when DL goes off. The DL antennas are leaking into the UL antennas and burying weak radios. Separate them more, or lower DL output.</p>
+</div></details>`;
 const IG=bands=>`<details class="how guide"><summary>Step by step: isolation on the Anritsu</summary><div class="b">
 <p class="explain"><b>Hook up:</b> BDA RF off, all four cables unhooked from the BDA. A tone goes into one cable and the Anritsu listens on the other. Whatever leaks across the air from the donor antenna to the inside antennas (or back) is what you read. The quieter it is, the better.</p>
 <ol class="gl">
@@ -523,10 +546,10 @@ function render(){
       eq('Max DL gain = DL isolation − 20',[['','DL isolation','calc','isoDL'],['−','Margin','fixed','20']],'Max DL gain (dB)','mg',i)+
       eq('UL isolation = Injected − Read B',[['','Injected','calc','injU'],['−','Read B','in','readB']],'UL isolation (dB)','isoUL',i)+
       eq('Max UL gain = UL isolation − 20',[['','UL isolation','calc','isoUL'],['−','Margin','fixed','20']],'Max UL gain (dB)','mgU',i)+vbox('iso',i))+
-    hook('The two cross paths (these can make the BDA deaf)',[`<b>Donor side:</b> ${P('Sig gen out')} → <b>UL donor</b> cable, ${P('RF In')} → <b>DL donor</b> cable, DL test frequency.`,
-      `<b>DAS side:</b> ${P('Sig gen out')} → <b>DAS DL</b> cable, ${P('RF In')} → <b>DAS UL</b> cable, UL test frequency.`,
+    hook('The two cross paths (these can make the BDA deaf)',[`<b>Donor side:</b> ${P('Sig gen out')} → <b>UL donor</b> cable, ${P('RF In')} → <b>DL donor</b> cable, <b>UL</b> test frequency (that's what the UL donor transmits).`,
+      `<b>DAS side:</b> ${P('Sig gen out')} → <b>DAS DL</b> cable, ${P('RF In')} → <b>DAS UL</b> cable, <b>DL</b> test frequency (that's what the DL antennas transmit).`,
       `They can't oscillate (different frequencies), but strong leak overloads the receive side (desense). Do each band.`])+
-    `<div class="fields">${fld('injX','Injected for the cross paths (dBm)','blank = same as A')}</div>`+
+    XG(PAIR.bands)+`<div class="fields">${fld('injX','Injected for the cross paths (dBm)','blank = same as A')}</div>`+
     duo(i=>`<div class="fields">${fld('readXD','Donor UL → donor DL read (dBm)','−70',i)}${fld('readXS','DAS DL → DAS UL read (dBm)','−75',i)}</div>`+
       eq('UL leak into the DL input = UL max out − (Injected − read)',[['','UL max out','calc','ulTx'],['−','Donor cross','calc','xD']],'Leak at DL in (dBm)','leakD',i)+vbox('xD',i)+
       eq('DL leak into the UL input = Strongest out − (Injected − read)',[['','Strongest out','calc','strongOut'],['−','DAS cross','calc','xS']],'Leak at UL in (dBm)','leakS',i)+vbox('xS',i))+
@@ -615,7 +638,7 @@ function render(){
     hook('Desense check (split antennas only)',[`Same UL noise hookup (${P('Donor UL out')} → 30 dB pad → ${P('RF In')}, External Loss 30, RBW 10 kHz, Average, no radios keyed).`,
       `Read the UL noise floor in each band with the <b>DL running</b>. Then turn <b>DL RF off</b> in the GUI and read it again.`,
       `If the floor drops when DL goes off, DL is leaking into the UL side. Save: SITE_DESENSE_ON and SITE_DESENSE_OFF (add the band).`])+
-    duo(i=>`<div class="fields">${fld('nfOn','UL floor, DL on (dBm)','−70',i)}${fld('nfOff','UL floor, DL off (dBm)','−70',i)}</div>`+
+    NG(PAIR.bands)+duo(i=>`<div class="fields">${fld('nfOn','UL floor, DL on (dBm)','−70',i)}${fld('nfOff','UL floor, DL off (dBm)','−70',i)}</div>`+
       eq('Desense = DL on − DL off',[['','DL on','in','nfOn'],['−','DL off','in','nfOff']],'Rise (dB)','dsn',i)+vbox('dsn',i))));
 
   H.push(card(12,'Finish and prove it',
