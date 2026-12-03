@@ -10,6 +10,8 @@
   X-Robots-Tag: noindex
 /uhf-vhf/*
   X-Robots-Tag: noindex
+/split/*
+  X-Robots-Tag: noindex
 /anritsu/*
   X-Robots-Tag: noindex
 /calc/*
