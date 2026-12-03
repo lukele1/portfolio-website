@@ -126,6 +126,7 @@ footer{font-size:13px;color:var(--muted);margin-top:20px}
   .wrap{padding:0}
 }
 .menu .mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:4px 10px 10px}.menu .mgrid a{display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 3px;min-height:40px;border:1px solid var(--line);border-radius:8px;font-weight:600;font-size:13px;line-height:1.15}.menu .mgrid a[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:none}
+.sheettype{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;margin:4px 0 2px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card)}.sheettype a{font-weight:600;color:var(--accent)}
 </style>
 <style id="look-refresh">
 @import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@500;600;700&display=swap');
@@ -225,7 +226,6 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 .measure .t{display:block;color:var(--ok);margin-bottom:2px}
 .explain{font-size:13.5px;margin:6px 0 0;color:var(--ink)}
 .explain b{color:var(--ink)}
-#m-src,[id^="m-src-"]{font-weight:600}
 section.card{counter-reset:st}.gl{list-style:none;padding:0;margin:10px 0;display:grid;gap:10px}
 .gl li{counter-increment:st;position:relative;margin:0;padding:12px 14px 12px 54px;background:var(--soft);border:1px solid var(--line);border-radius:14px;line-height:1.5;cursor:pointer;transition:opacity .15s,border-color .15s}
 .gl li::before{content:counter(st);position:absolute;left:12px;top:11px;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font:700 14px/30px var(--sans);text-align:center}
@@ -264,7 +264,7 @@ code.fn{white-space:nowrap}table.names td:nth-child(2){white-space:nowrap}
   <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i></button>
   <nav class="menu" id="menu">
     <div class="lbl">Worksheets</div>
-    <div class="mgrid"><a href="../700/">700</a><a href="../800/">800</a><a href="../uhf/">UHF</a><a href="../vhf/">VHF</a><a href="../700-800/">700/800</a><a href="../uhf-vhf/">UHF/VHF</a><a href="../split/">Split</a><a href="../split-dual/">Split dual</a></div>
+    <a href="../commission/">Commissioning worksheet<small>Pick the bands and the antenna setup</small></a>
     <div class="lbl">Tools</div>
     <a href="../report/">Commissioning report</a><a href="../practice/">Practice sites</a><a href="../calc/">Link budget calculator</a>
     <a href="../">Home</a>

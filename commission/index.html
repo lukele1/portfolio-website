@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Commissioning worksheet · pick your setup</title>
+<meta name="description" content="Pick the bands and antenna setup and open the right BDA commissioning worksheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+:root{
+  --bg:#f3f5f6; --card:#fff; --ink:#151b20; --muted:#5d6b75; --line:#d5dce0; --soft:#f6f8f9;
+  --in-bg:#fff8e6; --in-line:#d9a520; --calc-bg:#eaf1fa; --calc:#1f5fa8; --accent:#cf5d16;
+  --hook-bg:#eef2f6; --ok:#2e7a33; --ok-bg:#e9f5ea; --bad:#b3261e; --bad-bg:#fbecea; --warn:#8a6100; --warn-bg:#fdf3dc;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0f1418; --card:#171e24; --ink:#e6ecef; --muted:#9aa8b1; --line:#2a343b; --soft:#1b2329;
+  --in-bg:#2a2412; --in-line:#c99a1e; --calc-bg:#182838; --calc:#7fb6f2; --accent:#f08a46;
+  --hook-bg:#1c252c; --ok:#79c77d; --ok-bg:#16291a; --bad:#f08a80; --bad-bg:#33191a; --warn:#e2b552; --warn-bg:#2e2510; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
+a{color:var(--calc)}
+.wrap{max-width:900px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left,0px)) 90px}
+/* top */
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .in{max-width:900px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:10px}
+.top .home{font-weight:700;text-decoration:none;color:var(--ink);margin-right:auto;white-space:nowrap}
+.bands{display:flex;gap:4px}
+.bands a{font:600 13px var(--mono);text-decoration:none;color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:5px 9px;background:var(--card)}
+.bands a[aria-current="page"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.burger{flex:none;width:40px;height:40px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);cursor:pointer;display:grid;place-items:center;position:relative}
+.burger i,.burger i::before,.burger i::after{display:block;width:17px;height:2px;background:currentColor;border-radius:2px;position:relative}
+.burger i::before,.burger i::after{content:"";position:absolute;left:0}.burger i::before{top:-6px}.burger i::after{top:6px}
+.menu{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:54px;width:min(300px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:none}
+.menu.open{display:block}
+.menu .lbl{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:8px 10px 4px}
+.menu a{display:block;padding:9px 10px;border-radius:8px;text-decoration:none;color:var(--ink)}
+.menu a:hover{background:var(--soft)} .menu a small{display:block;color:var(--muted);font-size:12.5px}
+@media (max-width:560px){.bands{display:none}}
+header h1{font-size:clamp(26px,5vw,34px);line-height:1.1;margin:14px 0 4px}
+header p{color:var(--muted);margin:0 0 12px;max-width:68ch}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.tools button{font:600 14px var(--sans);min-height:38px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tools button.danger{color:var(--bad)}.tools button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:12px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+.legend .l1::before{background:var(--in-bg);border:1.5px solid var(--in-line)} .legend .l2::before{background:var(--calc-bg);border:1.5px solid var(--calc)}
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.card h2{font-size:17px;margin:0 0 6px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.card h2 .n{display:inline-grid;place-items:center;min-width:30px;height:26px;padding:0 6px;border-radius:6px;background:var(--ink);color:var(--card);font:600 13px var(--mono)}
+.tag{margin-left:auto;font:600 11px var(--mono);border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--muted)}
+.tag.off{color:var(--bad);border-color:var(--bad)}
+.use{font-size:13.5px;color:var(--muted);margin:0 0 8px}.use b{color:var(--ink)}
+.ins{margin:4px 0 8px;padding-left:20px}.ins li{margin:3px 0}
+.hook{background:var(--hook-bg);border-left:4px solid var(--ink);border-radius:6px;padding:8px 12px;margin:8px 0;font-size:14px}
+.hook .t{font:600 11.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px}
+.hook ol{margin:0;padding-left:20px}.hook li{margin:3px 0}
+details.how{border:1px solid var(--line);border-radius:8px;margin:8px 0;background:var(--soft)}
+details.how summary{cursor:pointer;padding:8px 12px;font-weight:600;font-size:14px}
+details.how .b{padding:0 12px 10px;font-size:13.5px}
+table.set{border-collapse:collapse;width:100%;font-size:13px}
+table.set td{border-top:1px solid var(--line);padding:5px 6px;vertical-align:top}
+table.set td:first-child{font-weight:600;width:34%}
+.port{display:inline-block;border:1.4px solid currentColor;border-radius:4px;padding:0 5px;font:600 12px var(--mono);white-space:nowrap}
+/* fields */
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 10px;margin:8px 0}
+.fld{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fld label{font-size:12.5px;color:var(--muted);line-height:1.25}
+.fld .row{display:flex;gap:6px}
+input,select{font:16px var(--mono);min-height:40px;width:100%;min-width:0;padding:6px 8px;border-radius:7px;border:1.5px solid var(--in-line);background:var(--in-bg);color:var(--ink)}
+select{font-family:var(--sans);font-size:15px}
+.fld .row select{width:auto;flex:none;border-color:var(--line);background:var(--card)}
+input::placeholder{color:var(--muted);opacity:.75}
+/* equations */
+.eq{border:1.5px dashed var(--line);border-radius:10px;padding:9px 10px;margin:9px 0;background:var(--soft)}
+.eq .f{font-weight:600;font-size:14px;margin-bottom:6px}
+.eq .row{display:flex;align-items:flex-end;gap:6px}
+.eq .cell{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:3px}
+.eq .cell .lb{font-size:11.5px;color:var(--muted);line-height:1.2;min-height:28px;display:flex;align-items:flex-end}
+.eq .cell .v{min-height:40px;border-radius:7px;display:flex;align-items:center;justify-content:center;font:600 16px var(--mono);border:1.5px solid var(--line);background:var(--card);padding:0 4px;overflow:hidden;white-space:nowrap}
+.eq .cell .v.calc{background:var(--calc-bg);border-color:var(--calc);color:var(--calc)}
+.eq .cell .v.fixed{color:var(--muted)}
+.eq .cell input{text-align:center}
+.eq .cell.res .v{border-width:2.5px;border-color:var(--calc);background:var(--calc-bg);color:var(--calc);font-size:17px}
+.eq .cell.res .lb{font-weight:700;color:var(--ink)}
+.eq .op{flex:none;font:700 20px var(--mono);padding-bottom:7px;width:16px;text-align:center;color:var(--muted)}
+@media (max-width:640px){
+  .eq .row{flex-wrap:wrap}
+  .eq .cell{flex:1 1 calc(50% - 24px)}
+  .eq .op{width:12px}
+  .eq .cell.res{flex-basis:100%}
+  .eq .op.eqs{display:none}
+}
+.verdict{border-radius:8px;padding:7px 10px;font-weight:600;font-size:14px;margin:8px 0 2px}
+.verdict.ok{background:var(--ok-bg);color:var(--ok)} .verdict.bad{background:var(--bad-bg);color:var(--bad)} .verdict.warn{background:var(--warn-bg);color:var(--warn)} .verdict.na{background:var(--soft);color:var(--muted);font-weight:500}
+.note{font-size:13px;color:var(--muted);margin:6px 0 0}
+.rule{border:1.5px solid var(--in-line);background:var(--in-bg);border-radius:8px;padding:9px 12px;margin:10px 0;font-size:13.5px}
+.rule b.t{display:block;margin-bottom:3px}
+.rule ol{margin:0;padding-left:20px}.rule li{margin:3px 0}
+/* tables */
+.tw{overflow-x:auto;margin:8px 0}
+table.grid{border-collapse:collapse;width:100%;min-width:520px}
+table.grid th{font-size:12px;text-align:left;color:var(--muted);font-weight:600;padding:4px 5px;border-bottom:1px solid var(--line)}
+table.grid td{padding:3px 4px;border-bottom:1px solid var(--line)}
+table.grid td.out{font:600 14px var(--mono);white-space:nowrap}
+table.grid .x{border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer;min-height:36px;min-width:36px}
+button.add{font:600 13.5px var(--sans);border:1px dashed var(--line);background:none;color:var(--calc);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px}
+.chk{display:flex;gap:9px;align-items:flex-start;padding:6px 0;font-size:14.5px}
+.chk input{width:20px;height:20px;min-height:0;flex:none;margin-top:2px;accent-color:var(--ok)}
+/* result bar */
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.1)}
+#bar .in{max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:7px max(12px,env(safe-area-inset-left,0px)) calc(7px + env(safe-area-inset-bottom,0px))}
+#bar div{text-align:center;font-size:11px;color:var(--muted);line-height:1.2}
+#bar b{display:block;font:600 15px var(--mono);color:var(--ink)}
+#bar .ok b{color:var(--ok)} #bar .bad b{color:var(--bad)}#bar .warn b{color:#B7791F}@media (max-width:640px){#bar .rg{display:none}}@media (max-width:420px){#bar b{font-size:13px}#bar div{font-size:10px}#bar .in{gap:2px;padding-left:6px;padding-right:6px}}
+footer{font-size:13px;color:var(--muted);margin-top:20px}
+:focus-visible{outline:2px solid var(--calc);outline-offset:2px}
+@media print{
+  .top,#bar,.tools,button.add,table.grid .x{display:none!important}
+  body{background:#fff;color:#000;font-size:11px}
+  .card{break-inside:avoid;border-color:#999}
+  details.how{display:none}
+  .wrap{padding:0}
+}
+.menu .mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:4px 10px 10px}.menu .mgrid a{display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 3px;min-height:40px;border:1px solid var(--line);border-radius:8px;font-weight:600;font-size:13px;line-height:1.15}.menu .mgrid a[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:none}
+.sheettype{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;margin:4px 0 2px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card)}.sheettype a{font-weight:600;color:var(--accent)}
+</style>
+<style id="look-refresh">
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@500;600;700&display=swap');
+/* ===== Look refresh: riser-drawing blueprint, fire-red callouts. Styling only, no content changes. ===== */
+:root{
+  --bg:#ECF0F2; --card:#FFFFFF; --paper:#FFFFFF; --ink:#13243A; --muted:#56677A; --line:#CBD5DC; --soft:#F3F6F8; --fixed-bg:#F1F4F6;
+  --accent:#C62828; --signal:#C62828; --link:#1B5E9E; --calc:#1B5E9E; --ans:#1B5E9E; --calc-bg:#E8F0F9; --ans-bg:#E8F0F9;
+  --in-bg:#FFF6D6; --in-line:#D4A000; --hook-bg:#EEF2F6;
+  --ok:#23733A; --ok-bg:#E5F3E8; --bad:#B42318; --bad-bg:#FBEAE8; --warn:#8A5A00; --warn-bg:#FDF2D8;
+  --gain:#23733A; --gain-bg:#EAF5EC; --loss:#B42318; --loss-bg:#FBEDEB;
+  --grid:rgba(19,36,58,.045); --panel:#0E1E30;
+  --sans:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif; --body:var(--sans); --display:var(--sans); --font-ui:var(--sans);
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace; --font-num:var(--mono);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D1823; --card:#132131; --paper:#132131; --ink:#E4EBF1; --muted:#93A4B4; --line:#24364A; --soft:#182A3C; --fixed-bg:#192B3D;
+  --accent:#F0614F; --signal:#F0614F; --link:#79B4F2; --calc:#79B4F2; --ans:#79B4F2; --calc-bg:#16293F; --ans-bg:#16293F;
+  --in-bg:#2A2410; --in-line:#CDA22B; --hook-bg:#172839;
+  --ok:#76C98A; --ok-bg:#15291C; --bad:#F28B7F; --bad-bg:#33191A; --warn:#E6C26B; --warn-bg:#2E2510;
+  --gain:#76C98A; --gain-bg:#16291C; --loss:#F28B7F; --loss-bg:#301B1B;
+  --grid:rgba(140,180,220,.05); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D1823; --card:#132131; --paper:#132131; --ink:#E4EBF1; --muted:#93A4B4; --line:#24364A; --soft:#182A3C; --fixed-bg:#192B3D;
+  --accent:#F0614F; --signal:#F0614F; --link:#79B4F2; --calc:#79B4F2; --ans:#79B4F2; --calc-bg:#16293F; --ans-bg:#16293F;
+  --in-bg:#2A2410; --in-line:#CDA22B; --hook-bg:#172839;
+  --ok:#76C98A; --ok-bg:#15291C; --bad:#F28B7F; --bad-bg:#33191A; --warn:#E6C26B; --warn-bg:#2E2510;
+  --gain:#76C98A; --gain-bg:#16291C; --loss:#F28B7F; --loss-bg:#301B1B; --grid:rgba(140,180,220,.05); color-scheme:dark}
+body{background-color:var(--bg);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:fixed;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+input,select,button{font-family:var(--sans)}
+a{text-underline-offset:3px}
+.burger{background:var(--card)}
+.menu{border-radius:10px;box-shadow:0 18px 40px -12px rgba(13,24,35,.35)}
+.menu .lbl{font:700 12px/1.3 var(--sans);letter-spacing:.01em;text-transform:none;color:var(--accent)}
+.menu a{font-weight:600}
+.menu a small{font-weight:400}
+.menu a[aria-current="page"]{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
+@media print{body{background-image:none}}
+
+.top{background:color-mix(in srgb,var(--card) 90%,transparent)}
+.top .home{font-weight:800;font-stretch:85%;font-size:16px}
+.bands a{font:700 13px var(--sans);border-radius:6px;padding:6px 10px}
+.bands a[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:#fff}
+header h1{font-weight:800;font-stretch:72%;font-size:clamp(34px,6.5vw,52px);line-height:.95;letter-spacing:-.015em;margin:22px 0 10px}
+header p{font-size:15.5px;line-height:1.6}
+.tools button{font-weight:600;border-radius:8px}
+.legend{font-weight:500}
+.card{border-radius:10px;padding:18px 20px;margin-bottom:14px}
+.card h2{font-size:19px;font-weight:700;font-stretch:90%;gap:10px;margin-bottom:10px}
+.card h2 .n{background:transparent;color:var(--accent);border:2px solid var(--accent);border-radius:999px;min-width:34px;height:34px;padding:0 7px;font:700 13px var(--mono)}
+.tag{font:700 11px var(--sans);letter-spacing:.02em;padding:3px 9px}
+.tag.off{background:var(--bad-bg)}
+.hook{border-left-color:var(--ink);border-radius:4px 8px 8px 4px;padding:10px 14px}
+.hook .t{font:700 13px var(--sans);letter-spacing:0;text-transform:none;color:var(--ink)}
+.port{font:700 11.5px var(--mono);border-radius:4px;padding:1px 6px;background:var(--card)}
+details.how summary{font-weight:700}
+.eq{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--soft)}
+.eq .f{font-weight:700;font-size:14.5px}
+.eq .op{color:var(--accent)}
+.verdict{border-radius:8px;padding:9px 12px}
+.rule{border-radius:10px}
+table.grid th{font-weight:700}
+button.add{font-weight:700}
+#bar{background:var(--panel);border-top:2px solid var(--accent);box-shadow:none}
+#bar div{color:rgba(228,235,241,.62)}
+#bar b{color:#fff}
+#bar .ok b{color:#7BD88F} #bar .bad b{color:#FF8A80}#bar .warn b{color:#FFD166}
+footer{line-height:1.6}
+.jmsg{align-self:center;font-size:13.5px;font-weight:600;color:var(--ok)}
+table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
+
+@media (max-width:560px){
+  #step-4 .tw,#step-0B .tw{overflow:visible}
+  #step-4 table.grid,#step-0B table.grid,.duo #step-4 table.grid{min-width:0!important;table-layout:auto}
+  #step-4 table.grid tr:first-child,#step-0B table.grid tr:first-child{display:none}
+  #step-4 table.grid tr,#step-0B table.grid tr{display:grid;gap:6px 8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:end}
+  #step-4 table.grid tr{grid-template-columns:1fr 76px 36px;grid-template-areas:"f c x" "p s s"}
+  #step-0B table.grid tr{grid-template-columns:1fr 1fr 36px;grid-template-areas:"a l x" "r o o"}
+  #step-4 table.grid td,#step-0B table.grid td{border:0;padding:0;display:flex;flex-direction:column;gap:3px;min-width:0}
+  #step-4 table.grid td::before,#step-0B table.grid td::before{font-size:12px;color:var(--muted)}
+  #step-4 td:nth-child(1){grid-area:f}#step-4 td:nth-child(1)::before{content:"DL freq (MHz)"}
+  #step-4 td:nth-child(2){grid-area:c}#step-4 td:nth-child(2)::before{content:"Control ch?"}
+  #step-4 td:nth-child(3){grid-area:p}#step-4 td:nth-child(3)::before{content:"Power IN (dBm)"}
+  #step-4 td:nth-child(4){grid-area:s}#step-4 td:nth-child(4)::before{content:"How you got it"}
+  #step-4 td:nth-child(5){grid-area:x;align-self:center}
+  #step-0B td:nth-child(1){grid-area:a}#step-0B td:nth-child(1)::before{content:"Antenna"}
+  #step-0B td:nth-child(2){grid-area:l}#step-0B td:nth-child(2)::before{content:"Floor / area"}
+  #step-0B td:nth-child(3){grid-area:r}#step-0B td:nth-child(3)::before{content:"PCTEL read (dBm)"}
+  #step-0B td:nth-child(4){grid-area:o;justify-content:flex-end}#step-0B td:nth-child(4)::before{content:"DAS loss"}
+  #step-0B td:nth-child(5){grid-area:x;align-self:center}
+}
+
+.why{font-size:13.5px;color:var(--muted);margin:-2px 0 10px;border-left:3px solid var(--accent);padding:2px 0 2px 10px}
+.why b{color:var(--ink)}
+.measure{border:1.5px solid var(--ok);background:var(--ok-bg);border-radius:10px;padding:10px 12px;margin:10px 0}
+.measure .t{display:block;color:var(--ok);margin-bottom:2px}
+.explain{font-size:13.5px;margin:6px 0 0;color:var(--ink)}
+.explain b{color:var(--ink)}
+#m-src,[id^="m-src-"]{font-weight:600}
+.guide{border-color:var(--accent)}.guide summary{color:var(--accent)}.gl{padding-left:20px;margin:6px 0}.gl li{margin:5px 0}
+</style>
+<script src="/offline.js" defer></script>
+</head>
+<body>
+<style>
+.pick{display:grid;gap:8px;margin:10px 0 4px}
+.pick.c4{grid-template-columns:repeat(4,minmax(0,1fr))}.pick.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pick button{font:600 16px/1.2 var(--sans);padding:14px 8px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;text-align:center}
+.pick button small{display:block;font-weight:400;font-size:13px;opacity:.75;margin-top:4px}
+.pick button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:#fff}
+.pick button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sub{font-weight:600;margin:14px 0 0;font-size:14px}
+#go{width:100%;font:700 17px/1 var(--sans);padding:16px;border-radius:12px;border:0;background:var(--accent);color:#fff;cursor:pointer;margin-top:6px}
+#go:disabled{opacity:.4;cursor:default}
+#last{display:none;margin:0 0 12px}
+#last a{display:block;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none}
+#last a b{color:var(--accent)}
+@media (max-width:520px){.pick.c4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<div class="top"><div class="in">
+  <a class="home" href="../">← lehongphuc.net</a>
+  <nav class="bands" aria-label="Bands"><a href="../700/">700</a><a href="../800/">800</a><a href="../uhf/">UHF</a><a href="../vhf/">VHF</a><a href="../700-800/">700/800</a><a href="../uhf-vhf/">UHF/VHF</a></nav>
+  <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i></button>
+  <nav class="menu" id="menu">
+    <div class="lbl">Worksheets</div>
+    <a href="../commission/" aria-current="page">Commissioning worksheet<small>Pick the bands and the antenna setup</small></a>
+    <div class="lbl">Tools</div>
+    <a href="../report/">Commissioning report</a><a href="../practice/">Practice sites</a><a href="../calc/">Link budget calculator</a>
+    <a href="../">Home</a>
+  </nav>
+</div></div>
+
+
+<div class="wrap">
+<header>
+  <h1>Commissioning worksheet</h1>
+  <p>Two questions and you're in. Your numbers save in this browser, so you can leave and come back to any sheet.</p>
+</header>
+<div id="last"></div>
+<section class="card">
+  <h2><span class="n">1</span>What bands is the BDA running?</h2>
+  <p class="sub">One band</p>
+  <div class="pick c4" role="group" aria-label="One band">
+    <button type="button" data-b="700">700</button><button type="button" data-b="800">800</button><button type="button" data-b="UHF">UHF</button><button type="button" data-b="VHF">VHF</button>
+  </div>
+  <p class="sub">Two bands on one BDA</p>
+  <div class="pick c2" role="group" aria-label="Two bands">
+    <button type="button" data-b="700-800">700/800</button><button type="button" data-b="UHF-VHF">UHF/VHF</button>
+  </div>
+</section>
+<section class="card">
+  <h2><span class="n">2</span>How are the antennas set up?</h2>
+  <div class="pick c2" role="group" aria-label="Antennas">
+    <button type="button" data-a="shared">Shared<small>One donor, one DAS. DL and UL ride the same cables.</small></button>
+    <button type="button" data-a="split">Split<small>Separate DL and UL antennas. 4-port BDA or a filter box.</small></button>
+  </div>
+  <details class="how"><summary>Not sure which one it is?</summary><div class="b">
+    <p class="explain"><b>Count the cables going to antennas,</b> not the ports on the BDA.</p>
+    <p class="explain"><b>Shared:</b> one cable up to the donor and one cable out to the DAS.</p>
+    <p class="explain"><b>Split:</b> two donor cables (one DL, one UL), and/or two DAS feeds (one DL, one UL). Labels usually say DL / UL or TX / RX. The design's riser shows it too. Only one side split? Still pick Split.</p>
+  </div></details>
+</section>
+<button type="button" id="go" disabled>Pick a band and an antenna setup</button>
+<footer>Every sheet has a "Change type" link at the top if you picked wrong. Check against your AHJ rules, the design and your BDA manual.</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const NAMES={'700':'700 MHz','800':'800 MHz','UHF':'UHF','VHF':'VHF','700-800':'700/800','UHF-VHF':'UHF/VHF'};
+const two=b=>b.includes('-');
+const route=(b,a)=>a==='shared'?'../'+b.toLowerCase()+'/':two(b)?'../split-dual/?pair='+b:'../split/?band='+b;
+const label=(b,a)=>NAMES[b]+', '+(a==='split'?'split antennas':'shared antennas');
+let sel={b:null,a:null};
+function paint(){
+  document.querySelectorAll('[data-b]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.b===sel.b));
+  document.querySelectorAll('[data-a]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.a===sel.a));
+  const g=$('go');g.disabled=!(sel.b&&sel.a);g.textContent=g.disabled?(sel.b?'Now pick the antenna setup':sel.a?'Now pick the band':'Pick a band and an antenna setup'):'Open the '+label(sel.b,sel.a)+' worksheet';
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-b],[data-a]');if(!t)return;if(t.dataset.b)sel.b=t.dataset.b;if(t.dataset.a)sel.a=t.dataset.a;paint()});
+$('go').onclick=()=>{if(!(sel.b&&sel.a))return;try{localStorage.setItem('commission-last',JSON.stringify(sel))}catch(e){}location.href=route(sel.b,sel.a)};
+try{const l=JSON.parse(localStorage.getItem('commission-last'));if(l&&NAMES[l.b]&&(l.a==='shared'||l.a==='split')){$('last').style.display='block';$('last').innerHTML='<a href="'+route(l.b,l.a)+'">Pick up where you left off: <b>'+label(l.b,l.a)+'</b></a>'}}catch(e){}
+paint();
+
+const bg=$('burger'),mn=$('menu');bg.onclick=e=>{e.stopPropagation();const o=!mn.classList.contains('open');mn.classList.toggle('open',o);bg.setAttribute('aria-expanded',o)};
+document.addEventListener('click',e=>{if(!mn.contains(e.target)&&e.target!==bg){mn.classList.remove('open');bg.setAttribute('aria-expanded',false)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){mn.classList.remove('open');bg.setAttribute('aria-expanded',false)}});
+</script>
+</body>
+</html>

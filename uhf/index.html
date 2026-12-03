@@ -126,6 +126,7 @@ footer{font-size:13px;color:var(--muted);margin-top:20px}
   .wrap{padding:0}
 }
 .menu .mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:4px 10px 10px}.menu .mgrid a{display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 3px;min-height:40px;border:1px solid var(--line);border-radius:8px;font-weight:600;font-size:13px;line-height:1.15}.menu .mgrid a[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:none}
+.sheettype{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;margin:4px 0 2px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card)}.sheettype a{font-weight:600;color:var(--accent)}
 </style>
 <style id="look-refresh">
 @import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@500;600;700&display=swap');
@@ -238,7 +239,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
   <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i></button>
   <nav class="menu" id="menu">
     <div class="lbl">Worksheets</div>
-    <div class="mgrid"><a href="../700/">700</a><a href="../800/">800</a><a href="../uhf/" aria-current="page">UHF</a><a href="../vhf/">VHF</a><a href="../700-800/">700/800</a><a href="../uhf-vhf/">UHF/VHF</a><a href="../split/">Split</a><a href="../split-dual/">Split dual</a></div>
+    <a href="../commission/" aria-current="page">Commissioning worksheet<small>Pick the bands and the antenna setup</small></a>
     <div class="lbl">Tools</div>
     <a href="../report/">Commissioning report</a><a href="../practice/">Practice sites</a><a href="../calc/">Link budget calculator</a>
     <a href="../">Home</a>
@@ -248,7 +249,8 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <div class="wrap">
 <header>
   <h1>BDA Setting Gain · UHF</h1>
-  <p>Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
+  <p class="sheettype">Worksheet: <b>UHF, shared antennas</b> <a href="../commission/">Change type</a></p>
+    <p>Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
   <button type="button" id="mkreport" class="primary">Make report</button>

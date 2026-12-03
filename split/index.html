@@ -126,6 +126,7 @@ footer{font-size:13px;color:var(--muted);margin-top:20px}
   .wrap{padding:0}
 }
 .menu .mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:4px 10px 10px}.menu .mgrid a{display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 3px;min-height:40px;border:1px solid var(--line);border-radius:8px;font-weight:600;font-size:13px;line-height:1.15}.menu .mgrid a[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:none}
+.sheettype{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;margin:4px 0 2px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card)}.sheettype a{font-weight:600;color:var(--accent)}
 </style>
 <style id="look-refresh">
 @import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@500;600;700&display=swap');
@@ -238,7 +239,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
   <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i></button>
   <nav class="menu" id="menu">
     <div class="lbl">Worksheets</div>
-    <div class="mgrid"><a href="../700/">700</a><a href="../800/">800</a><a href="../uhf/">UHF</a><a href="../vhf/">VHF</a><a href="../700-800/">700/800</a><a href="../uhf-vhf/">UHF/VHF</a><a href="../split/" aria-current="page">Split</a><a href="../split-dual/">Split dual</a></div>
+    <a href="../commission/" aria-current="page">Commissioning worksheet<small>Pick the bands and the antenna setup</small></a>
     <div class="lbl">Tools</div>
     <a href="../report/">Commissioning report</a><a href="../practice/">Practice sites</a><a href="../calc/">Link budget calculator</a>
     <a href="../">Home</a>
@@ -248,7 +249,8 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <div class="wrap">
 <header>
   <h1>BDA Setting Gain · Split antennas</h1>
-  <p><b>For a 4-port BDA</b> (or a filter box) with separate DL and UL antennas: a DL donor, a UL donor, and DL and UL antennas inside. Pick your band in the Site box. Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
+  <p class="sheettype">Worksheet: <b>Split antennas, one band</b> <a href="../commission/">Change type</a></p>
+    <p><b>For a 4-port BDA</b> (or a filter box) with separate DL and UL antennas: a DL donor, a UL donor, and DL and UL antennas inside. Pick your band in the Site box. Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
   <button type="button" id="mkreport" class="primary">Make report</button>
@@ -264,6 +266,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <script>
 const BANDS = {"700": {"key": "700", "slug": "700", "name": "700 MHz", "dl": "769–775 MHz", "ulrule": "UL = DL + 30 MHz", "sweep": "about 700–810 MHz", "cable": "2.2", "radio": 33, "cc": "Trunked (P25): the control channel is always on, voice channels only key during calls.", "fmid": 772, "uloff": 30, "fex": "771.64375", "dlStart": 769, "dlStop": 775, "ulph": "auto (DL + 30)"}, "800": {"key": "800", "slug": "800", "name": "800 MHz", "dl": "851–861 MHz", "ulrule": "UL = DL − 45 MHz", "sweep": "about 800–870 MHz", "cable": "2.2", "radio": 33, "cc": "Trunked (P25): the control channel is always on, voice channels only key during calls.", "fmid": 856, "uloff": -45, "fex": "851.0125", "dlStart": 851, "dlStop": 861, "ulph": "auto (DL − 45)"}, "UHF": {"key": "UHF", "slug": "uhf", "name": "UHF", "dl": "450–470 MHz", "ulrule": "UL = RX column on the frequency list (pairs vary)", "sweep": "about 440–480 MHz", "cable": "1.5", "radio": 35, "cc": "Often conventional: no control channel. A channel only shows up when someone talks or the repeater keys.", "fmid": 460, "uloff": 0, "fex": "460.125", "dlStart": 450, "dlStop": 470, "ulph": "RX column (blank = DL)"}, "VHF": {"key": "VHF", "slug": "vhf", "name": "VHF", "dl": "150–174 MHz", "ulrule": "UL = RX column on the frequency list (pairs vary)", "sweep": "about 140–180 MHz", "cable": "1.0", "radio": 35, "cc": "Often conventional: no control channel. A channel only shows up when someone talks or the repeater keys.", "fmid": 155, "uloff": 0, "fex": "155.475", "dlStart": 150, "dlStop": 174, "ulph": "RX column (blank = DL)"}};
 let BAND = BANDS['700']; try{const _s=JSON.parse(localStorage.getItem('bda-gain-SPLIT'));if(_s&&BANDS[_s.band])BAND=BANDS[_s.band]}catch(e){}
+{const _q=(new URLSearchParams(location.search).get('band')||'').toUpperCase();if(BANDS[_q])BAND=BANDS[_q]}
 const KEY = 'bda-gain-SPLIT';
 const $ = id => document.getElementById(id);
 const L = Math.log10;
@@ -648,6 +651,7 @@ $('clear').onclick=()=>{if(confirm('Clear every box on the split antenna sheet?'
 const bg=$('burger'),mn=$('menu');bg.onclick=e=>{e.stopPropagation();const o=!mn.classList.contains('open');mn.classList.toggle('open',o);bg.setAttribute('aria-expanded',o)};
 document.addEventListener('click',e=>{if(!mn.contains(e.target)&&e.target!==bg){mn.classList.remove('open');bg.setAttribute('aria-expanded',false)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){mn.classList.remove('open');bg.setAttribute('aria-expanded',false)}});
+if(S.band!==BAND.key){if(!S.s.cl||(BANDS[S.band]&&S.s.cl===BANDS[S.band].cable))S.s.cl=BAND.cable;S.band=BAND.key;save()}
 render();
 /* job files: keep your numbers safe and move them between devices */
 (function(){
