@@ -12,6 +12,8 @@
   X-Robots-Tag: noindex
 /split/*
   X-Robots-Tag: noindex
+/split-dual/*
+  X-Robots-Tag: noindex
 /anritsu/*
   X-Robots-Tag: noindex
 /calc/*

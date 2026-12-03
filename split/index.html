@@ -125,6 +125,7 @@ footer{font-size:13px;color:var(--muted);margin-top:20px}
   details.how{display:none}
   .wrap{padding:0}
 }
+.menu .mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:4px 10px 10px}.menu .mgrid a{display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 3px;min-height:40px;border:1px solid var(--line);border-radius:8px;font-weight:600;font-size:13px;line-height:1.15}.menu .mgrid a[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:none}
 </style>
 <style id="look-refresh">
 @import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@500;600;700&display=swap');
@@ -236,13 +237,10 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
   <nav class="bands" aria-label="Bands"><a href="../700/">700</a><a href="../800/">800</a><a href="../uhf/">UHF</a><a href="../vhf/">VHF</a><a href="../700-800/">700/800</a><a href="../uhf-vhf/">UHF/VHF</a></nav>
   <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i></button>
   <nav class="menu" id="menu">
-    <div class="lbl">BDA Setting Gain</div>
-    <a href="../700/">700 MHz<small>Step by step: Anritsu hookups, readings, math</small></a><a href="../800/">800 MHz<small>Step by step: Anritsu hookups, readings, math</small></a><a href="../uhf/">UHF<small>Step by step: Anritsu hookups, readings, math</small></a><a href="../vhf/">VHF<small>Step by step: Anritsu hookups, readings, math</small></a><a href="../700-800/">700/800 together<small>Dual-band BDA: both bands side by side</small></a><a href="../uhf-vhf/">UHF/VHF together<small>Dual-band BDA: both bands side by side</small></a><a href="../split/" aria-current="page">Split antennas (4-port BDA)<small>Separate UL and DL antennas: isolation per direction</small></a>
-    <div class="lbl">Practice and tools</div>
-    <a href="../anritsu/">Anritsu step by step<small>Sweep, donor, isolation, antenna check</small></a>
-    <a href="../report/">Commissioning report<small>Turn a worksheet into the Word report</small></a>
-    <a href="../practice/">Practice sites<small>A random site every refresh</small></a>
-    <a href="../calc/">Link Budget Calculator<small>Just the math, with practice scenarios</small></a>
+    <div class="lbl">Worksheets</div>
+    <div class="mgrid"><a href="../700/">700</a><a href="../800/">800</a><a href="../uhf/">UHF</a><a href="../vhf/">VHF</a><a href="../700-800/">700/800</a><a href="../uhf-vhf/">UHF/VHF</a><a href="../split/" aria-current="page">Split</a><a href="../split-dual/">Split dual</a></div>
+    <div class="lbl">Tools</div>
+    <a href="../report/">Commissioning report</a><a href="../practice/">Practice sites</a><a href="../calc/">Link budget calculator</a>
     <a href="../">Home</a>
   </nav>
 </div></div>
@@ -410,7 +408,7 @@ const IG=bands=>`<details class="how guide"><summary>Step by step: isolation on 
 </div></details>`;
 const OG=bands=>`<details class="how guide"><summary>Step by step: output power, gain step and noise on the Anritsu</summary><div class="b">
 <p class="explain"><b>Protect the Anritsu first.</b> BDA output goes through a <b>30 dB pad</b> before ${P('RF In')}, every time. RF In takes damage at +33 dBm. Then tell the Anritsu about the pad: Amplitude → <b>External Loss 30 dB</b>. The screen shows "30.0 dB Ext Loss" under Ref Lvl when it's on, and now every reading is the real BDA output.</p>
-<p class="explain"><b>A. Output power per channel</b> (BDA ${P('DAS / Server')} → 30 dB pad → ${P('RF In')})</p>
+<p class="explain"><b>A. Output power per channel</b> (BDA ${P('Server DL out')} → 30 dB pad → ${P('RF In')})</p>
 <ol class="gl">
 <li><b>Amplitude:</b> Ref Level <b>+20 dBm</b> (go to +30 if the spikes hit the top), Input Atten <b>10 dB</b> (20 dB at Ref +30), Detection Peak.</li>
 <li><b>Freq / Span:</b> ${bands.map(B=>B.key==='700'||B.key==='800'?`<b>${B.name}:</b> Start ${B.dlStart}, Stop ${B.dlStop} MHz`:`<b>${B.name}:</b> center on a channel, Span 1 MHz`).join('<br>')}</li>
@@ -425,7 +423,7 @@ const OG=bands=>`<details class="how guide"><summary>Step by step: output power,
 <li>Read it again. It should go up <b>about 10 dB</b> (example: +4.6 → +14.1, that's 9.5, good).</li>
 <li>Went up a lot less than 10 (like 5 or 6)? The amp is squashing (AGC or compression). Back the gain off until the step is clean again. Put the gain back where step 6 says when you're done.</li>
 </ol>
-<p class="explain"><b>C. Noise check</b> (BDA ${P('Donor')} → 30 dB pad → ${P('RF In')} for UL noise, no radios keyed)</p>
+<p class="explain"><b>C. Noise check</b> (BDA ${P('Donor UL out')} → 30 dB pad → ${P('RF In')} for UL noise, no radios keyed)</p>
 <ol class="gl">
 <li><b>Amplitude:</b> Ref Level <b>−20 dBm</b>, Atten 0, <b>External Loss 30 dB still on</b> (forget it and your reading is 30 dB too good).</li>
 <li><b>Freq / Span:</b> wide, ${bands.map(B=>B.key==='700'||B.key==='800'?`${B.name}: about 40 MHz around the band`:`${B.name}: 50 MHz centered on the band`).join(', ')}. You want to see past both edges.</li>
@@ -436,7 +434,7 @@ const OG=bands=>`<details class="how guide"><summary>Step by step: output power,
 </div></details>`;
 const DG=bands=>{const sp=B=>(B.key==='700'||B.key==='800')?`Start ${B.dlStart} MHz, Stop ${B.dlStop} MHz (the whole DL band fits)`:`Center = middle of your channels, Span 2–3 MHz (the full ${B.dl} band is too wide to see narrow channels)`;
 return `<details class="how guide"><summary>Step by step: reading the donor on the Anritsu</summary><div class="b">
-<p class="explain"><b>Hook up:</b> BDA off. Unhook the donor jumper at the BDA ${P('Donor')} port and connect it to Anritsu ${P('RF In')}. No pad needed, donor signal is weak (around −40 to −70).</p>
+<p class="explain"><b>Hook up:</b> BDA off. Unhook the <b>DL donor</b> jumper at the BDA ${P('Donor DL in')} port and connect it to Anritsu ${P('RF In')}. No pad needed, donor signal is weak (around −40 to −70).</p>
 <ol class="gl">
 <li><b>Mode:</b> Shift → Mode (9) → <b>Spectrum Analyzer</b>.</li>
 <li><b>Amplitude:</b> Ref Level <b>−20 dBm</b>, Input Atten <b>0 dB</b>, Detection <b>Peak</b>. Preamp off (turn it on only if your channels are down near −90).</li>
@@ -457,7 +455,7 @@ function render(){
   H.push(card('','Site',`<div class="fields">
     ${['name:Site','code:Site code (file names)','date:Date','tech:Tech','model:BDA model'].map(x=>{const [k,l]=x.split(':');return `<div class="fld"><label for="i-site-${k}">${l}</label><input data-k="site.${k}" id="i-site-${k}" value="${S.site[k]??''}" style="font-family:var(--sans)"></div>`}).join('')}
     <div class="fld"><label for="bandSel">Band</label><select id="bandSel">${Object.values(BANDS).map(b=>`<option value="${b.key}" ${b.key===BAND.key?'selected':''}>${b.name}</option>`).join('')}</select></div>${fld('mi','Miles to the tower (UL donor)','e.g. 3')}${fld('cap','AHJ gain cap (dB)','blank = none')}</div>
-    <p class="note">DL range ${B.dl}. ${B.ulrule}.</p><p class="note"><b>Four RF connections:</b> ${P('Donor DL in')} from the DL donor antenna, ${P('Donor UL out')} to the UL donor antenna, ${P('Server DL out')} to the DL antennas inside, ${P('Server UL in')} from the UL antennas inside. Label all four cables at the BDA before you start. Only one side split (3 cables)? Use the same port for both lines on the side that's shared.</p>${GUIDE.start([B])}`).replace('<span class="n"></span>',''));
+    <p class="note">DL range ${B.dl}. ${B.ulrule}.</p><p class="note"><b>Four RF connections:</b> ${P('Donor DL in')} from the DL donor antenna, ${P('Donor UL out')} to the UL donor antenna, ${P('Server DL out')} to the DL antennas inside, ${P('Server UL in')} from the UL antennas inside. Label all four cables at the BDA before you start. Only one side split (3 cables)? Use the same port for both lines on the side that's shared.</p>${GUIDE.start([B],GUIDE.SPLIT)}`).replace('<span class="n"></span>',''));
 
   H.push(card('0A','Sweep the lines',
     `<p class="use"><b>Use:</b> Anritsu in cable &amp; antenna (VNA) mode. Proves the coax and connectors are good before anything gets powered.</p>`+
@@ -465,7 +463,7 @@ function render(){
       `Calibrate (Open / Short / Load) at the <b>end of your test cable</b>.`,
       `Anritsu ${P('VNA port 1 / Reflection')} → test cable → the line.`,
       `Save Return Loss and DTF for each. Add DL or UL to the file name: SITE_DTF_DONOR_DL, SITE_DTF_DAS_UL.`])+
-    GUIDE.sweep([B])+
+    GUIDE.sweep([B],null,GUIDE.SPLIT)+
     `<div class="fields">${fld('rlDonor','DL donor line return loss (dB)','−18')}${fld('rlDonorU','UL donor line return loss (dB)','−18')}${fld('rlDas','DAS DL line return loss (dB)','−16')}${fld('rlDasU','DAS UL line return loss (dB)','−16')}</div>`+
     `<p class="note">Pass: the trace stays below −12 dB across the band. A spike on DTF at 140 ft means a bad connector, kink or water about 140 ft down the cable.</p>`,'BDA OFF'));
 
@@ -581,7 +579,7 @@ function render(){
       `<b>Gain check (Anritsu):</b> BDA disconnected first. Anritsu ${P('Sig gen out')} at the real donor level (about −60, <b>never above −30 dBm</b>) → BDA ${P('Donor DL in')}. BDA ${P('Server DL out')} → <b>30 dB pad</b> → Anritsu ${P('RF In')}. Enter the pad as external loss.`,
       `<b>UL noise:</b> BDA ${P('Donor UL out')} → <b>30 dB pad</b> → Anritsu ${P('RF In')}. RBW 10 kHz, no radios keyed. Must be under −43 dBm (FCC). Look outside the band too: no spurs.`,
       `Reconnect everything, torque it, clear alarms.`])+
-    OG([B])+GUIDE.ulmax([B])+GUIDE.gain([B])+eq('Gain check = Power OUT − Power IN (same channel)',[['','Power OUT','in','gOut'],['−','Power IN','in','gIn']],'Measured gain (dB)','gchk')+verdictBox('gchk')+
+    OG([B])+GUIDE.ulmax([B],GUIDE.SPLIT)+GUIDE.gain([B],GUIDE.SPLIT)+eq('Gain check = Power OUT − Power IN (same channel)',[['','Power OUT','in','gOut'],['−','Power IN','in','gIn']],'Measured gain (dB)','gchk')+verdictBox('gchk')+
     `<div class="fields">${fld('ulNoise','UL noise reading (dBm)','−68')}</div>`+
     hook('Desense check (split antennas only)',[`Same UL noise hookup (${P('Donor UL out')} → 30 dB pad → ${P('RF In')}, External Loss 30, RBW 10 kHz, Average, no radios keyed).`,
       `Read the UL noise floor with the <b>DL running</b> (normal). Then turn <b>DL RF off</b> in the GUI and read it again.`,
