@@ -265,7 +265,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <header>
   <h1>BDA Setting Gain · Split antennas, dual band</h1>
   <p class="sheettype">Worksheet: <b>Split antennas, two bands</b> <a href="../commission/">Change type</a></p>
-      <p><b>For a dual-band BDA with separate DL and UL antennas:</b> a DL donor, a UL donor, and DL and UL antennas inside. Pick 700/800 or UHF/VHF in the Site box. Go top to bottom. Physical stuff (site, cable lengths, splitters, building) is typed once. Anything that changes with frequency is worked per band, side by side. Type readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
+          <p><b>For a dual-band BDA with separate DL and UL antennas:</b> a DL donor, a UL donor, and DL and UL antennas inside. Pick 700/800 or UHF/VHF in the Site box. Go top to bottom. Physical stuff (site, cable lengths, splitters, building) is typed once. Anything that changes with frequency is worked per band, side by side. Type readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
   <button type="button" id="mkreport" class="primary">Make report</button>
@@ -710,6 +710,7 @@ const bg=$('burger'),mn=$('menu');bg.onclick=e=>{e.stopPropagation();const o=!mn
 document.addEventListener('click',e=>{if(!mn.contains(e.target)&&e.target!==bg){mn.classList.remove('open');bg.setAttribute('aria-expanded',false)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){mn.classList.remove('open');bg.setAttribute('aria-expanded',false)}});
 {const np=PAIRS[_qp];if(np&&np.key!==(S.pair||'700-800')){const has=S.b.some(b=>Object.keys(b).some(k=>k!=='cl'&&k!=='chans'&&b[k]!==''&&b[k]!=null)||(b.chans||[]).some(c=>c.f||c.p));if(!has||confirm('This sheet has a '+(PAIRS[S.pair]||PAIR).name+' job on it. Switch to '+np.name+'? The per-band boxes get cleared.')){PAIR=np;S.pair=np.key;S.b=np.bands.map(B=>({cl:B.cable,chans:[{},{},{},{}]}));save()}else{PAIR=PAIRS[S.pair]||PAIR}}else if(!S.pair){S.pair=PAIR.key}}
+if(location.search)history.replaceState(null,'',location.pathname+location.hash);
 render();
 
 /* job files: keep your numbers safe and move them between devices */
@@ -720,11 +721,12 @@ render();
   const name=()=>((S.sh?S.sh.site:S.site)||{}).name||'job';
   const slug=x=>String(x).trim().replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')||'job';
   const sheet=KEY.replace('bda-gain-','');
-  const fits=d=>d&&typeof d==='object'&&Object.keys(DEF()).every(k=>k in d);
-  function load(d){
+  const fits=d=>d&&typeof d==='object'&&Object.keys(DEF()).every(k=>k in d||k==='pair');
+  function load(d,from){
     if(!fits(d)) return say('That job is from a different sheet, so nothing was loaded.');
+    if(!d.pair){const q=String(from||'').toUpperCase();d.pair=PAIRS[q]?q:PAIR.key}
     if(JSON.stringify(S)!==JSON.stringify(DEF())&&!confirm('Replace what is on this sheet now with the saved job?')) return;
-    S=d; save(); render(); say('Job loaded.');
+    S=d; PAIR=PAIRS[S.pair]||PAIR; save(); render(); say('Job loaded.');
   }
   $('jsave').onclick=()=>{
     const blob=new Blob([JSON.stringify({sheet,saved:new Date().toISOString(),data:S})],{type:'application/json'});
@@ -734,7 +736,7 @@ render();
   };
   $('jopen').onclick=()=>$('jfile').click();
   $('jfile').onchange=e=>{const f=e.target.files[0]; e.target.value=''; if(!f) return;
-    f.text().then(x=>{const j=JSON.parse(x); load(j.data||j)}).catch(()=>say('That file could not be read.'))};
+    f.text().then(x=>{const j=JSON.parse(x); load(j.data||j,j.sheet)}).catch(()=>say('That file could not be read.'))};
   $('jlink').onclick=()=>{
     const url=location.origin+location.pathname+'#job='+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
     const done=()=>say('Link copied. Text or email it to yourself and open it on site.');
