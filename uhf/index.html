@@ -250,7 +250,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <header>
   <h1>BDA Setting Gain · UHF</h1>
   <p class="sheettype">Worksheet: <b>UHF, shared antennas</b> <a href="../commission/">Change type</a></p>
-            <p>Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
+              <p>Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
   <button type="button" id="mkreport" class="primary">Make report</button>
@@ -357,11 +357,25 @@ function eq(formula,terms,resLabel,resKey){
 const hook=(title,items)=>`<div class="hook"><div class="t">${title}</div><ol>${items.map(x=>`<li>${x}</li>`).join('')}</ol></div>`;
 const how=(title,rows)=>`<details class="how"><summary>${title}</summary><div class="b"><table class="set">${rows.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table></div></details>`;
 const verdictBox=id=>`<div class="verdict na" id="v-${id}">Fill in the boxes above to see this.</div>`;
-const card=(n,title,body,tag='')=>`<section class="card" id="step-${n}"><h2><span class="n">${n}</span>${title}${tag?`<span class="tag${tag==='RF OFF'||tag==='BDA OFF'?' off':''}">${tag}</span>`:''}</h2>${WHY[n]?`<p class="why"><b>Why:</b> ${WHY[n]}</p>`:''}${body}</section>`;
+const card=(n,title,body,tag='')=>`<section class="card" id="step-${n}"><h2><span class="n">${n}</span>${title}${tag?`<span class="tag${tag==='RF OFF'||tag==='BDA OFF'?' off':''}">${tag}</span>`:''}</h2>${WHAT[n]?`<p class="why"><b>What it is:</b> ${WHAT[n]}</p>`:''}${WHY[n]?`<p class="why"><b>Why:</b> ${WHY[n]}</p>`:''}${body}</section>`;
 const chk=(k,t)=>`<label class="chk"><input type="checkbox" data-chk="${k}" ${S.checks[k]?'checked':''}><span>${t}</span></label>`;
 
 const ISOEX={'700':'772 MHz for A, 802 MHz for B','800':'855 MHz for A, 810 MHz for B','UHF':'460.000 MHz for A, 465.000 MHz for B (check both are empty first)','VHF':'154.000 MHz for A and B (check it\'s empty first)'};
 const isoNote=B=>`<b>Not a frequency hunt.</b> A and B are the same isolation test in two directions: one unused test frequency in the downlink range for A, one in the uplink range for B (${B.name}: ${ISOEX[B.key]}). Keep the <b>worse</b> reading, the one closer to 0. The sheet picks it for you. Never use the best one.`;
+const WHAT={'0A':"A sweep sends a signal down a cable and measures what bounces back. <b>Return Loss</b> says how well the whole line is matched (more negative is better). <b>DTF</b> (distance to fault) shows where along the cable the bad spots are.",
+'0B':"Antenna verification means putting a known test signal into the DAS and reading it under each antenna with the PCTEL, to prove every antenna radiates.",
+1:"<b>Isolation</b> is how much signal is lost between the building's antennas and the donor antenna, in dB. It's measured by injecting a tone on one side and reading it on the other. <b>Max gain</b> = isolation − 20 dB of safety margin.",
+2:"The <b>donor</b> is the outside antenna pointed at the tower. <b>Donor gain</b> (dBd) is how much that antenna boosts the signal. <b>Line loss</b> is what the coax and connectors between it and the BDA eat.",
+3:"<b>Programming</b> means typing the licensed channels into the BDA's filters. <b>Class A</b> = channelized: only those exact channels pass. <b>Class B</b> = wideband: a whole block of spectrum passes.",
+4:"<b>Power IN</b> is each channel's signal level arriving at the BDA's donor port, in dBm. It's read in the BDA GUI, or on the donor cable with the Anritsu.",
+5:"The <b>per-channel ceiling</b> is the most power any one channel can put out = the BDA's max output − 10·log(number of channels). Every extra channel shares the same amplifier.",
+6:"<b>Downlink gain</b> is how many dB the BDA adds to the tower signal on its way into the building. Gain = target output − Power IN (strongest channel).",
+7:"<b>DAS loss</b> is everything between the BDA's server port and an antenna: cable, splitters, taps, jumpers. The farthest antenna has the most.",
+8:"<b>Indoor path loss</b> is what the signal loses through the air, walls and floors from the antenna to a radio. <b>Radio inside</b> = BDA output − DAS loss + antenna gain − indoor path loss.",
+9:"<b>Uplink gain</b> is how many dB the BDA adds to a radio's signal on its way back up to the tower. It's set so the tower hears the radio at the target without the BDA's noise drowning the tower.",
+10:"<b>What the tower hears</b> is the radio's uplink after the BDA, the donor cable, the donor antenna and the air to the tower. It's compared against your tower target.",
+11:"The <b>GUI check</b> compares what the BDA's screen says against real measurements: output per channel, gain, and <b>UL noise</b> (the BDA's own hiss going up to the tower).",
+12:"<b>Sign-off</b>: the alarms reach the fire panel, the battery carries the system for the required hours, and the <b>grid test</b> passes (−95 dBm in 95% of general areas, 99% of critical areas)."};
 const WHY={'0A':"Bad coax or a loose connector makes every reading after this wrong. Sweeping first proves the cables before you trust any number.",
 '0B':"Proves every antenna is connected and putting out signal before the BDA is even on. Compare antennas to each other: one way lower than its neighbors is a bad run.",
 1:"If the building antennas leak back into the donor, the BDA hears its own output and oscillates (feedback). Isolation sets the most gain you can safely run.",
