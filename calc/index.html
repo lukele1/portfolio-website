@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BDA Link Budget Calculator</title>
-<meta name="description" content="Step-by-step link budget math for public safety BDAs: isolation, DL and UL gain, coverage inside and signal at the tower.">
+<title>Quick BDA Worksheet</title>
+<meta name="description" content="One-page BDA worksheet for real jobs: isolation, max gain, DL and UL gain, coverage inside and what the tower hears.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
@@ -124,7 +124,7 @@ a{text-underline-offset:3px}
 .menu a{font-weight:600}
 .menu a small{font-weight:400}
 .menu a[aria-current="page"]{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
-@media print{body{background-image:none}}
+@media print{body{background-image:none}.bar,#mini,#offpill{display:none!important}}
 
 .back{font-weight:700}
 header h1{font-weight:800;font-stretch:72%;font-size:clamp(34px,6.5vw,52px);line-height:.95;letter-spacing:-.015em;margin:12px 0 10px}
@@ -150,18 +150,28 @@ header p{font-size:15.5px;line-height:1.6}
 <div class="wrap">
 <header>
   <a class="back" href="../">← lehongphuc.net</a>
-  <h1>BDA Link Budget Calculator</h1>
-  <p>Just the math, in field order. Type your site's numbers on the left and every step works itself out on the right, isolation first. Paper math only: the grid walk and talk test are what pass a system.</p>
+  <h1>Quick BDA Worksheet</h1>
+  <p>The one-page version for real jobs. Type your site's numbers on the left and the gains, coverage and tower level work themselves out on the right, isolation first. Want the full step by step with the Anritsu guides and the report? Use the <a href="../commission/">Commissioning worksheet</a>. The grid walk and talk test are still what pass a system.</p>
 </header>
 
 <div class="bar">
-  <select id="preset" aria-label="Load an example"><option value="">Load a practice scenario…</option></select>
+  <button id="jsave" type="button">Save job file</button>
+  <button id="jopen" type="button">Open job file</button><input type="file" id="jfile" accept=".json,application/json" hidden>
+  <button id="jprint" type="button">Print / PDF</button>
   <button class="clear" id="clear" type="button">Clear</button>
+  <span id="jmsg" class="hint" role="status" aria-live="polite"></span>
   <span class="seg" role="group" aria-label="Antenna gain convention"><button type="button" data-conv="dBi" aria-pressed="true">dBi</button><button type="button" data-conv="dBd" aria-pressed="false">dBd</button></span>
 </div>
 
 <div class="layout">
 <form class="inputs" id="form" autocomplete="off" onsubmit="return false">
+  <h2>Job</h2>
+  <div class="grid">
+    <div class="f"><label for="site">Site</label><input id="site" placeholder="Site name"></div>
+    <div class="f"><label for="jdate">Date</label><input id="jdate" type="date"></div>
+    <div class="f"><label for="tech">Tech</label><input id="tech" placeholder="Your name"></div>
+    <div class="f"><label for="model">BDA model</label><input id="model" placeholder="e.g. Fiplex BDA"></div>
+  </div>
   <h2>Isolation (RF off)</h2>
   <div class="grid">
     <div class="f"><label for="inj">Injected (dBm)</label><input id="inj" inputmode="decimal" placeholder="10"></div>
@@ -219,8 +229,7 @@ header p{font-size:15.5px;line-height:1.6}
 </div>
 
 <script>
-const PRESETS = [{"label": "Practice V1: Warehouse on 700", "f": 770, "ulf": 770, "mi": 3, "gd": 9, "gdu": "dBd", "cft": 150, "cl": 1.8, "extra": null, "inj": 10, "read": -82, "ch": 12, "nf": 5, "das": 38, "gs": 2, "gsu": "dBi", "dr": 30, "N": 3.4, "cap": 65, "tgt": 10, "target": -95, "imargin": 20, "nmargin": 20, "conv": "dBi", "src": "roof", "sig": -58, "pin": null, "pmax": 33, "pmaxu": "dBm", "radio": 36, "radiou": "dBm"}, {"label": "Practice V3: Middle school on VHF", "f": 155, "ulf": 155, "mi": 1.5, "gd": 7, "gdu": "dBd", "cft": 120, "cl": 1.1, "extra": null, "inj": 10, "read": -85, "ch": 4, "nf": 5, "das": 30, "gs": 2, "gsu": "dBi", "dr": 50, "N": 3.7, "cap": 65, "tgt": 10, "target": -95, "imargin": 20, "nmargin": 20, "conv": "dBi", "src": "roof", "sig": -45, "pin": null, "pmax": 33, "pmaxu": "dBm", "radio": 5, "radiou": "W"}, {"label": "Practice V4: Hospital on UHF", "f": 460, "ulf": 460, "mi": 4, "gd": 10, "gdu": "dBi", "cft": 200, "cl": 1.6, "extra": null, "inj": 10, "read": -80, "ch": 8, "nf": 5, "das": 36, "gs": 2, "gsu": "dBi", "dr": 35, "N": 3.7, "cap": 65, "tgt": 10, "target": -95, "imargin": 20, "nmargin": 20, "conv": "dBi", "src": "roof", "sig": -65, "pin": null, "pmax": 5, "pmaxu": "W", "radio": null, "radiou": "dBm"}, {"label": "Practice V5: Shopping mall on 800", "f": 855, "ulf": 855, "mi": 5, "gd": 11, "gdu": "dBi", "cft": 100, "cl": 2.2, "extra": null, "inj": 10, "read": -84, "ch": 10, "nf": 6, "das": 34, "gs": 2, "gsu": "dBi", "dr": 45, "N": 3.1, "cap": null, "tgt": 10, "target": -95, "imargin": 20, "nmargin": 20, "conv": "dBi", "src": "roof", "sig": -62, "pin": null, "pmax": 5, "pmaxu": "W", "radio": 3, "radiou": "W"}, {"label": "Practice V6: Detention center on 700", "f": 772, "ulf": 772, "mi": 3, "gd": 12, "gdu": "dBi", "cft": 60, "cl": 2.0, "extra": null, "inj": 10, "read": -68, "ch": 6, "nf": 5, "das": 30, "gs": 2, "gsu": "dBi", "dr": 30, "N": 4.0, "cap": 65, "tgt": 10, "target": -95, "imargin": 20, "nmargin": 20, "conv": "dBi", "src": "roof", "sig": -64, "pin": null, "pmax": 33, "pmaxu": "dBm", "radio": null, "radiou": "dBm"}, {"label": "Practice V7: Office tower on 800 (field reading)", "f": 860, "ulf": 860, "mi": 4, "gd": 11, "gdu": "dBi", "cft": 90, "cl": 2.2, "extra": null, "inj": 10, "read": -92, "ch": 15, "nf": 5, "das": 28, "gs": 3, "gsu": "dBi", "dr": 40, "N": 3.4, "cap": 65, "tgt": 10, "target": -95, "imargin": 20, "nmargin": 20, "conv": "dBi", "src": "port", "pin": -57, "sig": null, "pmax": 33, "pmaxu": "dBm", "radio": null, "radiou": "dBm"}, {"label": "V9 Scenario 1: Public library on 700", "f": 771, "ulf": 771, "mi": 2.5, "gd": 9, "gdu": "dBd", "cft": 110, "cl": 1.9, "extra": null, "inj": 10, "read": -85, "ch": 8, "nf": 5, "das": 34, "gs": 2, "gsu": "dBi", "dr": 40, "N": 3.3, "cap": 65, "tgt": 10, "target": -95, "imargin": 20, "nmargin": 20, "conv": "dBi", "src": "roof", "sig": -60, "pin": null, "pmax": 33, "pmaxu": "dBm", "radio": null, "radiou": "dBm"}, {"label": "V9 Scenario 2: Apartment building on 800", "f": 858, "ulf": 858, "mi": 4, "gd": 11, "gdu": "dBi", "cft": 140, "cl": 2.2, "extra": null, "inj": 10, "read": -90, "ch": 6, "nf": 6, "das": 30, "gs": 3, "gsu": "dBi", "dr": 35, "N": 3.0, "cap": 65, "tgt": 10, "target": -95, "imargin": 20, "nmargin": 20, "conv": "dBi", "src": "roof", "sig": -68, "pin": null, "pmax": 2, "pmaxu": "W", "radio": 3, "radiou": "W"}, {"label": "V9 Scenario 3: Warehouse on VHF", "f": 154, "ulf": 154, "mi": 2, "gd": 6, "gdu": "dBd", "cft": 90, "cl": 1.0, "extra": null, "inj": 10, "read": -88, "ch": 3, "nf": 5, "das": 28, "gs": 2, "gsu": "dBi", "dr": 60, "N": 3.0, "cap": 65, "tgt": 10, "target": -95, "imargin": 20, "nmargin": 20, "conv": "dBi", "src": "roof", "sig": -48, "pin": null, "pmax": 33, "pmaxu": "dBm", "radio": 5, "radiou": "W"}, {"label": "V9 Scenario 4: Casino on UHF", "f": 465, "ulf": 465, "mi": 3, "gd": 10, "gdu": "dBi", "cft": 120, "cl": 1.5, "extra": null, "inj": 10, "read": -95, "ch": 30, "nf": 5, "das": 32, "gs": 2, "gsu": "dBi", "dr": 30, "N": 3.6, "cap": 70, "tgt": 10, "target": -95, "imargin": 20, "nmargin": 20, "conv": "dBi", "src": "roof", "sig": -62, "pin": null, "pmax": 0.25, "pmaxu": "W", "radio": null, "radiou": "dBm"}, {"label": "V9 Scenario 5: Hospital on 700 (field reading)", "f": 773, "ulf": 773, "mi": 1.5, "gd": 12, "gdu": "dBi", "cft": 70, "cl": 2.0, "extra": null, "inj": 10, "read": -90, "ch": 10, "nf": 5, "das": 36, "gs": 2, "gsu": "dBi", "dr": 35, "N": 3.8, "cap": 65, "tgt": 10, "target": -95, "imargin": 20, "nmargin": 20, "conv": "dBi", "src": "port", "pin": -50, "sig": null, "pmax": 33, "pmaxu": "dBm", "radio": null, "radiou": "dBm"}, {"label": "V9 Scenario 6: Stadium on 800 (no gain cap)", "f": 856, "ulf": 856, "mi": 12, "gd": 12, "gdu": "dBi", "cft": 200, "cl": 2.2, "extra": null, "inj": 10, "read": -96, "ch": 8, "nf": 5, "das": 33, "gs": 3, "gsu": "dBi", "dr": 45, "N": 2.8, "cap": null, "tgt": 10, "target": -95, "imargin": 20, "nmargin": 20, "conv": "dBi", "src": "roof", "sig": -78, "pin": null, "pmax": 37, "pmaxu": "dBm", "radio": null, "radiou": "dBm"}, {"label": "V9 Scenario 7: County jail on UHF", "f": 460, "ulf": 460, "mi": 5, "gd": 10, "gdu": "dBi", "cft": 100, "cl": 1.6, "extra": null, "inj": 10, "read": -72, "ch": 6, "nf": 5, "das": 34, "gs": 2, "gsu": "dBi", "dr": 30, "N": 4.2, "cap": 65, "tgt": 10, "target": -95, "imargin": 20, "nmargin": 20, "conv": "dBi", "src": "roof", "sig": -66, "pin": null, "pmax": 33, "pmaxu": "dBm", "radio": null, "radiou": "dBm"}, {"label": "V9 Scenario 8: Hotel on 700 (no gain cap)", "f": 772, "ulf": 772, "mi": 8, "gd": 11, "gdu": "dBi", "cft": 160, "cl": 2.0, "extra": null, "inj": 10, "read": -98, "ch": 6, "nf": 5, "das": 34, "gs": 2, "gsu": "dBi", "dr": 40, "N": 3.3, "cap": null, "tgt": 10, "target": -95, "imargin": 20, "nmargin": 20, "conv": "dBi", "src": "roof", "sig": -70, "pin": null, "pmax": 33, "pmaxu": "dBm", "radio": 3, "radiou": "W"}, {"label": "V9 Scenario 9: Data center on 800", "f": 860, "ulf": 860, "mi": 3, "gd": 11, "gdu": "dBi", "cft": 80, "cl": 2.2, "extra": null, "inj": 10, "read": -95, "ch": 10, "nf": 5, "das": 48, "gs": 2, "gsu": "dBi", "dr": 50, "N": 3.8, "cap": 65, "tgt": 10, "target": -95, "imargin": 20, "nmargin": 20, "conv": "dBi", "src": "roof", "sig": -58, "pin": null, "pmax": 33, "pmaxu": "dBm", "radio": null, "radiou": "dBm"}, {"label": "V9 Scenario 10: Office park on VHF (AHJ cap 60)", "f": 158, "ulf": 158, "mi": 6, "gd": 7, "gdu": "dBd", "cft": 150, "cl": 1.1, "extra": null, "inj": 10, "read": -90, "ch": 4, "nf": 5, "das": 30, "gs": 2, "gsu": "dBi", "dr": 55, "N": 3.2, "cap": 60, "tgt": 10, "target": -95, "imargin": 20, "nmargin": 20, "conv": "dBi", "src": "roof", "sig": -62, "pin": null, "pmax": 33, "pmaxu": "dBm", "radio": null, "radiou": "dBm"}];
-const FIELDS=['inj','read','f','ulf','mi','src','sig','pin','gd','gdu','cft','cl','extra','pmax','pmaxu','ch','nf','tgt','das','gs','gsu','dr','N','radio','radiou','target','cap','imargin','nmargin','dlset','ulset'];
+const FIELDS=['site','jdate','tech','model','inj','read','f','ulf','mi','src','sig','pin','gd','gdu','cft','cl','extra','pmax','pmaxu','ch','nf','tgt','das','gs','gsu','dr','N','radio','radiou','target','cap','imargin','nmargin','dlset','ulset'];
 const KEY='bda-calc-v1';
 const $=id=>document.getElementById(id);
 let conv='dBi';
@@ -335,13 +344,18 @@ function render(){
 }
 function setConv(c){conv=c;document.querySelectorAll('[data-conv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.conv===c));render()}
 function fill(d){for(const k of FIELDS){const el=$(k);let x=d[k];if(el.tagName==='SELECT'){el.value=x||el.options[0].value}else el.value=(x===null||x===undefined)?'':String(x).replace('-','−')}}
-PRESETS.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=p.label;$('preset').appendChild(o)});
-$('preset').addEventListener('change',e=>{if(e.target.value==='')return;const d=PRESETS[+e.target.value];fill(d);setConv(d.conv||'dBi')});
-$('clear').addEventListener('click',()=>{fill({});$('preset').value='';render()});
+$('clear').addEventListener('click',()=>{if(!confirm('Clear every box on the quick worksheet?'))return;fill({});render()});
+const say=m=>{$('jmsg').textContent=m;setTimeout(()=>{if($('jmsg').textContent===m)$('jmsg').textContent=''},5000)};
+$('jsave').addEventListener('click',()=>{const v=Object.fromEntries(FIELDS.map(k=>[k,$(k).value]));const name=(v.site||'job').trim().replace(/[^A-Za-z0-9-]+/g,'-').replace(/^-|-$/g,'')||'job';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({sheet:'QUICK',saved:new Date().toISOString(),data:{v,conv}},null,1)],{type:'application/json'}));a.download=name+'_quick.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);say('Saved '+a.download)});
+$('jopen').addEventListener('click',()=>$('jfile').click());
+$('jfile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(x=>{const j=JSON.parse(x);const d=j.data||j;if(j.sheet!=='QUICK'||!d.v){say('That job is from a different sheet, so nothing was loaded.');return}
+  for(const k of FIELDS)$(k).value=d.v[k]??'';setConv(d.conv||'dBi');say('Job loaded.')}).catch(()=>say("Couldn't read that file.")).finally(()=>{e.target.value=''})});
+$('jprint').addEventListener('click',()=>window.print());
 document.querySelectorAll('[data-conv]').forEach(b=>b.addEventListener('click',()=>setConv(b.dataset.conv)));
 $('form').addEventListener('input',render);$('form').addEventListener('change',render);
 (function(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-  if(s&&s.v){for(const k of FIELDS)if(k in s.v)$(k).value=s.v[k];conv=s.conv||'dBi'}else{fill(PRESETS[0]);$('preset').value='0';conv='dBi'}
+  if(s&&s.v){for(const k of FIELDS)if(k in s.v)$(k).value=s.v[k];conv=s.conv||'dBi'}else{conv='dBi'}
   setConv(conv)})();
 /* phones: the number pad has no minus key, so readings that are always negative get the minus added for you */
 (function(){
