@@ -266,7 +266,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <header>
   <h1>BDA Setting Gain · Split antennas, dual band</h1>
   <p class="sheettype">Worksheet: <b>Split antennas, two bands</b> <a href="../commission/">Change type</a></p>
-                    <p><b>For a dual-band BDA with separate DL and UL antennas:</b> a DL donor, a UL donor, and DL and UL antennas inside. Pick 700/800 or UHF/VHF in the Site box. Go top to bottom. Physical stuff (site, cable lengths, splitters, building) is typed once. Anything that changes with frequency is worked per band, side by side. Type readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
+                      <p><b>For a dual-band BDA with separate DL and UL antennas:</b> a DL donor, a UL donor, and DL and UL antennas inside. Pick 700/800 or UHF/VHF in the Site box. Go top to bottom. Physical stuff (site, cable lengths, splitters, building) is typed once. Anything that changes with frequency is worked per band, side by side. Type readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
   <button type="button" id="mkreport" class="primary">Make report</button>
@@ -357,6 +357,7 @@ function calc(s,chans,ants,band){
   o.gchk=(isN(v('gOut'))&&isN(v('gIn')))?v('gOut')-v('gIn'):null;
   o.ulTx=isN(o.ulmax)?o.ulmax:o.ulout; o.leakD=(isN(o.ulTx)&&isN(o.xD))?o.ulTx-o.xD:null;
   o.leakS=(isN(o.strongOut)&&isN(o.xS))?o.strongOut-o.xS:null;
+  o.readA=isN(ra)?ra:null; o.readB=isN(rb)?rb:null; o.readXD=isN(v('readXD'))?v('readXD'):null; o.readXS=isN(v('readXS'))?v('readXS'):null; o.nfOn=isN(v('nfOn'))?v('nfOn'):null; o.nfOff=isN(v('nfOff'))?v('nfOff'):null;
   o.dsn=(isN(v('nfOn'))&&isN(v('nfOff')))?v('nfOn')-v('nfOff'):null;
   return o;
 }
@@ -557,9 +558,9 @@ function render(){
     IG(PAIR.bands)+
     `<div class="fields">${fld('inj','Injected for Read A (dBm), both bands','0')}${fld('injU','Injected for Read B (dBm)','blank = same as A')}</div>`+
     duo(i=>`<div class="fields">${fld('readA','Read A: DL loop (dBm)','−92',i)}${fld('readB','Read B: UL loop (dBm)','−90',i)}</div>`+
-      eq('DL isolation = Injected − Read A',[['','Injected','calc','inj'],['−','Read A','in','readA']],'DL isolation (dB)','isoDL',i)+
+      eq('DL isolation = Injected − Read A',[['','Injected','calc','inj'],['−','Read A','calc','readA']],'DL isolation (dB)','isoDL',i)+
       eq('Max DL gain = DL isolation − 20',[['','DL isolation','calc','isoDL'],['−','Margin','fixed','20']],'Max DL gain (dB)','mg',i)+
-      eq('UL isolation = Injected − Read B',[['','Injected','calc','injU'],['−','Read B','in','readB']],'UL isolation (dB)','isoUL',i)+
+      eq('UL isolation = Injected − Read B',[['','Injected','calc','injU'],['−','Read B','calc','readB']],'UL isolation (dB)','isoUL',i)+
       eq('Max UL gain = UL isolation − 20',[['','UL isolation','calc','isoUL'],['−','Margin','fixed','20']],'Max UL gain (dB)','mgU',i)+vbox('iso',i))+
     hook('The two cross paths (these can make the BDA deaf)',[`<b>Donor side:</b> ${P('Sig gen out')} → <b>UL donor</b> cable, ${P('RF In')} → <b>DL donor</b> cable, <b>UL</b> test frequency (that's what the UL donor transmits).`,
       `<b>DAS side:</b> ${P('Sig gen out')} → <b>DAS DL</b> cable, ${P('RF In')} → <b>DAS UL</b> cable, <b>DL</b> test frequency (that's what the DL antennas transmit).`,
@@ -654,7 +655,7 @@ function render(){
       `Read the UL noise floor in each band with the <b>DL running</b>. Then turn <b>DL RF off</b> in the GUI and read it again.`,
       `If the floor drops when DL goes off, DL is leaking into the UL side. Save: SITE_DESENSE_ON and SITE_DESENSE_OFF (add the band).`])+
     NG(PAIR.bands)+duo(i=>`<div class="fields">${fld('nfOn','UL floor, DL on (dBm)','−70',i)}${fld('nfOff','UL floor, DL off (dBm)','−70',i)}</div>`+
-      eq('Desense = DL on − DL off',[['','DL on','in','nfOn'],['−','DL off','in','nfOff']],'Rise (dB)','dsn',i)+vbox('dsn',i))));
+      eq('Desense = DL on − DL off',[['','DL on','calc','nfOn'],['−','DL off','calc','nfOff']],'Rise (dB)','dsn',i)+vbox('dsn',i))));
 
   H.push(card(12,'Finish and prove it',
     chk('agc','AGC / ALC on, output limit set (both bands)')+chk('sq','UL squelch set (often about −100 dBm)')+chk('osc','Oscillation detection on')+chk('alarm','Every supervisory alarm tested at the FACP and annunciator')+chk('bbu','Battery drop test, runtime matches the AHJ')+chk('shots','GUI + analyzer screenshots, photos, config backup saved')+
