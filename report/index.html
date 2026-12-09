@@ -215,12 +215,14 @@ html{scroll-behavior:smooth}.page{scroll-margin-top:70px}
 #toast.on{transform:translateX(-50%) translateY(0)}
 @media screen and (max-width:860px){.t.pts{display:block;overflow-x:auto;max-width:100%}}
 @media print{
-  @page{size:letter;margin:0}
+  @page{size:letter;margin:.5in}
   html,body{background:#fff!important}
   body>*:not(.wrap){display:none!important}
   .wrap{max-width:none!important;padding:0!important;margin:0!important}
   .wrap>*:not(#pages){display:none!important}
-  .page{box-shadow:none;margin:0;width:8.5in;height:11in;min-height:11in;overflow:hidden;break-after:page;page-break-after:always}
+  /* Every browser keeps its own paper margins (iPhone/iPad Safari ignores margin:0), so a full 11in page spilled its
+     footer onto a second sheet. Shrink the whole page to fit inside half-inch margins instead: same layout, 85% size, centered. */
+  .page{box-shadow:none;margin:0;width:8.5in;height:11in;min-height:11in;overflow:hidden;zoom:.85;margin:0 auto;break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}
   .page:last-child{break-after:auto}
   .noprint,.slotbar,.addslot,.x{display:none!important}
   .ed:empty::before{content:""}
