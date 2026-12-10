@@ -271,6 +271,8 @@ const fd=n=>isN(n)?String(Math.round(n*100)/100):'';
 const L=Math.log10;
 
 let SRC=null;try{SRC=JSON.parse(localStorage.getItem('report-src')||'null')}catch(e){}
+function reSrc(){let n=null;try{n=localStorage.getItem('report-src')}catch(e){}if(n&&n!==JSON.stringify(SRC)){try{SRC=JSON.parse(n)}catch(e){return}if(typeof render==='function'&&!document.activeElement.isContentEditable)render()}}
+addEventListener('storage',e=>{if(e.key==='report-src')reSrc()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)reSrc()});addEventListener('pageshow',reSrc);
 let J,C;
 try{J=JSON.parse(localStorage.getItem('report2-job')||'{}')}catch(e){J={}}
 try{C=JSON.parse(localStorage.getItem('report2-company')||'{}')}catch(e){C={}}
@@ -544,9 +546,18 @@ function gainRows(b,mode){const off=UL_OFF[b.key];const cc=b.ch.filter(c=>c.cc==
   return {dl:list.map(c=>({f:c.f.toFixed(4),in:isN(iD)?String(iD):'-55',out:sgStr(c.gd)})),ul:list.map(c=>({f:isN(off)?(c.f+off).toFixed(4):(isN(c.fu)?c.fu.toFixed(4):''),in:isN(iU)?String(iU):'-55',out:sgStr(c.gu)}))}}
 function gain(i,b){
   if(!J.gain[i])J.gain[i]=gainRows(b,'auto');
-  // readings typed on the worksheet (step 11B) fill any Measured box that's still empty
-  const fresh=gainRows(b,'all');['dl','ul'].forEach(d=>J.gain[i][d].forEach(r=>{if(r.out!=='')return;const m=fresh[d].find(x=>x.f!==''&&Math.abs(num(x.f)-num(r.f))<0.0005);if(m&&m.out!==''){r.out=m.out;if(r.in==='-55')r.in=m.in}}));
-  return J.gain[i];
+  // readings from step 11B of the worksheet keep the table in sync. A box only changes if it's
+  // empty, still the old default, or still holds what the sheet put there last time (never a hand edit).
+  const G=J.gain[i],fresh=gainRows(b,'all');let ch=false;
+  ['dl','ul'].forEach(d=>{fresh[d].forEach(m=>{if(m.f==='')return;
+    let r=G[d].find(x=>x.f!==''&&Math.abs(num(x.f)-num(m.f))<0.0005);
+    if(!r){if(m.out===''||((J.gainX||{})[i+d]||[]).includes(m.f))return;r={f:m.f,in:m.in,out:''};G[d].push(r);ch=true}
+    const own=(v,last)=>v===''||v===last;
+    if(m.out!==r.so&&own(r.out,r.so)){r.out=m.out;r.so=m.out;ch=true}
+    if(m.in!==r.si&&(own(r.in,r.si)||r.in==='-55')){r.in=m.in;r.si=m.in;ch=true}});
+    G[d].sort((x,y)=>(num(x.f)??1e9)-(num(y.f)??1e9))});
+  if(ch)save();
+  return G;
 }
 
 function render(){
@@ -603,9 +614,9 @@ document.addEventListener('click',async e=>{const t=e.target;
   if(t.dataset.allpass){J.alarms[t.dataset.allpass].forEach(a=>{a.an='PASS';a.fa='PASS'});save();render();return}
   if(t.dataset.gaintoggle){J.noGain=!J.noGain;save();render();return}
   if(t.dataset.ocr){readShot(t.dataset.ocr);return}
-  if(t.dataset.gdel){const [b,d,r]=t.dataset.gdel.split('.');J.gain[b][d==='Downlink'?'dl':'ul'].splice(+r,1);save();render();return}
+  if(t.dataset.gdel){const [b,d,r]=t.dataset.gdel.split('.');const dd=d==='Downlink'?'dl':'ul';const gone=J.gain[b][dd].splice(+r,1)[0];if(gone&&gone.f){J.gainX=J.gainX||{};(J.gainX[b+dd]=J.gainX[b+dd]||[]).push(gone.f)}save();render();return}
   if(t.dataset.gadd){const [b,d]=t.dataset.gadd.split('.');J.gain[b][d==='Downlink'?'dl':'ul'].push({f:'',in:'-55',out:''});save();render();return}
-  if(t.dataset.gmode){const [b,m]=t.dataset.gmode.split('.');const bb=band(+b);if(J.gain[b]&&J.gain[b].dl.some(r=>r.out)&&!confirm('Reset this band\'s gain rows? Measured numbers you typed will be cleared.'))return;J.gain[b]=gainRows(bb,m);save();render();return}
+  if(t.dataset.gmode){const [b,m]=t.dataset.gmode.split('.');const bb=band(+b);if(J.gain[b]&&J.gain[b].dl.some(r=>r.out)&&!confirm('Reset this band\'s gain rows? Measured numbers you typed will be cleared.'))return;J.gain[b]=gainRows(bb,m);if(J.gainX){delete J.gainX[b+'dl'];delete J.gainX[b+'ul']}save();render();return}
   if(t.dataset.cvadd){const a=getP(t.dataset.cvadd);a.push(t.dataset.cvadd.endsWith('area')||t.dataset.cvadd.endsWith('grids')?{g:'1'}:{});save();render();return}
   if(t.dataset.cvfloor){const cv=covData();if(t.dataset.cvfloor==='add')cv.floors.push(newFloor(cv.floors.length));else cv.floors.pop();save();render();return}
   if(t.dataset.eqadd){J.eq.push(['','']);save();render();return}

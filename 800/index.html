@@ -251,7 +251,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <header>
   <h1>BDA Setting Gain · 800 MHz</h1>
   <p class="sheettype">Worksheet: <b>800 MHz, shared antennas</b> <a href="../commission/">Change type</a></p>
-                          <p>Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
+                            <p>Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
   <button type="button" id="mkreport" class="primary">Make report</button>
@@ -603,7 +603,7 @@ const rtMsg=o=>{if(!isN(o.strongOut))return['na','Needs Power IN readings in ste
  return['warn',`${sg(out)} dBm out, over the usual +10. Fine if the grids need it, just stay under the ceiling (${isN(ce)?sg(ce)+' dBm':'step 5'}) and max gain (${isN(o.mg)?f1(o.mg)+' dB':'step 1'}). Only a few grids failing? Check that run (step 0B) before adding gain. ${f1(hi)} dB gets you back to +10.`];};
 function setV(id,cls,txt){const e=$('v-'+id);if(!e)return;e.className='verdict '+cls;e.textContent=txt}
 function update(){
-  const o=calc(S.s,S.chans,S.ants,BAND);GUIDE.sgUpd&&GUIDE.sgUpd([{key:'s',s:S.s,chans:S.chans,o,B:BAND}]);
+  const o=calc(S.s,S.chans,S.ants,BAND);GUIDE.sgUpd&&GUIDE.sgUpd([{key:'s',s:S.s,chans:S.chans,o,B:BAND}]);try{const r=JSON.parse(localStorage.getItem('report-src')||'null');const n=RSRC();if(r&&r.page===n.page)localStorage.setItem('report-src',JSON.stringify(Object.assign(n,{when:r.when})))}catch(e){}
   document.querySelectorAll('[data-o]').forEach(e=>{const k=e.dataset.o;const v=k==='nch'?(o.nch||null):o[k];e.textContent=isN(v)?(k==='nch'?String(v):f1(v)):'—'});
   document.querySelectorAll('[data-ant]').forEach(e=>{const r=num(S.ants[+e.dataset.ant].r);if(!isN(r)){e.textContent='—';e.style.color='';return}const ij=num(S.s.antinj)??0;const d=ij-r-30;e.textContent=f1(d)+' dB'+(r<ij-90?' ✗ check this run':' ✓');e.style.color=r<(num(S.s.antinj)??0)-90?'var(--bad)':'var(--ok)'});
   if(isN(o.iso)) setV('iso',o.iso>=80?'ok':'warn',o.iso>=80?`No gain, DL or UL, can go above ${f1(o.mg)} dB.`:`Only ${f1(o.mg)} dB of gain allowed. Check donor placement before going on.`); else setV('iso','na','Type the injected level and at least one read.');
@@ -677,7 +677,8 @@ render();
   document.addEventListener('focusin',e=>{const el=e.target;if(el.tagName==='INPUT'&&el.dataset.k&&/\.(gs|inj|pout|gOut)$/.test(el.dataset.k))el.setAttribute('inputmode','text');},true);
 })();
 
-$('mkreport').onclick=()=>{try{localStorage.setItem('report-src',JSON.stringify({page:BAND.slug,when:Date.now(),site:S.site,bands:[{name:BAND.name,key:BAND.key,s:S.s,chans:S.chans,o:calc(S.s,S.chans,S.ants,BAND)}]}))}catch(e){}location.href='../report/'};
+const RSRC=()=>({page:BAND.slug,when:Date.now(),site:S.site,bands:[{name:BAND.name,key:BAND.key,s:S.s,chans:S.chans,o:calc(S.s,S.chans,S.ants,BAND)}]});
+$('mkreport').onclick=()=>{try{localStorage.setItem('report-src',JSON.stringify(RSRC()))}catch(e){}location.href='../report/'};
 
 window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{const n=JSON.parse(e.newValue);if(n&&(n.s||(n.sh&&n.b))){S=n;render()}}catch(_){}}});
 </script>
