@@ -205,7 +205,7 @@ footer{font-size:13px;color:var(--muted);margin-top:20px}
 .slotbar button,.addslot,.x{border:0;background:none;color:#b3261e;font:600 12px var(--sans);cursor:pointer;min-height:28px}
 .addslot{color:var(--blue);font-size:13px;border:1px dashed var(--blue);border-radius:8px;padding:6px 12px;margin:8px auto;display:inline-block}
 .x{color:#999;font-size:16px}
-.cvimp{text-align:center;margin:0 0 12px;padding:10px;border:2px dashed #1B5E9E;border-radius:10px;background:#eef4fb}.cvimp .tip{margin:6px auto 0}
+#bulk .bulkl{text-align:left;max-width:640px;margin:6px auto 10px;padding-left:20px;font-size:13px;line-height:1.5}#bulk .bulkl li{margin:3px 0}.cvimp{text-align:center;margin:0 0 12px;padding:10px;border:2px dashed #1B5E9E;border-radius:10px;background:#eef4fb}.cvimp .tip{margin:6px auto 0}
 .lbl[contenteditable]{cursor:text}.lbl[contenteditable]:hover,.lbl[contenteditable]:focus{outline:1px dashed #1B5E9E;outline-offset:1px}
 .tip{font-size:12px;color:#6b7785;font-style:italic;margin:6px auto;max-width:6in}
 #toc .tl{color:#111;text-decoration:none;display:flex;align-items:baseline;gap:6px;text-align:left;font-size:12.5px;margin:6px 0}
@@ -255,7 +255,7 @@ html{scroll-behavior:smooth}.page{scroll-margin-top:70px}
   <div class="rp-row"><button type="button" class="bigbtn" id="print">Print / Save PDF</button><button type="button" class="rbtn danger" id="newjob">Start a new report</button></div>
   <div class="box" id="srcbox"></div>
   <div class="box"><span id="bannerst"></span> <button type="button" class="rbtn" id="bannerbtn">Use a different banner</button> <button type="button" class="rbtn" id="bannerreset">Back to AWS banner</button></div>
-  <div class="box" id="bulk"><b>Drop all your Anritsu screenshots here at once</b><p>Files named like <code>ABC12_ISO_DL.jpg</code> or <code>ABC12_DL_DONOR.jpg</code> go in the right box. Anything else is added at the end of BDA Measurements for you to name.</p><button type="button" class="rbtn" id="bulkbtn">Pick screenshots</button><input type="file" id="bulkin" accept="image/png,image/jpeg" multiple hidden></div>
+  <div class="box" id="bulk"><b>Drop all your pictures here at once</b><p>They go where they belong by file name:</p><ul class="bulkl"><li><code>ABC12_ISO_DL.png</code>, <code>ABC12_DL_DONOR.png</code> and the other worksheet names go in their Anritsu box. Other names with ISO, DTF, RL, GAIN or SWEEP go at the end of BDA Measurements.</li><li>Anything with <code>GUI</code> in the name goes to BDA GUI Screenshots, in name order (<code>GUI_1</code>, <code>GUI_2</code>...).</li><li><code>HEADEND</code>, <code>HEADEND_OVERVIEW</code>, <code>MAP</code>, <code>DONOR_MAP</code> and <code>COVER</code> fill those boxes.</li><li>Everything else is a Site Photo. Name it like the photo box and it lands in that box: <code>ABC12_BBU_Model.jpg</code> goes in "BBU Model". Any other name gets a new box at the end with the name as its caption (<code>ABC12_Fire_Panel.jpg</code> becomes "Fire Panel"). Phone names like IMG_1234 get a blank caption.</li><li>The site code at the front (<code>ABC12_</code>) is optional and left out of captions.</li></ul><button type="button" class="rbtn" id="bulkbtn">Pick pictures</button><input type="file" id="bulkin" accept="image/png,image/jpeg" multiple hidden></div>
 </div>
 <div id="pages"></div>
 </div>
@@ -617,12 +617,27 @@ document.addEventListener('dragleave',e=>{const z=e.target.closest&&(e.target.cl
 document.addEventListener('drop',async e=>{const d=e.target.closest('.drop'),bulk=e.target.closest('#bulk');if(!d&&!bulk)return;e.preventDefault();const f=[...e.dataTransfer.files];if(!f.length)return;
   if(d&&f.length===1){const sid=d.closest('.slot').dataset.slot;await setImg(sid,f[0]);render();if(MKIND[KIND(sid).k]){J.mval&&delete J.mval[sid];readShot(sid)}return}await bulkAdd(f)});
 const MATCH=[[/DL_DONOR/,'donor'],[/DL_OUT/,'dlout'],[/ISO_DL/,'isodl'],[/ISO_UL/,'isoul'],[/UL_MAX|UL_OUT/,'ulout'],[/SPUR/,'spur'],[/NOISE_ON/,'noiseon'],[/NOISE_OFF/,'noiseoff']];
-async function bulkAdd(files){let m=0,x=0;
-  for(const f of files){if(!/\.(png|jpe?g)$/i.test(f.name))continue;const n=f.name.toUpperCase().replace(/\.[A-Z]+$/,'').replace(/[\s-]+/g,'_');let id=null;
+const SPOT=[[/(^|_)COVER(_|$)/,'cover'],[/HEADEND_OVERVIEW|(^|_)OVERVIEW(_|$)/,'loc2'],[/HEADEND/,'loc1'],[/DONOR_MAP|TOWER_MAP|DONOR_TOWER/,'donormap'],[/(^|_)MAP(_|$)/,'map']];
+const MEASW=/(^|_)(ISO|DTF|RL|GAIN|NOISE|SWEEP|ANRITSU|SCREEN)(_|\d|$)/;
+const capFrom=name=>{let t=name.replace(/\.[^.]+$/,'').split(/[_\s-]+/).filter(Boolean);
+  if(t.length>1&&/^[A-Za-z]{2,}\d+[A-Za-z0-9]*$/.test(t[0]))t.shift();if(t.length>1&&/^(photo|pic|picture)$/i.test(t[0]))t.shift();
+  const c=t.join(' ');return /^(IMG|DSC|DSCN|PXL|MVIMG|Photo|Screenshot)?\s?[\d ]+$/i.test(c)||/^(IMG|DSC|PXL)\s\d/i.test(c)?'':c};
+function freeIn(name){return (J.lists[name]=J.lists[name]||[]).find(id=>!IMG[id])}
+const norm=t=>String(t||'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
+async function bulkAdd(files){let m=0,x=0,g=0,ph=0,sp=0,pm=0;
+  files=files.filter(f=>/\.(png|jpe?g)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  for(const f of files){const n=f.name.toUpperCase().replace(/\.[A-Z]+$/,'').replace(/[\s-]+/g,'_');let id=null;
     for(const [re,k] of MATCH)if(re.test(n)){let bi=0;BANDS().forEach((b,i)=>{if(i>0&&new RegExp('_'+b.key.toUpperCase()+'(_|$)').test(n))bi=i});id=`m${bi}_${k}`;break}
-    if(id&&J.lists.meas.includes(id)&&!IMG[id]){m++}else{id='meas_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);J.lists.meas.push(id);J.cap[id]=f.name.replace(/\.[^.]+$/,'').replace(/_/g,' ');x++}
+    if(id){if(J.lists.meas.includes(id)&&!IMG[id])m++;else id=null}
+    if(!id&&/(^|_)GUI(_|$|\d)/.test(n)){id=freeIn('gui')||(()=>{const i='gui_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);J.lists.gui.push(i);return i})();g++}
+    if(!id)for(const [re,k] of SPOT)if(re.test(n)&&!IMG[k]){id=k;sp++;break}
+    if(!id&&MEASW.test(n)){id='meas_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);J.lists.meas.push(id);J.cap[id]=f.name.replace(/\.[^.]+$/,'').replace(/_/g,' ');x++}
+    if(!id){const c=capFrom(f.name),nc=norm(c);const nb=nc.replace(/\d+$/,'');const hit=nc&&(J.lists.photos.find(i=>!IMG[i]&&norm(J.cap[i])===nc)||(nb&&nb!==nc&&J.lists.photos.find(i=>!IMG[i]&&norm(J.cap[i])===nb)));
+      if(hit){id=hit;pm++}else{id='photos_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);J.lists.photos.push(id);J.cap[id]=c;ph++}}
     await setImg(id,f)}
-  save();render();for(const id of J.lists.meas)if(IMG[id]&&MKIND[KIND(id).k]&&!(J.mval||{})[id])await readShot(id);toast(`${m} screenshot${m===1?'':'s'} matched by name${x?`, ${x} added at the end of BDA Measurements (rename them there)`:''}.`)}
+  save();render();for(const id of J.lists.meas)if(IMG[id]&&MKIND[KIND(id).k]&&!(J.mval||{})[id])await readShot(id);
+  const parts=[];if(m)parts.push(`${m} Anritsu screenshot${m===1?'':'s'} matched`);if(x)parts.push(`${x} more added to BDA Measurements`);if(g)parts.push(`${g} GUI screenshot${g===1?'':'s'}`);if(sp)parts.push(`${sp} into named boxes (headend, map, cover)`);if(pm)parts.push(`${pm} site photo${pm===1?'':'s'} matched to their box`);if(ph)parts.push(`${ph} new site photo${ph===1?'':'s'} added at the end`);
+  toast(parts.length?parts.join(', ')+'.':'No pictures found. Use .jpg or .png files.')}
 $('bulkbtn').onclick=()=>$('bulkin').click();$('bulkin').onchange=async()=>{await bulkAdd([...$('bulkin').files]);$('bulkin').value=''};
 $('bannerbtn').onclick=()=>{target='keep_banner';picker.click()};
 $('bannerreset').onclick=async()=>{await dbDel('keep_banner');delete IMG.keep_banner;render()};
