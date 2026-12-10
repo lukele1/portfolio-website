@@ -205,6 +205,7 @@ footer{font-size:13px;color:var(--muted);margin-top:20px}
 .slotbar button,.addslot,.x{border:0;background:none;color:#b3261e;font:600 12px var(--sans);cursor:pointer;min-height:28px}
 .addslot{color:var(--blue);font-size:13px;border:1px dashed var(--blue);border-radius:8px;padding:6px 12px;margin:8px auto;display:inline-block}
 .x{color:#999;font-size:16px}
+.cvimp{text-align:center;margin:0 0 12px;padding:10px;border:2px dashed #1B5E9E;border-radius:10px;background:#eef4fb}.cvimp .tip{margin:6px auto 0}
 .tip{font-size:12px;color:#6b7785;font-style:italic;margin:6px auto;max-width:6in}
 #toc .tl{color:#111;text-decoration:none;display:flex;align-items:baseline;gap:6px;text-align:left;font-size:12.5px;margin:6px 0}
 #toc a.tl:hover span:first-child{color:var(--blue);text-decoration:underline}
@@ -391,7 +392,7 @@ function pages(){
   const chTable=(fl,fi)=>`<table class="t cv"><tr><th>Freq (MHz)</th><th>Tech</th><th>Band</th><th>Ant Gain</th><th>Cable Loss</th><th>Ph.</th><th>Type</th><th>Mod</th><th>NAC</th><th>Area Points passed (%)</th><th>Critical Points passed (%)</th></tr>
     <tr><td>${A(`cvf${fi}_freq`,allCh.join('\n'),{block:1})}</td><td>${cell('tech','P25')}</td><td>${cell('band','Channels')}</td><td>${cell('antg','0.00')}</td><td>${cell('cabl','0.00')}</td><td>${A(`cvf${fi}_ph`,allCh.map(()=>'1').join('\n'),{block:1})}</td><td>${A(`cvf${fi}_ty`,allCh.map(()=>'TC').join('\n'),{block:1})}</td><td>${A(`cvf${fi}_mod`,allCh.map(()=>'CQPSK').join('\n'),{block:1})}</td><td>${A(`cvf${fi}_nac`,'',{block:1,ph:'NAC'})}</td><td>${A(`cvf${fi}_ap`,pct(fl.ap,fl.at))}</td><td>${A(`cvf${fi}_cp`,pct(fl.cp,fl.ct))}</td></tr></table>`;
   // summary page
-  pg(covT,`<div class="cvh"><div class="h1">Emergency Responder Radio System</div><div class="h1">Coverage Report Test Results</div></div>
+  pg(covT,`${PRINT?'':`<div class="noprint cvimp"><button class="bigbtn" data-pctel="1">Import PCTEL report (.docx)</button><p class="tip">Export the coverage report from SeeHawk as Word (.docx) and pick it here. It fills in this whole coverage section: summary, thresholds, every floor, the floor plans, every critical and area point. You can still edit any box after.</p></div>`}<div class="cvh"><div class="h1">Emergency Responder Radio System</div><div class="h1">Coverage Report Test Results</div></div>
     <table class="t kv"><tr><td class="k">Date Prepared:</td><td>${cell('prepared',J.date||'Date')}</td></tr><tr><td class="k">Test File:</td><td>${cell('file',J.site||'Test file')}</td></tr><tr><td class="k">Test Location:</td><td>${cell('loc','Building')}</td></tr><tr><td class="k">Technician:</td><td>${cell('techn',C.tester||'Name')}</td></tr><tr><td class="k">FCC#:</td><td>${cell('fcc',C.fcc||'PG00000000')}</td></tr></table>
     <p class="cvs">The test results set forth in this report reflect conditions at the time of testing</p>
     <div class="cvh"><div class="h2">Building: ${cell('bldg',J.site||'Building')}</div><div class="h2">Result: ${RS('cvres',R.result)}</div></div>
@@ -453,7 +454,7 @@ function covResults(cv){
   const floors=cv.floors.map(f=>{const areaRes=f.area.map(r=>judge(r,false)),critRes=f.crit.map(r=>judge(r,true));
     const at=areaRes.filter(Boolean).length,ap=areaRes.filter(x=>x==='Pass').length,ct=critRes.filter(Boolean).length,cp=critRes.filter(x=>x==='Pass').length;
     AP+=ap;AT+=at;CP+=cp;CT+=ct;const result=at?((ap/at*100>=apc&&(!ct||cp/ct*100>=cpc))?'Pass':'Fail'):'';return {areaRes,critRes,ap,at,cp,ct,result}});
-  const result=floors.some(f=>f.result==='Fail')?'Fail':floors.every(f=>f.result==='Pass')&&floors.length?'Pass':'';
+  const result=floors.some(f=>f.result==='Fail')?'Fail':floors.some(f=>f.result==='Pass')?'Pass':''; // floors with no readings (e.g. a roof) don't hold the result back
   return {floors,ap:AP,at:AT,cp:CP,ct:CT,result};
 }
 function getP(path){let o=J.cv||{};for(const k of path.split('.')){if(o==null)return undefined;o=o[k]}return o}
@@ -576,6 +577,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.alsel){cons
 document.addEventListener('keydown',e=>{const d=e.target.closest&&e.target.closest('.drop');if(d&&(e.key==='Enter'||e.key===' ')){e.preventDefault();d.click()}
   if(e.target.classList&&e.target.classList.contains('ed')&&e.key==='Enter'&&!e.target.classList.contains('blk')&&!e.target.closest('.tester,.conducted,.l')){e.preventDefault();e.target.blur()}});
 document.addEventListener('click',async e=>{const t=e.target;
+  if(t.closest&&t.closest('[data-pctel]')){$('pctelFile').click();return}
   const d=t.closest('.drop');if(d){target=d.closest('.slot').dataset.slot;picker.click();return}
   if(t.dataset.rm){await dbDel(t.dataset.rm);delete IMG[t.dataset.rm];render();return}
   if(t.dataset.del){const [sc,name,id]=t.dataset.del.split('|');const L2=(sc==='C'?C.lists:J.lists);L2[name]=(L2[name]||[]).filter(x=>x!==id);await dbDel(id);delete IMG[id];save();render();return}
@@ -618,6 +620,83 @@ $('newjob').onclick=async()=>{if(!confirm('Start a new report? This clears the s
   for(const [k] of await dbAll())if(!isKeep(k))await dbDel(k);J={};localStorage.setItem('report2-job','{}');location.reload()};
 window.addEventListener('beforeprint',()=>{PRINT=true;render()});window.addEventListener('afterprint',()=>{PRINT=false;render()});
 let tt;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),5000)}
+
+// ---------- PCTEL SeeHawk coverage report import (.docx) ----------
+async function unzip(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf);let e=-1;
+  for(let i=u8.length-22;i>=Math.max(0,u8.length-65558);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('That file is not a Word (.docx) file.');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files={};const td=new TextDecoder();
+  for(let k=0;k<n;k++){const meth=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+    files[td.decode(u8.subarray(p+46,p+46+nl))]={meth,cs,off};p+=46+nl+xl+cl}
+  const get=async name=>{const f=files[name];if(!f)return null;const st=f.off+30+dv.getUint16(f.off+26,true)+dv.getUint16(f.off+28,true);const raw=u8.slice(st,st+f.cs);
+    if(f.meth===0)return raw;if(f.meth!==8)throw new Error('Unsupported compression in that file.');
+    return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())};
+  return {files,get};
+}
+async function readPctel(file){
+  const z=await unzip(await file.arrayBuffer());const td=new TextDecoder();
+  const docX=await z.get('word/document.xml');if(!docX)throw new Error('No Word document inside that file.');
+  const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',A_='http://schemas.openxmlformats.org/drawingml/2006/main',R_='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const rels={};const rx=await z.get('word/_rels/document.xml.rels');
+  if(rx){const rd=new DOMParser().parseFromString(td.decode(rx),'application/xml');for(const r of rd.getElementsByTagName('Relationship'))rels[r.getAttribute('Id')]=r.getAttribute('Target')}
+  const doc=new DOMParser().parseFromString(td.decode(docX),'application/xml');
+  const ptext=p=>{let s='';for(const n of p.getElementsByTagNameNS(W,'*')){if(n.localName==='t')s+=n.textContent;else if(n.localName==='tab')s+='\t';else if(n.localName==='br'||n.localName==='cr')s+='\n'}return s};
+  const kids=(el,name)=>[...el.children].filter(x=>x.localName===name);
+  const ctext=tc=>[...tc.getElementsByTagNameNS(W,'p')].map(ptext).join('\n').trim();
+  const rows=tbl=>kids(tbl,'tr').map(tr=>kids(tr,'tc').map(ctext));
+  const body=doc.getElementsByTagNameNS(W,'body')[0];
+  const cv={th:{},sm:{},floors:[]},ov={};let fl=null,pctelResult='';
+  const floorBy=name=>{let f=cv.floors.find(x=>x.name===name);if(!f){f={name,grids:[],crit:[],area:[]};cv.floors.push(f)}return f};
+  const PT=['dl','sn','fb','dq','ulp','uls','ulf','uld','ulr','ulq','ult'];
+  for(const el of body.children){
+    if(el.localName==='p'){const t=ptext(el).trim();let m;
+      if((m=t.match(/^Floor:\s*(.+)$/)))fl=floorBy(m[1].trim());
+      else if((m=t.match(/^Group:\s*(.+?)\s+Channel:\s*(.+)$/))&&fl)fl._grp=`${m[1]} Channel: ${m[2]}`;
+      else if((m=t.match(/^Building:\s*(.+)$/)))cv.bldg=m[1].trim();
+      else if((m=t.match(/^Result:\s*(Pass|Fail)/i))&&!fl)pctelResult=m[1];
+    }
+    if(el.localName==='p'||el.localName==='tbl')for(const bl of el.getElementsByTagNameNS(A_,'blip')){const id=bl.getAttributeNS(R_,'embed');if(fl&&id&&rels[id]&&!fl._img)fl._img=rels[id]}
+    if(el.localName!=='tbl')continue;
+    const R=rows(el);if(!R.length)continue;const h=R[0],h1=R[1]||[];
+    if(R.some(r=>r[0]==='Date Prepared:')){const K={'Date Prepared:':'prepared','Test File:':'file','Test Location:':'loc','Technician:':'techn','FCC#:':'fcc'};R.forEach(r=>{if(K[r[0]]&&r[1]!=null)cv[K[r[0]]]=r[1]})}
+    else if(/^Channel\/\s*Ch Group/i.test(h[0])&&R[1]){cv.group=R[1][0];ov.cvs_freq=R[1][1];cv.tech=R[1][2];cv.band=R[1][3]}
+    else if(h[0]==='Test Details'){R.forEach(r=>{for(let c=0;c+1<r.length;c+=2){const k=r[c],v=r[c+1];if(/Result Calculation/i.test(k))cv.calc=v;else if(/^Area Pass/i.test(k))cv.apc=v.replace('%','').trim();else if(/Critical Points? Pass/i.test(k))cv.cpc=v.replace('%','').trim();else if(/Adjacent/i.test(k))cv.adj=v}})}
+    else if(h[0]==='Equipment Report'&&R[2]){[cv.vendor,cv.app,cv.device,cv.calexp,cv.anti]=R[2]}
+    else if(h[0]==='Measurement'&&/DL Area/i.test(h[1]||'')){R.slice(1).forEach(r=>{const k=/Power/i.test(r[0])?'pw':/S\/N|SINR/i.test(r[0])?'sn':/FBER/i.test(r[0])?'fb':/DAQ/i.test(r[0])?'dq':null;if(k)cv.th[k]={da:r[1]||'',dc:r[2]||'',du:r[3]||'',ua:r[4]||'',uc:r[5]||'',uu:r[6]||''}})}
+    else if(h[0]==='Measurement'&&/Sample/i.test(h[1]||'')){R.slice(1).forEach((r,k)=>{cv.sm[k]=r[1]||''})}
+    else if(h[0]==='Floor Plan'){R.slice(1).forEach(r=>{if(r[0])floorBy(r[0])})}
+    else if(h[0]==='Freq (MHz)'&&fl&&R[1]){const r=R[1];fl._ch={freq:r[0],ph:r[5],ty:r[6],mod:r[7],nac:r[8]};cv.tech=cv.tech||r[1];cv.band=cv.band||r[2];cv.antg=r[3];cv.cabl=r[4]}
+    else if(h[0]==='Grid'&&/# of Areas/i.test(h[1]||'')&&fl){fl.grids=R.slice(1).filter(r=>r.some(Boolean)).map(r=>({g:r[0],n:r[1],sz:r[2],w:r[3],h:r[4],col:r[5],cm:r[6]||''}))}
+    else if(/^Critical Point/i.test(h[0])&&/^Critical Point/i.test(h1[0]||'')&&fl){R.slice(2).filter(r=>r.slice(1).some(Boolean)).forEach(r=>{const o={};PT.forEach((k,i)=>o[k]=r[i+1]||'');fl.crit.push(o)})}
+    else if(/^Area Points/i.test(h[0])&&h1[0]==='Grid'&&fl){R.slice(2).filter(r=>r.slice(2).some(Boolean)).forEach(r=>{const o={g:r[0]||'1'};PT.forEach((k,i)=>o[k]=r[i+2]||'');o.loss=r[14]||'';fl.area.push(o)})}
+  }
+  if(!cv.floors.length)throw new Error("Couldn't find any floors in that file. Is it the SeeHawk coverage report?");
+  return {cv,ov,z,pctelResult};
+}
+async function importPctel(file){
+  try{
+    const {cv,ov,z,pctelResult}=await readPctel(file);
+    const had=J.cv&&J.cv.floors&&J.cv.floors.some(f=>(f.area||[]).some(r=>r.dl)||(f.crit||[]).some(r=>r.dl));
+    if(had&&!confirm('Replace the coverage section with this PCTEL report? The readings already in it will be overwritten.'))return;
+    let imgs=0;
+    for(const [i,f] of cv.floors.entries()){
+      if(f._ch){ov[`cvf${i}_freq`]=f._ch.freq;ov[`cvf${i}_ph`]=f._ch.ph;ov[`cvf${i}_ty`]=f._ch.ty;ov[`cvf${i}_mod`]=f._ch.mod;ov[`cvf${i}_nac`]=f._ch.nac}
+      if(f._grp)ov['cvgrp'+i]=f._grp;
+      if(f._img){const path=('word/'+f._img).replace(/\/\.\//g,'/');const bytes=await z.get(path);if(bytes){const ext=(path.split('.').pop()||'jpg').toLowerCase();const type=ext==='png'?'image/png':'image/jpeg';
+        if(/^(png|jpe?g)$/.test(ext)){await setImg('cvplan'+i,new File([bytes],`PCTEL ${f.name}.${ext}`,{type}));imgs++}}}
+      if(!f.grids.length)f.grids=[{g:'1',n:String(f.area.length),sz:'',w:'',h:'',col:'Black',cm:''}];
+      delete f._ch;delete f._grp;delete f._img;
+    }
+    // clear the old per-floor overrides, then apply the new ones
+    for(const k of Object.keys(J.ov))if(/^cv(f\d+_|grp\d|s_freq)/.test(k))delete J.ov[k];
+    Object.assign(J.ov,ov);J.cv=cv;J.floorsN=cv.floors.length;save();render();
+    const R=covResults(covData());const A_=cv.floors.reduce((s,f)=>s+f.area.length,0),C_=cv.floors.reduce((s,f)=>s+f.crit.length,0);
+    toast(`PCTEL report imported: ${cv.floors.length} floor${cv.floors.length===1?'':'s'}, ${A_} area points, ${C_} critical points, ${imgs} floor plan${imgs===1?'':'s'}.`+(pctelResult&&R.result&&pctelResult.toLowerCase()!==R.result.toLowerCase()?` Heads up: PCTEL says ${pctelResult}, but the thresholds here give ${R.result}. Check the threshold settings.`:''));
+  }catch(err){toast("Couldn't import that file: "+(err&&err.message||err))}
+}
+{const inp=document.createElement('input');inp.type='file';inp.id='pctelFile';inp.accept='.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document';inp.hidden=true;document.body.appendChild(inp);
+  inp.addEventListener('change',()=>{const f=inp.files[0];inp.value='';if(f)importPctel(f)})}
 (async()=>{await dbOpen();for(const [k,v] of await dbAll())IMG[k]={url:URL.createObjectURL(v.blob),name:v.name};save();render()})();
 
 
