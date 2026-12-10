@@ -16,7 +16,7 @@
     ex('Ports on the S412E:', `${P('VNA Port 1')} for sweeps. ${P('RF In')} for the spectrum analyzer. ${P('Sig gen out')} for the test tone (on some units it shares Port 1, check your front panel).`) +
     ex('Two rules that save the Anritsu:', `RF In gets damaged at <b>+33 dBm</b>, so anything coming out of the BDA goes through a <b>30 dB pad</b> first. And never put the generator into a cable that's still hooked to a powered BDA.`) +
     `<table class="gtab">` +
-    [['0A Sweep', 'No pad. The sweep is on VNA Port 1.'], ['0B Antenna check', 'No pad. The Anritsu is the generator.'], ['1 Isolation' + (o && o.split ? ' (both loops, both cross paths)' : ''), padOff + ' External Loss 0'], ['4 Donor / Power IN', padOff + ' External Loss 0'], ['11 Output, gain step, noise, max UL, spurious', padOn + ' External Loss 30'], ['11 Measured system gain', padOn + ' External Loss 30']].concat(o && o.split ? [['11 Desense check', padOn + ' External Loss 30']] : [])
+    [['0A Sweep', 'No pad. The sweep is on VNA Port 1.'], ['0B Antenna check', 'No pad. The Anritsu is the generator.'], ['1 Isolation' + (o && o.split ? ' (both loops, both cross paths)' : ''), padOff + ' External Loss 0'], ['4 Donor / Power IN', padOff + ' External Loss 0'], ['11 Output, gain step, noise, max UL, spurious', padOn + ' External Loss 30'], ['11B Measured system gain', padOn + ' External Loss 30']].concat(o && o.split ? [['11 Desense check', padOn + ' External Loss 30']] : [])
       .map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('') +
     `</table>` +
     ex('The rule:', `pad on = External Loss 30. Pad off = External Loss 0. Change both together, every time. Check the left side of the screen: "30.0 dB Ext Loss" shows when it's on. Why not leave the pad on for everything? Donor and isolation signals are weak (−40 to −100), and the pad lifts your floor from about −110 to about −80, so a weak isolation leak just disappears.`) +
@@ -75,23 +75,66 @@
     ex('Good:', `your tone and the band's hump, then it drops off at the edges with nothing poking up outside. A spike outside the band = a spur or the start of oscillation, find it before you leave. The FCC limit for signal booster spurious emissions is generally −13 dBm, check with your lead.`) +
     ex('Done:', 'generator off before you unhook anything.'));
 
-  const gain = (bands, o) => box(`Step by step: measured system gain on the Anritsu (${o && o.split ? 'all four' : 'both'} cables off)`,
-    `<p class="explain"><b>Hook up:</b> BDA on, <b>${o && o.split ? 'all four cables' : 'both cables'} off the BDA</b> so the tone never reaches an antenna (these are real channel frequencies).<br><b>Downlink:</b> signal generator → BDA ${P(pt(o).dIn)}. BDA ${P(pt(o).sOut)} → <b>30 dB pad</b> → ${P('RF In')}.<br><b>Uplink:</b> ${o && o.split ? 'move both' : 'flip it'}. Generator → BDA ${P(pt(o).sIn)} on the UL frequency. BDA ${P(pt(o).dOut)} → 30 dB pad → ${P('RF In')}.</p>` +
-    ol([`${padOn} Amplitude → External Loss <b>30 dB</b>. Ref Level <b>+20 dBm</b>, Atten <b>10 dB</b>.`,
-      `<b>Generator:</b> CW at about the real donor level (−55 dBm is our usual, <b>never above −30</b>), on the channel's frequency.`,
-      `<b>Anritsu:</b> Center = that frequency, Span 1 MHz, RBW 3 kHz, VBW 1 kHz. Marker 1 on the tone.`,
-      `<b>Gain = marker reading − generator level.</b> Example: −55 in, +4.2 out = 59.2 dB. Put the two numbers in the gain check above, and in the report's Measured System Gain table.`,
-      `<b>Next channel:</b> on a control channel site you usually only do the control channel. On a traffic site, every channel.`,
-      `<b>Save</b> one screenshot each way: ${fn('GAIN_DL')} and ${fn('GAIN_UL')}.`]) +
-    ex('Good:', `within about <b>2 dB</b> of the GUI gain.`) +
-    ex('All about the same amount low?', 'check for attenuation in the GUI. Real gain = GUI gain − attenuation.') +
-    ex('Turn off:', 'generator off and pad off before you hook the cables back up.'));
+  const gain = () => `<p class="note">Full measured system gain, channel by channel, is its own step now: <a href="#step-11B">step 11B</a> below.</p>`;
 
-  window.GUIDE = { start, sweep, testDL, ulmax, gain, TESTF, SPLIT: { split: true } };
+  // ---------- step 11B: measured system gain ----------
+  const OFF = { '700': 30, '800': -45 };
+  const nm = x => { if (x == null || x === '') return null; const n = parseFloat(String(x).replace(/[−–]/g, '-')); return isFinite(n) ? n : null; };
+  const f1 = x => (x > 0 ? '+' : '') + x.toFixed(1);
+  const sgSug = (o, dir) => { const g = dir === 'dl' ? o.dlset : o.ulset; if (nm(g) == null) return null; let t = 15; const lim = nm(dir === 'dl' ? o.ceil : o.ulmax); if (lim != null) t = Math.min(t, lim - 3); return Math.min(-30, 5 * Math.floor((t - g) / 5)); };
+  const sg = (list, o) => {
+    const q = pt(o), split = o && o.split;
+    const intro = `<p class="why"><b>What it is:</b> you feed the BDA a known tone, read what comes out, and gain = out − in. It's the proof that the gain you set in the GUI is what the BDA really does.</p><p class="why"><b>Why:</b> the AHJ report has a Measured System Gain table, and this fills it. If measured is way off the gain you set, something's wrong: a bad pad, a wrong setting, a dead amp, or the BDA compressing because the tone was too hot.</p>`;
+    const steps = box('Step by step on the Anritsu', ol([
+      `<b>Make it safe.</b> BDA on, RF on. Take <b>${split ? 'all four cables' : 'both cables'} off the BDA</b> so the tone never reaches an antenna. These are real channel frequencies.`,
+      `<b>Pad on.</b> ${padOn} Put the <b>30 dB pad</b> on ${P('RF In')}. Amplitude → External Loss <b>30 dB</b>. Ref Level <b>+20 dBm</b>, Atten <b>10 dB</b>.`,
+      `<b>Downlink hookup:</b> Anritsu ${P('Sig gen out')} → BDA ${P(q.dIn)}. BDA ${P(q.sOut)} → 30 dB pad → Anritsu ${P('RF In')}.`,
+      `<b>Set the generator:</b> CW, on the first DL channel below, at the <b>generator level</b> shown below (never above −30 dBm). That level keeps the output around +15 dBm, under the BDA's limit. Too hot and the BDA clamps and the gain reads low.`,
+      `<b>Set the analyzer:</b> Center = same frequency, Span 1 MHz, RBW 3 kHz, VBW 1 kHz. Marker 1 → Peak Search.`,
+      `<b>Write it down:</b> type the marker reading in the DL table below. The pad is already counted because External Loss is 30. Gain fills in by itself.`,
+      `<b>Next channel:</b> change the generator and center frequency, read, type. Control channel site: the control channel is enough. Traffic site: every channel.`,
+      `<b>Save</b> one screenshot: ${fn('GAIN_DL')}.`,
+      `<b>Uplink:</b> ${split ? 'move both' : 'flip it'}. Generator → BDA ${P(q.sIn)} on the UL frequency, at the UL generator level. BDA ${P(q.dOut)} → 30 dB pad → ${P('RF In')}. Same reads, type them in the UL table. Save ${fn('GAIN_UL')}.`,
+      `<b>Turn off:</b> generator off, pad off (External Loss 0), then hook ${split ? 'all four' : 'both'} cables back up and torque them.`]) +
+      ex('Good:', 'every row within about <b>2 dB</b> of the gain you set.') +
+      ex('All about the same amount low?', 'attenuation in the GUI you didn\'t put in step 6 or 9. Real gain = GUI gain − attenuation.') +
+      ex('Only the strongest channels low?', 'the tone is too hot and the BDA is limiting. Drop the generator 10 dB and read again.'), 'sg-how');
+    const band = (x, i) => {
+      const off = OFF[x.B.key], s = x.s || {};
+      const inp = (k, v, ph, cls) => `<input data-k="${k}" value="${v ?? ''}" inputmode="decimal" placeholder="${ph}"${cls ? ` class="${cls}"` : ''}>`;
+      const rows = dir => x.chans.map((c, j) => `<tr><td data-sgf="${i}.${dir}.${j}">${dir === 'ul' && off == null ? inp(`${x.ch}.${j}.fu`, c.fu, 'UL MHz') : '—'}</td><td>${inp(`${x.ch}.${j}.${dir === 'dl' ? 'gd' : 'gu'}`, c[dir === 'dl' ? 'gd' : 'gu'], 'out')}</td><td data-sgg="${i}.${dir}.${j}">—</td><td data-sgd="${i}.${dir}.${j}">—</td></tr>`).join('');
+      const tbl = (dir, t) => `<p class="sgh">${t}</p><div class="tw"><table class="grid sgt"><tr><th>${dir === 'dl' ? 'DL' : 'UL'} freq (MHz)</th><th>Measured out (dBm)</th><th>Gain (dB)</th><th>vs set</th></tr>${rows(dir)}</table></div>`;
+      return (list.length > 1 ? `<h3 class="sgb">${x.B.name}</h3>` : '') +
+        `<div class="fields"><div class="fld"><label>DL generator level (dBm)</label>${inp(x.key + '.sgIn', s.sgIn, 'auto')}</div><div class="fld"><label>UL generator level (dBm)</label>${inp(x.key + '.sgInU', s.sgInU, 'auto')}</div></div>` +
+        `<p class="note" data-sgn="${i}">—</p>` + tbl('dl', 'Downlink') + tbl('ul', 'Uplink') + `<div class="verdict na" data-sgv="${i}">Type a measured output to check it.</div>`;
+    };
+    return intro + steps + list.map(band).join('') + `<p class="note">Everything you type here goes into the report's Measured System Gain table.</p>`;
+  };
+  const sgUpd = list => list.forEach((x, i) => {
+    const o = x.o || {}, s = x.s || {}, off = OFF[x.B.key];
+    const sug = { dl: sgSug(o, 'dl'), ul: sgSug(o, 'ul') }, inn = { dl: nm(s.sgIn) ?? sug.dl, ul: nm(s.sgInU) ?? sug.ul }, set = { dl: nm(o.dlset), ul: nm(o.ulset) };
+    const n = document.querySelector(`[data-sgn="${i}"]`);
+    if (n) n.innerHTML = set.dl == null && set.ul == null ? 'Finish steps 6 and 9 first. The generator level comes from the gain you set.' :
+      ['dl', 'ul'].map(d => set[d] == null ? '' : `<b>${d.toUpperCase()}:</b> gain set ${set[d].toFixed(1)} dB. Generator ${inn[d] == null ? '—' : inn[d].toFixed(0)} dBm${nm(d === 'dl' ? s.sgIn : s.sgInU) == null ? ' (auto)' : ''}, expect about ${inn[d] == null ? '—' : f1(inn[d] + set[d])} dBm out.`).filter(Boolean).join('<br>');
+    let ok = 0, bad = 0;
+    ['dl', 'ul'].forEach(d => x.chans.forEach((c, j) => {
+      const f = nm(c.f), fc = document.querySelector(`[data-sgf="${i}.${d}.${j}"]`);
+      if (fc && !(d === 'ul' && off == null)) fc.textContent = f == null ? `ch ${j + 1}` : (d === 'ul' ? (f + off).toFixed(4) : f.toFixed(4));
+      const out = nm(c[d === 'dl' ? 'gd' : 'gu']), g = out != null && inn[d] != null ? out - inn[d] : null, df = g != null && set[d] != null ? g - set[d] : null;
+      const gc = document.querySelector(`[data-sgg="${i}.${d}.${j}"]`), dc = document.querySelector(`[data-sgd="${i}.${d}.${j}"]`);
+      if (gc) gc.textContent = g == null ? '—' : g.toFixed(1);
+      if (dc) { dc.textContent = df == null ? '—' : f1(df) + (Math.abs(df) <= 2 ? ' ✓' : ' ✗'); dc.style.color = df == null ? '' : Math.abs(df) <= 2 ? 'var(--ok,#3fb950)' : 'var(--bad,#f85149)'; }
+      if (df != null) Math.abs(df) <= 2 ? ok++ : bad++;
+    }));
+    const v = document.querySelector(`[data-sgv="${i}"]`);
+    if (v) { v.className = 'verdict ' + (bad ? 'bad' : ok ? 'ok' : 'na'); v.textContent = bad ? `${bad} reading${bad === 1 ? '' : 's'} more than 2 dB off the gain set. See the tips in the step by step.` : ok ? `All ${ok} reading${ok === 1 ? '' : 's'} within 2 dB of the gain set.` : 'Type a measured output to check it.'; }
+  });
+
+  window.GUIDE = { start, sweep, testDL, ulmax, gain, sg, sgUpd, sgSug, TESTF, SPLIT: { split: true } };
 
   // styles for the bits the worksheets don't already have
   const css = document.createElement('style');
-  css.textContent = '.gpad{display:inline-block;font:700 11px/1 var(--mono,monospace);padding:3px 6px;border-radius:4px;margin-right:4px;color:#fff}.gpad.on{background:#b42318}.gpad.off{background:#1e7d3a}code.fnx{white-space:nowrap}.gtab{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}.gtab tr{display:block;border-top:1px solid var(--line,#2a3a4a);padding:7px 0}.gtab td{display:block;padding:1px 0}.gtab td:first-child{font-weight:600}.gtab small{opacity:.75}';
+  css.textContent = '.gpad{display:inline-block;font:700 11px/1 var(--mono,monospace);padding:3px 6px;border-radius:4px;margin-right:4px;color:#fff}.gpad.on{background:#b42318}.gpad.off{background:#1e7d3a}code.fnx{white-space:nowrap}.gtab{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}.gtab tr{display:block;border-top:1px solid var(--line,#2a3a4a);padding:7px 0}.gtab td{display:block;padding:1px 0}.gtab td:first-child{font-weight:600}.gtab small{opacity:.75}.sgt td,.sgt th{text-align:center}.sgt input{width:100%;text-align:center}.sgh{font-weight:700;margin:12px 0 4px}h3.sgb{margin:16px 0 6px}';
   document.head.appendChild(css);
 
   // fill the site code into every SITE_ file name on the page

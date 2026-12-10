@@ -266,7 +266,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <header>
   <h1>BDA Setting Gain · UHF/VHF</h1>
   <p class="sheettype">Worksheet: <b>UHF/VHF, shared antennas</b> <a href="../commission/">Change type</a></p>
-                        <p>For dual-band BDAs. Go top to bottom. Physical stuff (site, cable lengths, splitters, building) is typed once. Anything that changes with frequency is worked per band, side by side. Type readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
+                          <p>For dual-band BDAs. Go top to bottom. Physical stuff (site, cable lengths, splitters, building) is typed once. Anything that changes with frequency is worked per band, side by side. Type readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
   <button type="button" id="mkreport" class="primary">Make report</button>
@@ -608,6 +608,8 @@ function render(){
     OG(PAIR.bands)+GUIDE.ulmax(PAIR.bands)+GUIDE.gain(PAIR.bands)+duo(i=>eq('Gain check = Power OUT − Power IN',[['','Power OUT','in','gOut'],['−','Power IN','in','gIn']],'Measured gain (dB)','gchk',i)+vbox('gchk',i)+
       `<div class="fields">${fld('ulNoise','UL noise reading (dBm)','−68',i)}</div>`)));
 
+  H.push(card('11B','Measured system gain',GUIDE.sg(PAIR.bands.map((B,i)=>({B,key:'b.'+i,ch:'b.'+i+'.chans',s:S.b[i],chans:S.b[i].chans}))/*sgopt*/)));
+
   H.push(card(12,'Finish and prove it',
     chk('agc','AGC / ALC on, output limit set (both bands)')+chk('sq','UL squelch set (often about −100 dBm)')+chk('osc','Oscillation detection on')+chk('alarm','Every supervisory alarm tested at the FACP and annunciator')+chk('bbu','Battery drop test, runtime matches the AHJ')+chk('shots','GUI + analyzer screenshots, photos, config backup saved')+
     `<details class="how" open><summary>Grid walk with the PCTEL (or similar scanner)</summary><div class="b"><ol style="padding-left:18px;margin:6px 0">
@@ -631,7 +633,7 @@ const rtMsg=o=>{if(!isN(o.strongOut))return['na','Needs Power IN readings in ste
  return['warn',`${sg(out)} dBm out, over the usual +10. Fine if the grids need it, just stay under the ceiling (${isN(ce)?sg(ce)+' dBm':'step 5'}) and max gain (${isN(o.mg)?f1(o.mg)+' dB':'step 1'}). Only a few grids failing? Check that run (step 0B) before adding gain. ${f1(hi)} dB gets you back to +10.`];};
 function setV(i,id,cls,txt){const e=$('v-'+i+'-'+id);if(!e)return;e.className='verdict '+cls;e.textContent=txt}
 function update(){
-  const O=PAIR.bands.map((B,i)=>calc(Object.assign({},S.sh,S.b[i]),S.b[i].chans,S.sh.ants,B));
+  const O=PAIR.bands.map((B,i)=>calc(Object.assign({},S.sh,S.b[i]),S.b[i].chans,S.sh.ants,B));GUIDE.sgUpd&&GUIDE.sgUpd(PAIR.bands.map((B,i)=>({s:S.b[i],chans:S.b[i].chans,o:O[i],B})));
   const fixed=['taps','th','sp','jmp'].map(k=>num(S.sh[k]));
   const extra={inj:num(S.sh.inj),__dft:num(S.sh.dft),__fixed:(fixed[0]||0)+(fixed[1]||0)*1+(fixed[2]||0)*3.3+(fixed[3]||0)};
   document.querySelectorAll('[data-o]').forEach(e=>{const [i,k]=e.dataset.o.split(':');const o=O[+i];const v=k.startsWith('b_')?num(S.b[+i][k.slice(2)]):k in extra?extra[k]:(k==='nch'?(o.nch||null):o[k]);e.textContent=isN(v)?(k==='nch'?String(v):f1(v)):'—'});
@@ -705,7 +707,7 @@ render();
 })();
 /* phones: the number pad has no minus key, so readings that are always negative get the minus added for you */
 (function(){
-  const NEG=/\.(readA|readB|p|r|pwalk|tpA|tpG|tpA2|tpG2|gIn|ulNoise|rlDonor|rlDas)$/;
+  const NEG=/\.(readA|readB|p|r|pwalk|tpA|tpG|tpA2|tpG2|gIn|ulNoise|rlDonor|rlDas|sgIn|sgInU)$/;
   const isNeg=el=>el.tagName==='INPUT'&&((el.dataset.k&&NEG.test(el.dataset.k))||/^(read|sig|pin)$/.test(el.id));
   document.addEventListener('input',e=>{const el=e.target;if(isNeg(el)&&/^[1-9.]/.test(el.value))el.value='-'+el.value;},true);
   document.addEventListener('focusin',e=>{const el=e.target;if(el.tagName==='INPUT'&&el.dataset.k&&/\.(gs|inj|pout|gOut)$/.test(el.dataset.k))el.setAttribute('inputmode','text');},true);
