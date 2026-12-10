@@ -206,6 +206,7 @@ footer{font-size:13px;color:var(--muted);margin-top:20px}
 .addslot{color:var(--blue);font-size:13px;border:1px dashed var(--blue);border-radius:8px;padding:6px 12px;margin:8px auto;display:inline-block}
 .x{color:#999;font-size:16px}
 .cvimp{text-align:center;margin:0 0 12px;padding:10px;border:2px dashed #1B5E9E;border-radius:10px;background:#eef4fb}.cvimp .tip{margin:6px auto 0}
+.lbl[contenteditable]{cursor:text}.lbl[contenteditable]:hover,.lbl[contenteditable]:focus{outline:1px dashed #1B5E9E;outline-offset:1px}
 .tip{font-size:12px;color:#6b7785;font-style:italic;margin:6px auto;max-width:6in}
 #toc .tl{color:#111;text-decoration:none;display:flex;align-items:baseline;gap:6px;text-align:left;font-size:12.5px;margin:6px 0}
 #toc a.tl:hover span:first-child{color:var(--blue);text-decoration:underline}
@@ -545,12 +546,20 @@ function render(){
   const ae=document.activeElement;let fk=null;if(ae&&ae.dataset){for(const k of ['e','gn','cap','eq','al']){if(ae.dataset[k]){fk=`[data-${k}="${ae.dataset[k]}"]`;break}}}
   RENDERING=true;const P=pages();let nn=0;P.forEach(p=>{p.no=p.cls.includes('ctl')?0:++nn});const total=nn;
   $('pages').innerHTML=P.map((p,k)=>`<section class="page ${p.cls}" id="pg-${p.no}"><header class="rhead"><img class="banner" src="${IMG.keep_banner?IMG.keep_banner.url:'banner.png'}" alt=""></header>${p.title?`<h2 class="pt">${esc(p.title)}</h2>`:''}<div class="pb">${p.body}</div><footer class="pf">Page ${p.no} of ${total}</footer></section>`).join('');
+  labels();
   // TOC
   const secs=[];P.forEach((p,k)=>{if(p.sec&&k>1)secs.push([p.sec,p.no])});
   $('toc').innerHTML=secs.map(([s,n])=>`<a class="tl" href="#pg-${n}"><span>${esc(s.toUpperCase())}</span><i></i><span>${n}</span></a>`).join('');
   status();RENDERING=false;
   if(fk){const el=document.querySelector(fk);if(el){el.focus();const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)}}
 }
+// every fixed label, column heading and section heading can be renamed too; a change applies everywhere that same label shows
+function labels(){J.lbl=J.lbl||{};
+  document.querySelectorAll('#pages .pb td.k, #pages .pb th, #pages .pb h4, #pages .pb .cvh .h1, #pages .pb p.cvs').forEach(el=>{
+    if(el.querySelector('[contenteditable],select,input,button,img'))return;const o=el.textContent.trim();if(!o)return;
+    el.dataset.lbl=o;if(J.lbl[o]!=null&&J.lbl[o]!=='')el.textContent=J.lbl[o];
+    if(!PRINT){el.contentEditable='true';el.spellcheck=false;el.classList.add('lbl')}})}
+document.addEventListener('focusout',e=>{const t=e.target;if(RENDERING||!t.dataset||!t.dataset.lbl)return;if(!t.textContent.trim()){t.textContent=t.dataset.lbl;delete J.lbl[t.dataset.lbl];save()}});
 function status(){
   $('srcbox').innerHTML=SRC?`<b>Numbers from:</b> ${esc(BANDS().map(b=>b.name).join(' + '))} worksheet${SRC.site&&SRC.site.name?', '+esc(SRC.site.name):''}, taken ${new Date(SRC.when).toLocaleString()}. Changed the worksheet? Hit <b>Make report</b> there again. What you typed here stays.`:'<b>No worksheet numbers yet.</b> Open your band worksheet and hit <b>Make report</b> at the top. You can still fill this in by hand.';
   $('bannerst').textContent=IMG.keep_banner?'Using your own header banner.':'Using the AWS header banner.';
@@ -568,6 +577,7 @@ document.addEventListener('focusout',e=>{const t=e.target;if(RENDERING||!t.isCon
 document.addEventListener('input',e=>{const t=e.target;const v=t.innerText.replace(/ /g,' ').replace(/\n$/,'');
   if(t.dataset.e){const [sc,k]=t.dataset.e.split(/:(.+)/);if(sc==='C')C[k]=v;else if(sc==='J')J[k]=v;else{J.ov[k]=(v===t.dataset.auto)?'':v}save()}
   if(t.dataset.cap){(isKeep(t.dataset.cap)?C.cap:J.cap)[t.dataset.cap]=v;save()}
+  if(t.dataset.lbl){J.lbl=J.lbl||{};const o=t.dataset.lbl;if(v===o||!v.trim())delete J.lbl[o];else J.lbl[o]=v;save()}
   if(t.dataset.cv){setP(t.dataset.cv,v);save()}
   if(t.dataset.mv){J.mval=J.mval||{};J.mval[t.dataset.mv]=v;save()}
   if(t.dataset.eq){const [r,c]=t.dataset.eq.split('.');J.eq[r][c]=v;save()}
