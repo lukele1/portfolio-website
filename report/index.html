@@ -274,6 +274,7 @@ let SRC=null;try{SRC=JSON.parse(localStorage.getItem('report-src')||'null')}catc
 let J,C;
 try{J=JSON.parse(localStorage.getItem('report2-job')||'{}')}catch(e){J={}}
 try{C=JSON.parse(localStorage.getItem('report2-company')||'{}')}catch(e){C={}}
+{const D={co:'Amplified Wireless Solutions',coAddr:'6000 NE 88th St, Unit C107, Vancouver, WA 98665',coPhone:'503-686-0670',coEmail:'jmuzynoski@a-w-s-inc.com'};for(const k in D)if(C[k]==null)C[k]=D[k];}
 const BANDS=()=>SRC&&SRC.bands?SRC.bands:[];
 const PHOTOS=['ERRCS Equipment Overview','BDA','BDA Internal','BDA Model','BDA Donor Connections','BDA Service Connections','Battery Backup Unit','BBU Internal','BBU Model','BBU Connections','Electrical Breaker','AC Disconnect','EPO Switch','Annunciator','Fire Alarm Modules','ERRCS Headend Splitters','ERRCS Headend Grounding','Headend Room','Headend Room Door','Service Antenna','Donor Antenna Overview','Donor Antenna Model','Polyphaser & Donor Grounding','Donor Grounding','Floor Photo','Floor Photo'];
 function defaults(){
