@@ -33,14 +33,14 @@
     ex('Before you leave site:', 'plug the stick into your laptop and open a few. A blank or wrong screenshot is a trip back.') +
     `<table class="gtab">` +
     (o && o.split ? [['0A', 'RL_DONOR_DL', 'Return Loss, DL donor line (then _UL for the UL donor)'], ['0A', 'DTF_DONOR_DL', 'DTF, DL donor line (then _UL)'], ['0A', 'RL_DAS_DL', 'Return Loss, DAS DL line (then _UL)'], ['0A', 'DTF_DAS_DL', 'DTF, DAS DL line to the last DL antenna (then _UL)'],
-     ['1', 'ISO_A', 'DL loop: tone in DAS DL, read on DL donor'], ['1', 'ISO_B', 'UL loop: tone in UL donor, read on DAS UL'], ['1', 'ISO_XD', 'Cross path: UL donor into DL donor'], ['1', 'ISO_XS', 'Cross path: DAS DL into DAS UL']]
+     ['1', 'ISO_DL', 'DL loop: tone in DAS DL, read on DL donor'], ['1', 'ISO_UL', 'UL loop: tone in UL donor, read on DAS UL'], ['1', 'ISO_XD', 'Cross path: UL donor into DL donor'], ['1', 'ISO_XS', 'Cross path: DAS DL into DAS UL']]
      : [['0A', 'RL_DONOR', 'Return Loss, donor line, limit line on'], ['0A', 'DTF_DONOR', 'DTF, donor line, worst peak marked'], ['0A', 'RL_DAS', 'Return Loss, DAS line'], ['0A', 'DTF_DAS', 'DTF, DAS line, to the last antenna'],
-     ['1', 'ISO_A', 'DL test tone, marker on it'], ['1', 'ISO_B', 'UL test tone, marker on it']]).concat([
+     ['1', 'ISO_DL', 'DL test tone, marker on it'], ['1', 'ISO_UL', 'UL test tone, marker on it']]).concat([
      ['4', 'DL_DONOR', 'Donor channels, Marker Table on'],
      ['11', 'DL_OUT', 'BDA output, every channel marked, 30 dB Ext Loss showing'], ['11', 'GAIN_STEP_1', 'One channel before +10 dB (then _2 after)'],
      ['11', 'UL_NOISE_ON', 'Wide span, BDA on (then _OFF with RF off)'], ['11', 'UL_MAX', 'UL test tone at the BDA\'s limit'], ['11', 'UL_SPUR', 'Wide span past both band edges'], ['11', 'GAIN_DL', 'Measured system gain, marker on the tone (GAIN_UL for uplink)']]).concat(o && o.split ? [['11', 'DESENSE_ON', 'UL floor with DL running (then _OFF with DL RF off)']] : [])
       .map(r => `<tr><td>${r[0]}</td><td>${fn(r[1])}<br><small>${r[2]}</small></td></tr>`).join('') +
-    `</table><p class="note">More than one donor or DAS line? Add a number: ${fn('DTF_DAS2')}. Second band on the same site? Add it: ${fn('ISO_A_800')}.</p>`);
+    `</table><p class="note">More than one donor or DAS line? Add a number: ${fn('DTF_DAS2')}. Second band on the same site? Add it: ${fn('ISO_DL_800')}.</p>`);
 
   const sweep = (bands, range, o) => box('Step by step: sweeping on the Anritsu',
     ol([o && o.split ? `<b>Hook up:</b> BDA <b>off</b>. Four lines, one at a time, each unhooked at the BDA: <b>DL donor</b> (${P('Donor DL in')}), <b>UL donor</b> (${P('Donor UL out')}), <b>DAS DL</b> (${P('Server DL out')}), <b>DAS UL</b> (${P('Server UL in')}). Test jumper on ${P('VNA Port 1')}.` : `<b>Hook up:</b> BDA <b>off</b>. Unhook the cable you're sweeping from the BDA. Test jumper on ${P('VNA Port 1')}.`,

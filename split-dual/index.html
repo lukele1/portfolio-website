@@ -266,7 +266,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <header>
   <h1>BDA Setting Gain · Split antennas, dual band</h1>
   <p class="sheettype">Worksheet: <b>Split antennas, two bands</b> <a href="../commission/">Change type</a></p>
-                                <p><b>For a dual-band BDA with separate DL and UL antennas:</b> a DL donor, a UL donor, and DL and UL antennas inside. Pick 700/800 or UHF/VHF in the Site box. Go top to bottom. Physical stuff (site, cable lengths, splitters, building) is typed once. Anything that changes with frequency is worked per band, side by side. Type readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
+                                  <p><b>For a dual-band BDA with separate DL and UL antennas:</b> a DL donor, a UL donor, and DL and UL antennas inside. Pick 700/800 or UHF/VHF in the Site box. Go top to bottom. Physical stuff (site, cable lengths, splitters, building) is typed once. Anything that changes with frequency is worked per band, side by side. Type readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
   <button type="button" id="mkreport" class="primary">Make report</button>
@@ -456,15 +456,15 @@ const IG=bands=>`<details class="how guide"><summary>Step by step: isolation on 
 <ol class="gl">
 <li><b>Pick a test frequency</b> nobody's using, one for each direction${bands.length>1?' and each band':''}. ${bands.map(B=>`<b>${B.name}:</b> ${ISOEX[B.key]}`).join('<br>')}</li>
 <li><b>Check it's empty first.</b> Tone off, look at the test frequency on the Anritsu. You want flat floor there. If something's already on it, pick another frequency.</li>
-<li><b>Tone:</b> ${P('Sig gen out')} → the DAS DL cable for Read A (the UL donor cable for Read B), CW at <b>0 dBm</b>. Write down the exact level, it's your "Injected" below. If your Anritsu can't run the generator and the analyzer at the same time, use a separate signal generator for the tone.</li>
-<li><b>Mode:</b> Spectrum Analyzer. ${P('RF In')} → the DL donor cable for Read A (the DAS UL cable for Read B).</li>
+<li><b>Tone:</b> ${P('Sig gen out')} → the DAS DL cable for DL reading (the UL donor cable for UL reading), CW at <b>0 dBm</b>. Write down the exact level, it's your "Injected" below. If your Anritsu can't run the generator and the analyzer at the same time, use a separate signal generator for the tone.</li>
+<li><b>Mode:</b> Spectrum Analyzer. ${P('RF In')} → the DL donor cable for DL reading (the DAS UL cable for UL reading).</li>
 <li><b>Amplitude:</b> Ref Level <b>−30 dBm</b>, Input Atten <b>0 dB</b>, Detection <b>Peak</b>, no external loss. You're hunting a tiny signal, so keep the top of the screen low.</li>
 <li><b>Freq / Span:</b> Center = your test frequency, Span <b>1 MHz</b>.</li>
 <li><b>BW:</b> RBW <b>3 kHz</b>, VBW <b>1 kHz</b>. This drops the floor to about −110, so even a weak leak shows up.</li>
 <li><b>Trace:</b> <b>Normal</b> (not Max Hold). Max Hold would keep a radio that keyed up next door and fool you.</li>
 <li><b>Marker:</b> Marker 1 → <b>type the test frequency</b>. Don't just hit Peak Search, a stronger signal nearby can grab the marker.</li>
-<li><b>Read:</b> the marker dBm goes in Read A. Move the tone to the UL donor cable and RF In to the DAS UL cable, switch to the UL test frequency, and do it again for Read B.</li>
-<li><b>Save:</b> Screen Shot, name it <code>SITE_ISO_A</code> and <code>SITE_ISO_B</code>.</li>
+<li><b>Read:</b> the marker dBm goes in DL reading. Move the tone to the UL donor cable and RF In to the DAS UL cable, switch to the UL test frequency, and do it again for UL reading.</li>
+<li><b>Save:</b> Screen Shot, name it <code>SITE_ISO_DL</code> and <code>SITE_ISO_UL</code>.</li>
 </ol>
 <p class="explain"><b>How to read it:</b> isolation = what you put in minus what you read. 0 dBm in and a read of −88 means 88 dB of isolation. A read of −72 means 72 dB, that's the worse one, 16 dB more leak. The sheet keeps the worse one for you.</p>
 <p class="explain"><b>Your tone sits in the floor (no spike at all):</b> isolation is at least "injected minus the floor." With a −110 floor and 0 dBm in, that's 110 dB or more. Write the floor number in as the read, it's the safe answer.</p>
@@ -552,15 +552,15 @@ function render(){
   H.push(card(1,'Isolation: two loops and two cross paths, each band',
     `<p class="use"><b>Use:</b> Anritsu signal generator + RF In. <b>BDA RF off</b>, all four cables unhooked from the BDA. Do it in <b>each band</b>: isolation changes with frequency.</p>`+
     `<p class="explain">With split antennas each direction has its <b>own</b> loop and its <b>own</b> max gain, in each band. You don't take the worse one for both like on a single-antenna BDA.</p>`+
-    hook('The two loops (these set max gain)',[`<b>Read A, DL loop:</b> Anritsu ${P('Sig gen out')} → the <b>DAS DL</b> cable. Anritsu ${P('RF In')} → the <b>DL donor</b> cable. DL test frequency.`,
-      `<b>Read B, UL loop:</b> ${P('Sig gen out')} → the <b>UL donor</b> cable. ${P('RF In')} → the <b>DAS UL</b> cable. UL test frequency.`,
+    hook('The two loops (these set max gain)',[`<b>DL reading:</b> Anritsu ${P('Sig gen out')} → the <b>DAS DL</b> cable. Anritsu ${P('RF In')} → the <b>DL donor</b> cable. DL test frequency.`,
+      `<b>UL reading:</b> ${P('Sig gen out')} → the <b>UL donor</b> cable. ${P('RF In')} → the <b>DAS UL</b> cable. UL test frequency.`,
       `Then change to the other band's test frequencies and do both again.`])+
     IG(PAIR.bands)+
     `<div class="fields">${fld('inj','Injected (dBm), same for A, B and both bands','0')}</div>`+
-    duo(i=>`<div class="fields">${fld('readA','Read A: DL loop (dBm)','−92',i)}${fld('readB','Read B: UL loop (dBm)','−90',i)}</div>`+
-      eq('DL isolation = Injected − Read A',[['','Injected','calc','inj'],['−','Read A','calc','readA']],'DL isolation (dB)','isoDL',i)+
+    duo(i=>`<div class="fields">${fld('readA','DL reading (dBm)','−92',i)}${fld('readB','UL reading (dBm)','−90',i)}</div>`+
+      eq('DL isolation = Injected − DL reading',[['','Injected','calc','inj'],['−','DL reading','calc','readA']],'DL isolation (dB)','isoDL',i)+
       eq('Max DL gain = DL isolation − 20',[['','DL isolation','calc','isoDL'],['−','Margin','fixed','20']],'Max DL gain (dB)','mg',i)+
-      eq('UL isolation = Injected − Read B',[['','Injected','calc','injU'],['−','Read B','calc','readB']],'UL isolation (dB)','isoUL',i)+
+      eq('UL isolation = Injected − UL reading',[['','Injected','calc','injU'],['−','UL reading','calc','readB']],'UL isolation (dB)','isoUL',i)+
       eq('Max UL gain = UL isolation − 20',[['','UL isolation','calc','isoUL'],['−','Margin','fixed','20']],'Max UL gain (dB)','mgU',i)+vbox('iso',i))+
     '<div class="opt-xp">'+hook('The two cross paths (these can make the BDA deaf)',[`<b>Donor side:</b> ${P('Sig gen out')} → <b>UL donor</b> cable, ${P('RF In')} → <b>DL donor</b> cable, <b>UL</b> test frequency (that's what the UL donor transmits).`,
       `<b>DAS side:</b> ${P('Sig gen out')} → <b>DAS DL</b> cable, ${P('RF In')} → <b>DAS UL</b> cable, <b>DL</b> test frequency (that's what the DL antennas transmit).`,
@@ -568,7 +568,7 @@ function render(){
     XG(PAIR.bands)+duo(i=>`<div class="fields">${fld('readXD','Donor UL → donor DL read (dBm)','−70',i)}${fld('readXS','DAS DL → DAS UL read (dBm)','−75',i)}</div>`+
       eq('UL leak into the DL input = UL max out − (Injected − read)',[['','UL max out','calc','ulTx'],['−','Donor cross','calc','xD']],'Leak at DL in (dBm)','leakD',i)+vbox('xD',i)+
       eq('DL leak into the UL input = Strongest out − (Injected − read)',[['','Strongest out','calc','strongOut'],['−','DAS cross','calc','xS']],'Leak at UL in (dBm)','leakS',i)+vbox('xS',i))+
-    '</div>'+`<p class="note">Save: SITE_ISO_A and SITE_ISO_B (loops), SITE_ISO_XD and SITE_ISO_XS (cross paths). Add the band: SITE_ISO_A_800.</p>`,'RF OFF'));
+    '</div>'+`<p class="note">Save: SITE_ISO_DL and SITE_ISO_UL (loops), SITE_ISO_XD and SITE_ISO_XS (cross paths). Add the band: SITE_ISO_DL_800.</p>`,'RF OFF'));
 
   H.push(card(2,'UL donor antenna and line',
     `<p class="use"><b>Use:</b> donor antenna label or design, cable spec sheet, riser. <b>This is the UL donor</b>, the one that talks back to the tower.</p>`+
@@ -688,7 +688,7 @@ function update(){
   document.querySelectorAll('[data-ant]').forEach(e=>{const r=num(S.sh.ants[+e.dataset.ant].r);if(!isN(r)){e.textContent='—';e.style.color='';return}const ij=num(S.sh.antinj)??0;const d=ij-r-30;e.textContent=f1(d)+' dB'+(r<ij-90?' ✗ check this run':' ✓');e.style.color=r<(num(S.sh.antinj)??0)-90?'var(--bad)':'var(--ok)'});
   O.forEach((o,i)=>{
     {const p=[];let cls='ok';if(isN(o.isoDL)){p.push(`DL: max ${f1(o.mg)} dB of DL gain.`);if(o.isoDL<80)cls='warn'}if(isN(o.isoUL)){p.push(`UL: max ${f1(o.mgU)} dB of UL gain.`);if(o.isoUL<80)cls='warn'}
-     if(p.length) setV(i,'iso',cls,p.join(' ')+(cls==='warn'?' Under 80 dB on a loop is tight. Check where those antennas sit.':'')); else setV(i,'iso','na','Type the injected level and Read A and/or Read B.');}
+     if(p.length) setV(i,'iso',cls,p.join(' ')+(cls==='warn'?' Under 80 dB on a loop is tight. Check where those antennas sit.':'')); else setV(i,'iso','na','Type the injected level and DL reading and/or UL reading.');}
     if(isN(o.leakD)) setV(i,'xD',isN(o.weak)&&o.leakD>=o.weak?'warn':'ok',isN(o.weak)&&o.leakD>=o.weak?`UL leak at the DL input (${f1(o.leakD)} dBm) is as strong as your weakest DL channel (${f1(o.weak)}). Only the BDA's filters are holding it off. Do the desense check in step 11.`:`UL leak at the DL input: ${f1(o.leakD)} dBm${isN(o.weak)?`, under your weakest DL channel (${f1(o.weak)})`:''}.`); else setV(i,'xD','na',isN(o.xD)?'Needs the UL max output in step 9 (or the UL gain) to work out the leak.':'Optional: type the donor cross-path read.');
     if(isN(o.leakS)) setV(i,'xS',isN(o.ulin)&&o.leakS>=o.ulin?'warn':'ok',isN(o.ulin)&&o.leakS>=o.ulin?`DL leak at the UL input (${f1(o.leakS)} dBm) is as strong as a radio's signal arriving there (${f1(o.ulin)}). Weak portables could get buried. Do the desense check in step 11.`:`DL leak at the UL input: ${f1(o.leakS)} dBm${isN(o.ulin)?`, under a radio's signal at the UL input (${f1(o.ulin)})`:''}.`); else setV(i,'xS','na',isN(o.xS)?'Needs the DL gain in step 6 to work out the leak.':'Optional: type the DAS cross-path read.');
     if(isN(o.dsn)) setV(i,'dsn',o.dsn<=1?'ok':o.dsn<=3?'warn':'bad',o.dsn<=1?`No real change (${f1(o.dsn)} dB). No desense.`:o.dsn<=3?`UL floor comes up ${f1(o.dsn)} dB with DL on. Small, but note it and look at the DAS cross path.`:`UL floor comes up ${f1(o.dsn)} dB with DL on. DL is leaking into the UL side and deafening it. Separate the antennas more, or lower DL output.`); else setV(i,'dsn','na','Read the UL floor with DL on and off.');

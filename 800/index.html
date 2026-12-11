@@ -251,7 +251,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <header>
   <h1>BDA Setting Gain · 800 MHz</h1>
   <p class="sheettype">Worksheet: <b>800 MHz, shared antennas</b> <a href="../commission/">Change type</a></p>
-                                <p>Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
+                                  <p>Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
   <button type="button" id="mkreport" class="primary">Make report</button>
@@ -399,15 +399,15 @@ const IG=bands=>`<details class="how guide"><summary>Step by step: isolation on 
 <ol class="gl">
 <li><b>Pick a test frequency</b> nobody's using, one for each direction${bands.length>1?' and each band':''}. ${bands.map(B=>`<b>${B.name}:</b> ${ISOEX[B.key]}`).join('<br>')}</li>
 <li><b>Check it's empty first.</b> Tone off, look at the test frequency on the Anritsu. You want flat floor there. If something's already on it, pick another frequency.</li>
-<li><b>Tone:</b> ${P('Sig gen out')} → donor cable for Read A (DAS cable for Read B), CW at <b>0 dBm</b>. Write down the exact level, it's your "Injected" below. If your Anritsu can't run the generator and the analyzer at the same time, use a separate signal generator for the tone.</li>
+<li><b>Tone:</b> ${P('Sig gen out')} → donor cable for DL reading (DAS cable for UL reading), CW at <b>0 dBm</b>. Write down the exact level, it's your "Injected" below. If your Anritsu can't run the generator and the analyzer at the same time, use a separate signal generator for the tone.</li>
 <li><b>Mode:</b> Spectrum Analyzer. ${P('RF In')} → the other cable.</li>
 <li><b>Amplitude:</b> Ref Level <b>−30 dBm</b>, Input Atten <b>0 dB</b>, Detection <b>Peak</b>, no external loss. You're hunting a tiny signal, so keep the top of the screen low.</li>
 <li><b>Freq / Span:</b> Center = your test frequency, Span <b>1 MHz</b>.</li>
 <li><b>BW:</b> RBW <b>3 kHz</b>, VBW <b>1 kHz</b>. This drops the floor to about −110, so even a weak leak shows up.</li>
 <li><b>Trace:</b> <b>Normal</b> (not Max Hold). Max Hold would keep a radio that keyed up next door and fool you.</li>
 <li><b>Marker:</b> Marker 1 → <b>type the test frequency</b>. Don't just hit Peak Search, a stronger signal nearby can grab the marker.</li>
-<li><b>Read:</b> the marker dBm goes in Read A. Swap the cables, move to the UL test frequency, do it again for Read B.</li>
-<li><b>Save:</b> Screen Shot, name it <code>SITE_ISO_A</code> and <code>SITE_ISO_B</code>.</li>
+<li><b>Read:</b> the marker dBm goes in DL reading. Swap the cables, move to the UL test frequency, do it again for UL reading.</li>
+<li><b>Save:</b> Screen Shot, name it <code>SITE_ISO_DL</code> and <code>SITE_ISO_UL</code>.</li>
 </ol>
 <p class="explain"><b>How to read it:</b> isolation = what you put in minus what you read. 0 dBm in and a read of −88 means 88 dB of isolation. A read of −72 means 72 dB, that's the worse one, 16 dB more leak. The sheet keeps the worse one for you.</p>
 <p class="explain"><b>Your tone sits in the floor (no spike at all):</b> isolation is at least "injected minus the floor." With a −110 floor and 0 dBm in, that's 110 dB or more. Write the floor number in as the read, it's the safe answer.</p>
@@ -493,11 +493,11 @@ function render(){
   H.push(card(1,'Isolation and max gain',
     `<p class="use"><b>Use:</b> Anritsu signal generator + RF In. <b>BDA RF off</b> or both cables unhooked.</p>`+
     hook('Hook up',[`Unhook both cables from the BDA (${P('Donor')} and ${P('DAS / Server')}).`,
-      `<b>Read A:</b> Anritsu ${P('Sig gen out')} → <b>donor</b> cable. Anritsu ${P('RF In')} → <b>DAS</b> cable. DL test frequency.`,
-      `<b>Read B:</b> swap the two cables. UL test frequency.`,
+      `<b>DL reading:</b> Anritsu ${P('Sig gen out')} → <b>donor</b> cable. Anritsu ${P('RF In')} → <b>DAS</b> cable. DL test frequency.`,
+      `<b>UL reading:</b> swap the two cables. UL test frequency.`,
       `Use unused test frequencies, not assigned channels. The <b>stronger read (closer to 0)</b> is the worse one. Or use the BDA's built-in isolation test.`])+
     IG([B])+
-    `<div class="fields">${fld('readA','Read A: downlink direction (dBm)','−92')}${fld('readB','Read B: uplink direction (dBm)','−90')}</div><p class="note">${isoNote(BAND)}</p>`+
+    `<div class="fields">${fld('readA','DL reading (dBm)','−92')}${fld('readB','UL reading (dBm)','−90')}</div><p class="note">${isoNote(BAND)}</p>`+
     eq('Isolation = Injected − Read (worse one)',[['','Injected (dBm)','in','inj'],['−','Read (worse)','calc','readW']],'Isolation (dB)','iso')+
     eq('Max gain = Isolation − 20',[['','Isolation','calc','iso'],['−','Safety margin','fixed','20']],'Max gain (dB)','mg')+verdictBox('iso'),'RF OFF'));
 
