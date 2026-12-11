@@ -251,7 +251,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <header>
   <h1>BDA Setting Gain · Split antennas</h1>
   <p class="sheettype">Worksheet: <b>Split antennas, one band</b> <a href="../commission/">Change type</a></p>
-                              <p><b>For a 4-port BDA</b> (or a filter box) with separate DL and UL antennas: a DL donor, a UL donor, and DL and UL antennas inside. Pick your band in the Site box. Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
+                                <p><b>For a 4-port BDA</b> (or a filter box) with separate DL and UL antennas: a DL donor, a UL donor, and DL and UL antennas inside. Pick your band in the Site box. Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
   <button type="button" id="mkreport" class="primary">Make report</button>
@@ -283,9 +283,9 @@ const g = k => num(S.s[k]);
 /*CALC-START*/
 function calc(s,chans,ants,band){
   const v=k=>num(s[k]); const o={};
-  const ra=v('readA'), rb=v('readB'), inj=isN(v('inj'))?v('inj'):null, injU=isN(v('injU'))?v('injU'):inj, injX=isN(v('injX'))?v('injX'):inj;
+  const ra=v('readA'), rb=v('readB'), inj=isN(v('inj'))?v('inj'):null, injU=inj, injX=inj;
   const reads=[ra,rb].filter(isN);
-  o.readW=reads.length?Math.max(...reads):null; o.injU=injU; o.injX=injX;
+  o.readW=reads.length?Math.max(...reads):null; o.inj=inj; o.injU=injU; o.injX=injX;
   o.isoDL=(isN(inj)&&isN(ra))?inj-ra:null; o.isoUL=(isN(injU)&&isN(rb))?injU-rb:null;
   o.mg=isN(o.isoDL)?o.isoDL-20:null; o.mgU=isN(o.isoUL)?o.isoUL-20:null;
   o.iso=lowest([o.isoDL,o.isoUL]);
@@ -530,15 +530,15 @@ function render(){
       `<b>Read B, UL loop:</b> ${P('Sig gen out')} → the <b>UL donor</b> cable (the UL donor transmits). ${P('RF In')} → the <b>DAS UL</b> cable. UL test frequency.`,
       `Unused test frequencies only, not assigned channels.`])+
     IG([B])+
-    `<div class="fields">${fld('readA','Read A: DL loop (dBm)','−92')}${fld('readB','Read B: UL loop (dBm)','−90')}${fld('injU','Injected for Read B (dBm)','blank = same as A')}</div>`+
-    eq('DL isolation = Injected − Read A',[['','Injected (dBm)','in','inj'],['−','Read A','calc','readA']],'DL isolation (dB)','isoDL')+
+    `<div class="fields">${fld('readA','Read A: DL loop (dBm)','−92')}${fld('readB','Read B: UL loop (dBm)','−90')}${fld('inj','Injected (dBm), same for both','0')}</div>`+
+    eq('DL isolation = Injected − Read A',[['','Injected (dBm)','calc','inj'],['−','Read A','calc','readA']],'DL isolation (dB)','isoDL')+
     eq('Max DL gain = DL isolation − 20',[['','DL isolation','calc','isoDL'],['−','Safety margin','fixed','20']],'Max DL gain (dB)','mg')+
     eq('UL isolation = Injected − Read B',[['','Injected (dBm)','calc','injU'],['−','Read B','calc','readB']],'UL isolation (dB)','isoUL')+
     eq('Max UL gain = UL isolation − 20',[['','UL isolation','calc','isoUL'],['−','Safety margin','fixed','20']],'Max UL gain (dB)','mgU')+verdictBox('iso')+
     '<div class="opt-xp">'+hook('The two cross paths (these can make the BDA deaf)',[`<b>Donor side:</b> ${P('Sig gen out')} → <b>UL donor</b> cable, ${P('RF In')} → <b>DL donor</b> cable, <b>UL</b> test frequency (that's what the UL donor transmits).`,
       `<b>DAS side:</b> ${P('Sig gen out')} → <b>DAS DL</b> cable, ${P('RF In')} → <b>DAS UL</b> cable, <b>DL</b> test frequency (that's what the DL antennas transmit).`,
       `These are different frequencies from the path they leak into, so they can't oscillate. But strong leak overloads the receive side (desense). Antennas stacked one above the other isolate much better than side by side.`])+
-    XG([B])+`<div class="fields">${fld('readXD','Donor UL → donor DL read (dBm)','−70')}${fld('readXS','DAS DL → DAS UL read (dBm)','−75')}${fld('injX','Injected for these (dBm)','blank = same as A')}</div>`+
+    XG([B])+`<div class="fields">${fld('readXD','Donor UL → donor DL read (dBm)','−70')}${fld('readXS','DAS DL → DAS UL read (dBm)','−75')}</div>`+
     eq('Donor cross isolation = Injected − read',[['','Injected','calc','injX'],['−','Read','calc','readXD']],'Donor cross (dB)','xD')+
     eq('UL power leaking into the DL input = UL max out − donor cross',[['','UL max out (step 9)','calc','ulTx'],['−','Donor cross','calc','xD']],'Leak at DL in (dBm)','leakD')+verdictBox('xD')+
     eq('DAS cross isolation = Injected − read',[['','Injected','calc','injX'],['−','Read','calc','readXS']],'DAS cross (dB)','xS')+
