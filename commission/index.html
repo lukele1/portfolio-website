@@ -282,13 +282,13 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <section class="card">
   <h2><span class="n">2</span>How are the antennas set up?</h2>
   <div class="pick c2" role="group" aria-label="Antennas">
-    <button type="button" data-a="shared">Shared<small>One donor, one DAS. DL and UL ride the same cables.</small></button>
-    <button type="button" data-a="split">Split<small>Separate DL and UL antennas. 4-port BDA or a filter box.</small></button>
+    <button type="button" data-a="shared">Duplex<small>Shared antennas. One donor, one DAS. DL and UL ride the same cables.</small></button>
+    <button type="button" data-a="split">Simplex<small>Split antennas. Separate DL and UL antennas. 4-port BDA or a filter box.</small></button>
   </div>
   <details class="how"><summary>Not sure which one it is?</summary><div class="b">
     <p class="explain"><b>Count the cables going to antennas,</b> not the ports on the BDA.</p>
-    <p class="explain"><b>Shared:</b> one cable up to the donor and one cable out to the DAS.</p>
-    <p class="explain"><b>Split:</b> two donor cables (one DL, one UL), and/or two DAS feeds (one DL, one UL). Labels usually say DL / UL or TX / RX. The design's riser shows it too. Only one side split? Still pick Split.</p>
+    <p class="explain"><b>Duplex (shared antennas):</b> one cable up to the donor and one cable out to the DAS.</p>
+    <p class="explain"><b>Simplex (split antennas):</b> two donor cables (one DL, one UL), and/or two DAS feeds (one DL, one UL). Labels usually say DL / UL or TX / RX. The design's riser shows it too. Only one side split? Still pick Simplex.</p>
   </div></details>
 </section>
 <button type="button" id="go" disabled>Pick a band and an antenna setup</button>
@@ -299,7 +299,7 @@ const $=id=>document.getElementById(id);
 const NAMES={'700':'700 MHz','800':'800 MHz','UHF':'UHF','VHF':'VHF','700-800':'700/800','UHF-VHF':'UHF/VHF'};
 const two=b=>b.includes('-');
 const route=(b,a)=>a==='shared'?'../'+b.toLowerCase()+'/':two(b)?'../split-dual/?pair='+b:'../split/?band='+b;
-const label=(b,a)=>NAMES[b]+', '+(a==='split'?'split antennas':'shared antennas');
+const label=(b,a)=>NAMES[b]+', '+(a==='split'?'Simplex (split antennas)':'Duplex (shared antennas)');
 let sel={b:null,a:null};
 function paint(){
   document.querySelectorAll('[data-b]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.b===sel.b));
