@@ -130,11 +130,41 @@
     if (v) { v.className = 'verdict ' + (bad ? 'bad' : ok ? 'ok' : 'na'); v.textContent = bad ? `${bad} reading${bad === 1 ? '' : 's'} more than 2 dB off the gain set. See the tips in the step by step.` : ok ? `All ${ok} reading${ok === 1 ? '' : 's'} within 2 dB of the gain set.` : 'Type a measured output to check it.'; }
   });
 
-  window.GUIDE = { start, sweep, testDL, ulmax, gain, sg, sgUpd, sgSug, TESTF, SPLIT: { split: true } };
+  // ---------- optional steps: turn off what this job doesn't need ----------
+  const OPTS = [
+    ['ant', '0B Antenna verification', 'Inject and walk each antenna with the BDA off.', 1],
+    ['xp', 'Cross paths (step 1)', 'Roof-to-roof and inside-to-inside leak on a split BDA.', 0, '.opt-xp'],
+    ['tp', 'Two-point check (step 4)', 'Anritsu vs GUI Power IN on the strongest and weakest channel.', 0],
+    ['sg', '11B Measured system gain', 'Fills the report\'s Measured System Gain page. Off leaves that page out.', 1]];
+  const OK = 'ws-opt';
+  const opts = () => { let o = {}; try { o = JSON.parse(localStorage.getItem(OK) || '{}') } catch (e) {} const r = {}; OPTS.forEach(([k, , , d]) => r[k] = o[k] == null ? d : o[k] ? 1 : 0); return r; };
+  const optApply = () => { const o = opts(); OPTS.forEach(([k]) => document.documentElement.classList.toggle('off-' + k, !o[k])); };
+  const optPanel = () => {
+    if (document.getElementById('stepopts')) return;
+    const first = document.querySelector('section.card[id^="step-"]'); if (!first) return;
+    const o = opts(), list = OPTS.filter(x => !x[4] || document.querySelector(x[4]));
+    const el = document.createElement('section'); el.className = 'card'; el.id = 'stepopts';
+    el.innerHTML = `<details><summary><b>Steps for this job</b> <span class="optsum"></span></summary><p class="why">Turn off what this job doesn't need. It disappears from the sheet, and the report follows. Your picks are remembered on this device.</p>` +
+      list.map(([k, t, d]) => `<label class="optrow"><input type="checkbox" data-opt="${k}"${o[k] ? ' checked' : ''}><span><b>${t}</b><br><small>${d}</small></span></label>`).join('') + `</details>`;
+    first.insertAdjacentElement('afterend', el); optSum();
+  };
+  const optSum = () => { const el = document.querySelector('#stepopts .optsum'); if (!el) return; const o = opts(), list = OPTS.filter(x => !x[4] || document.querySelector(x[4])); const off = list.filter(x => !o[x[0]]).map(x => x[1].replace(/ \(.*\)/, '')); el.textContent = off.length ? '· off: ' + off.join(', ') : '· all steps on'; };
+  document.addEventListener('change', e => {
+    const k = e.target && e.target.dataset && e.target.dataset.opt; if (!k) return;
+    let o = {}; try { o = JSON.parse(localStorage.getItem(OK) || '{}') } catch (e) {} o[k] = e.target.checked ? 1 : 0;
+    try { localStorage.setItem(OK, JSON.stringify(o)) } catch (e) {}
+    optApply(); optSum();
+    // keep the report's copy current (same as typing)
+    try { const r = JSON.parse(localStorage.getItem('report-src') || 'null'); if (r) { r.opt = opts(); localStorage.setItem('report-src', JSON.stringify(r)); } } catch (e) {}
+  });
+  optApply();
+  document.addEventListener('DOMContentLoaded', () => { optPanel(); new MutationObserver(() => optPanel()).observe(document.body, { childList: true, subtree: true }); });
+
+  window.GUIDE = { opts, start, sweep, testDL, ulmax, gain, sg, sgUpd, sgSug, TESTF, SPLIT: { split: true } };
 
   // styles for the bits the worksheets don't already have
   const css = document.createElement('style');
-  css.textContent = '.gpad{display:inline-block;font:700 11px/1 var(--mono,monospace);padding:3px 6px;border-radius:4px;margin-right:4px;color:#fff}.gpad.on{background:#b42318}.gpad.off{background:#1e7d3a}code.fnx{white-space:nowrap}.gtab{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}.gtab tr{display:block;border-top:1px solid var(--line,#2a3a4a);padding:7px 0}.gtab td{display:block;padding:1px 0}.gtab td:first-child{font-weight:600}.gtab small{opacity:.75}.sgt td,.sgt th{text-align:center}.sgt input{width:100%;text-align:center}.sgh{font-weight:700;margin:12px 0 4px}h3.sgb{margin:16px 0 6px}';
+  css.textContent = '.gpad{display:inline-block;font:700 11px/1 var(--mono,monospace);padding:3px 6px;border-radius:4px;margin-right:4px;color:#fff}.gpad.on{background:#b42318}.gpad.off{background:#1e7d3a}code.fnx{white-space:nowrap}.gtab{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}.gtab tr{display:block;border-top:1px solid var(--line,#2a3a4a);padding:7px 0}.gtab td{display:block;padding:1px 0}.gtab td:first-child{font-weight:600}.gtab small{opacity:.75}.sgt td,.sgt th{text-align:center}.sgt input{width:100%;text-align:center}.sgh{font-weight:700;margin:12px 0 4px}h3.sgb{margin:16px 0 6px}html.off-ant #step-0B,html.off-sg #step-11B,html.off-tp .opt-tp,html.off-xp .opt-xp{display:none!important}#stepopts summary{cursor:pointer;font-size:16px}#stepopts .optsum{font-weight:400;opacity:.75;font-size:14px}.optrow{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid rgba(127,127,127,.25);cursor:pointer}.optrow input{width:22px;height:22px;margin-top:2px;flex:none}.optrow small{opacity:.8}';
   document.head.appendChild(css);
 
   // fill the site code into every SITE_ file name on the page

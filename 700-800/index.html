@@ -266,7 +266,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <header>
   <h1>BDA Setting Gain · 700/800</h1>
   <p class="sheettype">Worksheet: <b>700/800, shared antennas</b> <a href="../commission/">Change type</a></p>
-                            <p>For dual-band BDAs. Go top to bottom. Physical stuff (site, cable lengths, splitters, building) is typed once. Anything that changes with frequency is worked per band, side by side. Type readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
+                              <p>For dual-band BDAs. Go top to bottom. Physical stuff (site, cable lengths, splitters, building) is typed once. Anything that changes with frequency is worked per band, side by side. Type readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
   <button type="button" id="mkreport" class="primary">Make report</button>
@@ -547,7 +547,7 @@ function render(){
     duo((i,B)=>{const rows=S.b[i].chans.map((c,j)=>`<tr><td><input data-k="b.${i}.chans.${j}.f" value="${c.f??''}" inputmode="decimal" placeholder="${B.fex}"></td><td><select data-k="b.${i}.chans.${j}.cc"><option ${c.cc==='Y'?'selected':''}>Y</option><option ${c.cc!=='Y'?'selected':''}>N</option></select></td><td><input data-k="b.${i}.chans.${j}.p" value="${c.p??''}" inputmode="decimal" placeholder="−63"></td><td><select data-k="b.${i}.chans.${j}.src">${['GUI','Anritsu','Est'].map(x=>`<option ${c.src===x?'selected':''}>${x}</option>`).join('')}</select></td><td><button class="x" data-del="b.${i}.chans.${j}" aria-label="Remove channel">×</button></td></tr>`).join('');
       return `<div class="tw"><table class="grid"><tr><th>DL freq (MHz)</th><th>CC?</th><th>Power IN (dBm)</th><th>From</th><th></th></tr>${rows}</table></div><button class="add" data-add="b.${i}.chans">+ Add channel</button>`+
       `<div class="eq"><div class="f">Strongest and weakest</div><div class="row"><div class="cell"><div class="lb">Strongest → sets DL gain</div><div class="v calc" data-o="${i}:strong">—</div></div><div class="cell"><div class="lb">Weakest → checks coverage</div><div class="v calc" data-o="${i}:weak">—</div></div><div class="cell"><div class="lb">Channels</div><div class="v calc" data-o="${i}:nch">—</div></div></div></div>`+
-      eq('Two-point check = (Anritsu − loss after) − GUI',[['','Anritsu on cable','in','tpA'],['−','Loss after (0 at BDA)','in','tpLoss'],['−','GUI Power IN','in','tpG']],'Difference (dB)','tp',i)+vbox('tp',i)+eq('Second check, weakest channel',[['','Anritsu on cable','in','tpA2'],['−','Loss after (0 at BDA)','in','tpLoss2'],['−','GUI Power IN','in','tpG2']],'Difference (dB)','tp2',i)+vbox('tp2',i)+(i===0?TPEXPL:'');})+
+      '<div class="opt-tp">'+eq('Two-point check = (Anritsu − loss after) − GUI',[['','Anritsu on cable','in','tpA'],['−','Loss after (0 at BDA)','in','tpLoss'],['−','GUI Power IN','in','tpG']],'Difference (dB)','tp',i)+vbox('tp',i)+eq('Second check, weakest channel',[['','Anritsu on cable','in','tpA2'],['−','Loss after (0 at BDA)','in','tpLoss2'],['−','GUI Power IN','in','tpG2']],'Difference (dB)','tp2',i)+vbox('tp2',i)+(i===0?TPEXPL:'')+'</div>';})+
     `<div class="rule"><b class="t">Not a control channel? How to get its power</b><ol>
       <li><b>Same tower as a control channel</b> (trunked 700/800): voice channels come from the same site at about the same power. Use that control channel's reading and pick "Est".</li>
       <li><b>Conventional or a different tower:</b> Anritsu max hold on the channel for 15–30 min, or the GUI's peak Power IN.</li>
@@ -713,7 +713,7 @@ render();
   document.addEventListener('focusin',e=>{const el=e.target;if(el.tagName==='INPUT'&&el.dataset.k&&/\.(gs|inj|pout|gOut)$/.test(el.dataset.k))el.setAttribute('inputmode','text');},true);
 })();
 
-const RSRC=()=>({page:PAIR.key,when:Date.now(),site:S.sh.site,bands:PAIR.bands.map((B,i)=>{const s=Object.assign({},S.sh,S.b[i]);return {name:B.name,key:B.key,s,chans:S.b[i].chans,o:calc(s,S.b[i].chans,S.sh.ants,B)}})});
+const RSRC=()=>({page:PAIR.key,when:Date.now(),opt:(window.GUIDE&&GUIDE.opts?GUIDE.opts():null),site:S.sh.site,bands:PAIR.bands.map((B,i)=>{const s=Object.assign({},S.sh,S.b[i]);return {name:B.name,key:B.key,s,chans:S.b[i].chans,o:calc(s,S.b[i].chans,S.sh.ants,B)}})});
 $('mkreport').onclick=()=>{try{localStorage.setItem('report-src',JSON.stringify(RSRC()))}catch(e){}location.href='../report/'};
 
 window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{const n=JSON.parse(e.newValue);if(n&&(n.s||(n.sh&&n.b))){S=n;render()}}catch(_){}}});

@@ -251,7 +251,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <header>
   <h1>BDA Setting Gain · VHF</h1>
   <p class="sheettype">Worksheet: <b>VHF, shared antennas</b> <a href="../commission/">Change type</a></p>
-                            <p>Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
+                              <p>Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
   <button type="button" id="mkreport" class="primary">Make report</button>
@@ -524,7 +524,7 @@ function render(){
       <li><b>Still nothing?</b> Ask the radio shop or dispatch to key that repeater while you watch. Never key a public safety channel yourself.</li>
       <li><b>Can't get it today:</b> use the design's predicted level, pick "Est", and come back for a real reading before sign-off.</li></ol></div>`+
     `<div class="eq"><div class="f">Strongest and weakest (from the table)</div><div class="row"><div class="cell"><div class="lb">Strongest (closest to 0) → sets DL gain</div><div class="v calc" data-o="strong">—</div></div><div class="cell"><div class="lb">Weakest (most negative) → checks coverage</div><div class="v calc" data-o="weak">—</div></div><div class="cell"><div class="lb">Channels counted</div><div class="v calc" data-o="nch">—</div></div></div></div>`+
-    eq('Two-point check = (Anritsu on cable − loss after that point) − GUI Power IN',[['','Anritsu on cable','in','tpA'],['−','Loss after that point (0 if at BDA)','in','tpLoss'],['−','GUI Power IN, same channel','in','tpG']],'Difference (dB)','tp')+verdictBox('tp')+eq('Second check, weakest channel = (Anritsu − loss after) − GUI',[['','Anritsu on cable','in','tpA2'],['−','Loss after (0 if at BDA)','in','tpLoss2'],['−','GUI Power IN, same channel','in','tpG2']],'Difference (dB)','tp2')+verdictBox('tp2')+TPEXPL));
+    '<div class="opt-tp">'+eq('Two-point check = (Anritsu on cable − loss after that point) − GUI Power IN',[['','Anritsu on cable','in','tpA'],['−','Loss after that point (0 if at BDA)','in','tpLoss'],['−','GUI Power IN, same channel','in','tpG']],'Difference (dB)','tp')+verdictBox('tp')+eq('Second check, weakest channel = (Anritsu − loss after) − GUI',[['','Anritsu on cable','in','tpA2'],['−','Loss after (0 if at BDA)','in','tpLoss2'],['−','GUI Power IN, same channel','in','tpG2']],'Difference (dB)','tp2')+verdictBox('tp2')+TPEXPL+'</div>'));
 
   H.push(card(5,'Per-channel ceiling',
     `<p class="use"><b>Use:</b> BDA spec sheet (max DL output). Channel count comes from step 4.</p>`+
@@ -677,7 +677,7 @@ render();
   document.addEventListener('focusin',e=>{const el=e.target;if(el.tagName==='INPUT'&&el.dataset.k&&/\.(gs|inj|pout|gOut)$/.test(el.dataset.k))el.setAttribute('inputmode','text');},true);
 })();
 
-const RSRC=()=>({page:BAND.slug,when:Date.now(),site:S.site,bands:[{name:BAND.name,key:BAND.key,s:S.s,chans:S.chans,o:calc(S.s,S.chans,S.ants,BAND)}]});
+const RSRC=()=>({page:BAND.slug,when:Date.now(),opt:(window.GUIDE&&GUIDE.opts?GUIDE.opts():null),site:S.site,bands:[{name:BAND.name,key:BAND.key,s:S.s,chans:S.chans,o:calc(S.s,S.chans,S.ants,BAND)}]});
 $('mkreport').onclick=()=>{try{localStorage.setItem('report-src',JSON.stringify(RSRC()))}catch(e){}location.href='../report/'};
 
 window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{const n=JSON.parse(e.newValue);if(n&&(n.s||(n.sh&&n.b))){S=n;render()}}catch(_){}}});

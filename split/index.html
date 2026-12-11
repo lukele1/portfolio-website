@@ -251,7 +251,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <header>
   <h1>BDA Setting Gain · Split antennas</h1>
   <p class="sheettype">Worksheet: <b>Split antennas, one band</b> <a href="../commission/">Change type</a></p>
-                            <p><b>For a 4-port BDA</b> (or a filter box) with separate DL and UL antennas: a DL donor, a UL donor, and DL and UL antennas inside. Pick your band in the Site box. Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
+                              <p><b>For a 4-port BDA</b> (or a filter box) with separate DL and UL antennas: a DL donor, a UL donor, and DL and UL antennas inside. Pick your band in the Site box. Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
   <button type="button" id="mkreport" class="primary">Make report</button>
@@ -535,7 +535,7 @@ function render(){
     eq('Max DL gain = DL isolation − 20',[['','DL isolation','calc','isoDL'],['−','Safety margin','fixed','20']],'Max DL gain (dB)','mg')+
     eq('UL isolation = Injected − Read B',[['','Injected (dBm)','calc','injU'],['−','Read B','calc','readB']],'UL isolation (dB)','isoUL')+
     eq('Max UL gain = UL isolation − 20',[['','UL isolation','calc','isoUL'],['−','Safety margin','fixed','20']],'Max UL gain (dB)','mgU')+verdictBox('iso')+
-    hook('The two cross paths (these can make the BDA deaf)',[`<b>Donor side:</b> ${P('Sig gen out')} → <b>UL donor</b> cable, ${P('RF In')} → <b>DL donor</b> cable, <b>UL</b> test frequency (that's what the UL donor transmits).`,
+    '<div class="opt-xp">'+hook('The two cross paths (these can make the BDA deaf)',[`<b>Donor side:</b> ${P('Sig gen out')} → <b>UL donor</b> cable, ${P('RF In')} → <b>DL donor</b> cable, <b>UL</b> test frequency (that's what the UL donor transmits).`,
       `<b>DAS side:</b> ${P('Sig gen out')} → <b>DAS DL</b> cable, ${P('RF In')} → <b>DAS UL</b> cable, <b>DL</b> test frequency (that's what the DL antennas transmit).`,
       `These are different frequencies from the path they leak into, so they can't oscillate. But strong leak overloads the receive side (desense). Antennas stacked one above the other isolate much better than side by side.`])+
     XG([B])+`<div class="fields">${fld('readXD','Donor UL → donor DL read (dBm)','−70')}${fld('readXS','DAS DL → DAS UL read (dBm)','−75')}${fld('injX','Injected for these (dBm)','blank = same as A')}</div>`+
@@ -543,7 +543,7 @@ function render(){
     eq('UL power leaking into the DL input = UL max out − donor cross',[['','UL max out (step 9)','calc','ulTx'],['−','Donor cross','calc','xD']],'Leak at DL in (dBm)','leakD')+verdictBox('xD')+
     eq('DAS cross isolation = Injected − read',[['','Injected','calc','injX'],['−','Read','calc','readXS']],'DAS cross (dB)','xS')+
     eq('DL power leaking into the UL input = Strongest out − DAS cross',[['','Strongest out (step 6)','calc','strongOut'],['−','DAS cross','calc','xS']],'Leak at UL in (dBm)','leakS')+verdictBox('xS')+
-    `<p class="note">Save: SITE_ISO_A (DL loop), SITE_ISO_B (UL loop), SITE_ISO_XD and SITE_ISO_XS (cross paths).</p>`,'RF OFF'));
+    '</div>'+`<p class="note">Save: SITE_ISO_A (DL loop), SITE_ISO_B (UL loop), SITE_ISO_XD and SITE_ISO_XS (cross paths).</p>`,'RF OFF'));
 
   H.push(card(2,'UL donor antenna and line',
     `<p class="use"><b>Use:</b> donor antenna label or design, cable spec sheet, riser. <b>This is the UL donor</b>, the one that talks back to the tower.</p>`+
@@ -569,7 +569,7 @@ function render(){
       <li><b>Still nothing?</b> Ask the radio shop or dispatch to key that repeater while you watch. Never key a public safety channel yourself.</li>
       <li><b>Can't get it today:</b> use the design's predicted level, pick "Est", and come back for a real reading before sign-off.</li></ol></div>`+
     `<div class="eq"><div class="f">Strongest and weakest (from the table)</div><div class="row"><div class="cell"><div class="lb">Strongest (closest to 0) → sets DL gain</div><div class="v calc" data-o="strong">—</div></div><div class="cell"><div class="lb">Weakest (most negative) → checks coverage</div><div class="v calc" data-o="weak">—</div></div><div class="cell"><div class="lb">Channels counted</div><div class="v calc" data-o="nch">—</div></div></div></div>`+
-    eq('Two-point check = (Anritsu on cable − loss after that point) − GUI Power IN',[['','Anritsu on cable','in','tpA'],['−','Loss after that point (0 if at BDA)','in','tpLoss'],['−','GUI Power IN, same channel','in','tpG']],'Difference (dB)','tp')+verdictBox('tp')+eq('Second check, weakest channel = (Anritsu − loss after) − GUI',[['','Anritsu on cable','in','tpA2'],['−','Loss after (0 if at BDA)','in','tpLoss2'],['−','GUI Power IN, same channel','in','tpG2']],'Difference (dB)','tp2')+verdictBox('tp2')+TPEXPL));
+    '<div class="opt-tp">'+eq('Two-point check = (Anritsu on cable − loss after that point) − GUI Power IN',[['','Anritsu on cable','in','tpA'],['−','Loss after that point (0 if at BDA)','in','tpLoss'],['−','GUI Power IN, same channel','in','tpG']],'Difference (dB)','tp')+verdictBox('tp')+eq('Second check, weakest channel = (Anritsu − loss after) − GUI',[['','Anritsu on cable','in','tpA2'],['−','Loss after (0 if at BDA)','in','tpLoss2'],['−','GUI Power IN, same channel','in','tpG2']],'Difference (dB)','tp2')+verdictBox('tp2')+TPEXPL+'</div>'));
 
   H.push(card(5,'Per-channel ceiling',
     `<p class="use"><b>Use:</b> BDA spec sheet (max DL output). Channel count comes from step 4.</p>`+
@@ -736,7 +736,7 @@ render();
   document.addEventListener('focusin',e=>{const el=e.target;if(el.tagName==='INPUT'&&el.dataset.k&&/\.(gs|inj|pout|gOut)$/.test(el.dataset.k))el.setAttribute('inputmode','text');},true);
 })();
 
-const RSRC=()=>({page:'split',when:Date.now(),site:S.site,bands:[{name:BAND.name,key:BAND.key,s:S.s,chans:S.chans,o:calc(S.s,S.chans,S.ants,BAND)}]});
+const RSRC=()=>({page:'split',when:Date.now(),opt:(window.GUIDE&&GUIDE.opts?GUIDE.opts():null),site:S.site,bands:[{name:BAND.name,key:BAND.key,s:S.s,chans:S.chans,o:calc(S.s,S.chans,S.ants,BAND)}]});
 $('mkreport').onclick=()=>{try{localStorage.setItem('report-src',JSON.stringify(RSRC()))}catch(e){}location.href='../report/'};
 
 window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{const n=JSON.parse(e.newValue);if(n&&(n.s||(n.sh&&n.b))){S=n;render()}}catch(_){}}});
