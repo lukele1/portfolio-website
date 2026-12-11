@@ -362,7 +362,7 @@ function prePages(pg,cv,R,res){
   const resCtl=PRINT?'':`<div class="noprint cvimp"><label class="tip"><b>Building result:</b> <select data-ptres="1">${[['','Auto, from the PCTEL readings'+(R.result?' ('+R.result+')':'')],['Pass','Pass'],['Fail','Fail']].map(([v,t])=>`<option value="${v}"${(J.ptRes||'')===v?' selected':''}>${t}</option>`).join('')}</select></label><p class="tip">This picks the pass or fail paragraph below and the Inspection Summary. Project name and address are the same boxes as the cover.</p></div>`;
   pg('Project Overview',`${resCtl}<div class="po">
     <p>${A('po_a','AWS was called out to conduct an ambient coverage test at')} ${E('site','',{ph:'Project name'})} – ${E('addr','',{ph:'Street, City, ST ZIP'})}</p>
-    <p>${A('po_res',res==='Pass'?PT_PASS:res==='Fail'?PT_FAIL:'',{block:1,ph:'Import the PCTEL report or pick Pass / Fail above.'})}</p>
+    <p class="pores ${res==='Pass'?'okc':res==='Fail'?'badc':''}">${A('po_res',res==='Pass'?PT_PASS:res==='Fail'?PT_FAIL:'',{block:1,ph:'Import the PCTEL report or pick Pass / Fail above.'})}</p>
     ${PT_BOIL.map((t,k)=>`<p>${A('po_b'+k,t,{block:1})}</p>`).join('')}
     <p class="sig">${A('po_sig',PT_SIG,{block:1})}</p></div>`,{title:'PROJECT OVERVIEW'});
   pg('Site Info',`<table class="t si1"><tr><td><b>Test Date:</b><br>${A('si_date',J.date||'')}</td></tr><tr><td><b>Test Site:</b><br>${A('si_site',J.site||'')}</td></tr><tr><td><b>Site Description:</b><br>${E('desc','',{ph:'1-story warehouse'})}</td></tr></table>
