@@ -12,6 +12,8 @@
   X-Robots-Tag: noindex
 /report/*
   X-Robots-Tag: noindex
+/pretest/*
+  X-Robots-Tag: noindex
 /commission/*
   X-Robots-Tag: noindex
 /split/*

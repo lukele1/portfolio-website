@@ -206,7 +206,7 @@ footer{font-size:13px;color:var(--muted);margin-top:20px}
 .addslot{color:var(--blue);font-size:13px;border:1px dashed var(--blue);border-radius:8px;padding:6px 12px;margin:8px auto;display:inline-block}
 .x{color:#999;font-size:16px}
 #bulk .bulkl{text-align:left;max-width:640px;margin:6px auto 10px;padding-left:20px;font-size:13px;line-height:1.5}#bulk .bulkl li{margin:3px 0}.cvimp{text-align:center;margin:0 0 12px;padding:10px;border:2px dashed #1B5E9E;border-radius:10px;background:#eef4fb}.cvimp .tip{margin:6px auto 0}
-.lbl[contenteditable]{cursor:text}.lbl[contenteditable]:hover,.lbl[contenteditable]:focus{outline:1px dashed #1B5E9E;outline-offset:1px}
+.po{text-align:left;font-size:13.5px;line-height:1.5;max-width:6.6in;margin:0 auto}.po p{margin:0 0 12px}.po .sig{margin-top:20px}.si1{width:70%}.si1 td{text-align:left;padding:10px 12px}.ci{width:70%}.ci td{text-align:left}.lbl[contenteditable]{cursor:text}.lbl[contenteditable]:hover,.lbl[contenteditable]:focus{outline:1px dashed #1B5E9E;outline-offset:1px}
 .tip{font-size:12px;color:#6b7785;font-style:italic;margin:6px auto;max-width:6in}
 #toc .tl{color:#111;text-decoration:none;display:flex;align-items:baseline;gap:6px;text-align:left;font-size:12.5px;margin:6px 0}
 #toc a.tl:hover span:first-child{color:var(--blue);text-decoration:underline}
@@ -245,7 +245,7 @@ html{scroll-behavior:smooth}.page{scroll-margin-top:70px}
     <a href="../commission/">Commissioning worksheet<small>Pick the bands and the antenna setup</small></a>
     <a href="../calc/">Quick worksheet<small>One page, just the gain and coverage math</small></a>
     <div class="lbl">Tools</div>
-    <a href="../report/" aria-current="page">Commissioning report</a><a href="../practice/">Practice sites</a>
+    <a href="../report/" aria-current="page">Commissioning report</a><a href="../pretest/">Pretest report</a><a href="../practice/">Practice sites</a>
     <a href="../">Home</a>
   </nav>
 </div></div>
@@ -270,11 +270,12 @@ const f2=n=>isN(n)?(Math.round(n*100)/100).toFixed(2):'';
 const fd=n=>isN(n)?String(Math.round(n*100)/100):'';
 const L=Math.log10;
 
-let SRC=null;try{SRC=JSON.parse(localStorage.getItem('report-src')||'null')}catch(e){}
-function reSrc(){let n=null;try{n=localStorage.getItem('report-src')}catch(e){}if(n&&n!==JSON.stringify(SRC)){try{SRC=JSON.parse(n)}catch(e){return}if(typeof render==='function'&&!document.activeElement.isContentEditable)render()}}
+const PRE=window.REPORT_MODE==='pretest';const JK=PRE?'pretest-job':'report2-job';const DBN=PRE?'pretest-imgs':'report2-imgs';
+let SRC=null;if(!PRE)try{SRC=JSON.parse(localStorage.getItem('report-src')||'null')}catch(e){}
+function reSrc(){if(PRE)return;let n=null;try{n=localStorage.getItem('report-src')}catch(e){}if(n&&n!==JSON.stringify(SRC)){try{SRC=JSON.parse(n)}catch(e){return}if(typeof render==='function'&&!document.activeElement.isContentEditable)render()}}
 addEventListener('storage',e=>{if(e.key==='report-src')reSrc()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)reSrc()});addEventListener('pageshow',reSrc);
 let J,C;
-try{J=JSON.parse(localStorage.getItem('report2-job')||'{}')}catch(e){J={}}
+try{J=JSON.parse(localStorage.getItem(JK)||'{}')}catch(e){J={}}
 try{C=JSON.parse(localStorage.getItem('report2-company')||'{}')}catch(e){C={}}
 {const D={co:'Amplified Wireless Solutions',coAddr:'6000 NE 88th St, Unit C107, Vancouver, WA 98665',coPhone:'503-686-0670',coEmail:'jmuzynoski@a-w-s-inc.com'};for(const k in D)if(C[k]==null)C[k]=D[k];}
 const noGain=()=>J.noGain!=null?!!J.noGain:!!(SRC&&SRC.opt&&SRC.opt.sg===0);
@@ -285,16 +286,17 @@ function defaults(){
   if(!J.eq)J.eq=[['Signal Booster',''],['Battery Backup Unit',''],['Donor Antenna',''],['Service Antenna','']];
   if(!J.lists.cov)J.lists.cov=[];if(!J.lists.gui)J.lists.gui=[];if(!C.lists.certs)C.lists.certs=[];
   if(!J.lists.meas){J.lists.meas=[];const nb=Math.max(1,BANDS().length);for(let i=0;i<nb;i++)['donor:Donor Signal','dlout:Downlink Output','isodl:System Isolation - Downlink','isoul:System Isolation - Uplink','ulout:Uplink Output','spur:Uplink Spurious Emissions','noiseon:Uplink Quiescent Noise - RF On','noiseoff:Uplink Quiescent Noise - RF Off'].forEach(x=>{const [k,c]=x.split(':');const id=`m${i}_${k}`;J.lists.meas.push(id);if(J.cap[id]==null)J.cap[id]=(nb>1&&BANDS()[i]?BANDS()[i].name+' ':'')+c})}
+  if(PRE&&!J.lists.photos){J.lists.photos=[];J.photoV=2}
   if(!J.lists.photos){J.lists.photos=[];PHOTOS.forEach((c,i)=>{const id='ph'+i;J.lists.photos.push(id);if(J.cap[id]==null)J.cap[id]=c})}
   if(J.lists.photos&&J.photoV!==2){const have=J.lists.photos.map(id=>(J.cap[id]||'').toLowerCase());PHOTOS.forEach((c,i)=>{if(c==='Floor Photo'||!have.includes(c.toLowerCase())){const id='ph2_'+i;if(!J.lists.photos.includes(id)){J.lists.photos.push(id);J.cap[id]=c}}});J.photoV=2}
   if(SRC&&SRC.site){const s=SRC.site;if(!J.site&&s.name)J.site=s.name;if(!J.date&&s.date)J.date=s.date;if(!C.tester&&s.tech)C.tester=s.tech}
 }
 defaults();
-const save=()=>{try{localStorage.setItem('report2-job',JSON.stringify(J));localStorage.setItem('report2-company',JSON.stringify(C))}catch(e){}};
+const save=()=>{try{localStorage.setItem(JK,JSON.stringify(J));localStorage.setItem('report2-company',JSON.stringify(C))}catch(e){}};
 
 // ---------- images ----------
 let DB=null;const IMG={};
-const dbOpen=()=>new Promise(res=>{try{const r=indexedDB.open('report2-imgs',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>{DB=r.result;res()};r.onerror=()=>res()}catch(e){res()}});
+const dbOpen=()=>new Promise(res=>{try{const r=indexedDB.open(DBN,1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>{DB=r.result;res()};r.onerror=()=>res()}catch(e){res()}});
 const dbPut=(k,v)=>new Promise(res=>{if(!DB)return res();const t=DB.transaction('img','readwrite');t.objectStore('img').put(v,k);t.oncomplete=res;t.onerror=res});
 const dbDel=k=>new Promise(res=>{if(!DB)return res();const t=DB.transaction('img','readwrite');t.objectStore('img').delete(k);t.oncomplete=res;t.onerror=res});
 const dbAll=()=>new Promise(res=>{if(!DB)return res([]);const out=[];const r=DB.transaction('img').objectStore('img').openCursor();r.onsuccess=()=>{const c=r.result;if(c){out.push([c.key,c.value]);c.continue()}else res(out)};r.onerror=()=>res(out)});
@@ -344,11 +346,60 @@ const listIds=(name,keep)=>(keep?C.lists[name]:J.lists[name])||[];
 const addBtn=(name,label,keep)=>PRINT?'':`<button class="addslot noprint" data-add="${keep?'C':'J'}|${name}">+ ${label}</button>`;
 
 // ---------- pages ----------
+
+// ---------- pretest (ambient coverage) report ----------
+const ptResult=R=>J.ptRes==='Pass'||J.ptRes==='Fail'?J.ptRes:(R&&R.result)||'';
+function preFreqs(){const out=[];const add=t=>String(t||'').split(/[\n,;]+|\s{2,}/).map(x=>x.trim()).filter(x=>/^\d{2,4}\.\d+/.test(x)).forEach(x=>{if(!out.includes(x))out.push(x)});
+  add(J.ov.cvs_freq);Object.keys(J.ov).filter(k=>/^cvf\d+_freq$/.test(k)).sort().forEach(k=>add(J.ov[k]));return out.join('\n')}
+const PT_FAIL='After completing the Ambient Signal Coverage Test it is determined that the building needs signal enhancement. Signal levels are not within Local and State requirements at time of testing.';
+const PT_PASS='After completing the Ambient Signal Coverage Test it is determined that the building does not need signal enhancement.';
+const PT_BOIL=["Amplified Wireless Solutions (AWS) is a leading provider of in-building coverage solutions. Whether amplification of emergency responder radio coverage or cellular amplification is needed, AWS is uniquely qualified to provide a complete solution for any end-user. AWS is manufacturer certified, FCC licensed, and iBwave Level 3 certified to ensure a best-in-class solution.",
+"AWS has an exclusive blend of experience in both the DAS and low voltage construction industry. This knowledge allows for easier system completion and a better customer experience. The unique fusion of DAS industry experience and understanding the needs of both the contractor and the customer makes AWS a low-risk integrator and ensures quality performance. When choosing your DAS provider, please consider AWS's full understanding of what is needed to guarantee a successful project.",
+"AWS has worked to provide the most complete proposal possible. We hope you will find that our proposal, combined with the factors above, will result in your selection of AWS. Thank you for considering AWS for your needs. If you should have any questions or comments regarding this proposal, please feel free to contact me."];
+const PT_SIG="Sincerely,\n\nJim Muzynoski\nFCC Certification #0007759940\nOwner/Director of Operations\n503-686-0670\njmuzynoski@a-w-s-inc.com";
+function prePages(pg,cv,R,res){
+  const addr1=(J.addr||'').split('\n').filter(Boolean).join(', ');
+  const resCtl=PRINT?'':`<div class="noprint cvimp"><label class="tip"><b>Building result:</b> <select data-ptres="1">${[['','Auto, from the PCTEL readings'+(R.result?' ('+R.result+')':'')],['Pass','Pass'],['Fail','Fail']].map(([v,t])=>`<option value="${v}"${(J.ptRes||'')===v?' selected':''}>${t}</option>`).join('')}</select></label><p class="tip">This picks the pass or fail paragraph below and the Inspection Summary. Project name and address are the same boxes as the cover.</p></div>`;
+  pg('Project Overview',`${resCtl}<div class="po">
+    <p>${A('po_a','AWS was called out to conduct an ambient coverage test at')} ${E('site','',{ph:'Project name'})} – ${E('addr','',{ph:'Street, City, ST ZIP'})}</p>
+    <p>${A('po_res',res==='Pass'?PT_PASS:res==='Fail'?PT_FAIL:'',{block:1,ph:'Import the PCTEL report or pick Pass / Fail above.'})}</p>
+    ${PT_BOIL.map((t,k)=>`<p>${A('po_b'+k,t,{block:1})}</p>`).join('')}
+    <p class="sig">${A('po_sig',PT_SIG,{block:1})}</p></div>`,{title:'PROJECT OVERVIEW'});
+  pg('Site Info',`<table class="t si1"><tr><td><b>Test Date:</b><br>${A('si_date',J.date||'')}</td></tr><tr><td><b>Test Site:</b><br>${A('si_site',J.site||'')}</td></tr><tr><td><b>Site Description:</b><br>${E('desc','',{ph:'1-story warehouse'})}</td></tr></table>
+    <table class="t ci"><tr><th colspan="2">Contact Info</th></tr><tr><td class="k">Site Contact</td><td>${E('siteContact','',{ph:'Name, phone (optional)'})}</td></tr>
+    <tr><td class="k">Testing Company</td><td>${A('si_test',[C.co?C.co+', Inc.':'',C.tester||'',C.tPhone||''].filter(Boolean).join('\n'),{block:1})}</td></tr></table>`,{title:'SITE INFO'});
+  const sn=((cv.device||'').match(/SN:\s*([\w-]+)/)||[])[1]||C.pctelSN||'';
+  const req=(cv.th&&cv.th.pw&&cv.th.pw.da)?cv.th.pw.da.replace(/\.00\b/,''):'-95 dBm';
+  const fr=preFreqs();const n=Math.max(1,J.isumN||1);
+  const auto0={f:fr,r:res,s:res==='Fail'?'Building failed due to insufficient signal strength':res==='Pass'?'Building passed. Signal levels meet the requirement.':''};
+  const rows=[...Array(n)].map((_,k)=>`<tr><td>${A('is'+k+'_f',k?'':auto0.f,{block:1,ph:'Frequencies'})}</td><td>${RS('is'+k+'_r',k?'':auto0.r)}</td><td>${A('is'+k+'_s',k?'':auto0.s,{block:1,ph:'Summary'})}${!PRINT&&k?` <button class="addslot noprint" data-isum="del.${k}">Remove</button>`:''}</td></tr>`).join('');
+  pg('Test Procedures & Settings',`<p class="para">${A('pt_proc',`${J.site||'The site'} was tested using a PCTEL with the assigned control channel.`,{block:1})}</p>
+    <table class="t te"><tr><th colspan="4">Test Equipment &amp; Settings</th></tr>
+    <tr><td class="k">Spectrum Analyzer:</td><td>${A('pt_sa',C.pctel||'PCTEL')}</td><td class="k">Mode Setting:</td><td>${A('pt_mode','Average Multipoint Sample')}</td></tr>
+    <tr><td class="k">Device S/N:</td><td>${A('pt_sn',sn)}</td><td class="k" rowspan="2">Test Frequencies:</td><td rowspan="2">${A('tested',fr,{block:1,ph:'From the PCTEL report'})}</td></tr>
+    <tr><td class="k">Factory Calibration Date:</td><td>${A('pt_cal',cv.calexp||C.pctelCal||'')}</td></tr>
+    <tr><td class="k">Signal Requirement:</td><td>${A('pt_req','Downlink: '+req)}</td><td class="k">Coverage Requirement:</td><td>${A('pt_cov',`General Floor: ${cv.apc||95}%, Critical: ${cv.cpc||99}%`)}</td></tr>
+    <tr><td class="k">Omni-directional Antenna:</td><td colspan="3">${A('pt_ant',C.pctelAnt||'Motorola PS 700/800')}</td></tr></table>
+    <div class="pt">INSPECTION SUMMARY</div>
+    <table class="t"><tr><th>Tested Frequencies</th><th style="width:18%">Result</th><th>Result Summary</th></tr>${rows}</table>
+    ${PRINT?'':'<button class="addslot noprint" data-isum="add">+ Add a row</button>'}`,{title:'TEST PROCEDURES & SETTINGS'});
+}
+function preFill(cv){
+  const m=(cv.file||'').match(/_(\d{4})(\d{2})(\d{2})_/);
+  const fmt=d=>d.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+  if(!J.date&&m)J.date=fmt(new Date(+m[1],+m[2]-1,+m[3]));
+  if(!J.date&&cv.prepared){const d=new Date(String(cv.prepared).replace(/(\d)(st|nd|rd|th)/,'$1'));if(!isNaN(d))J.date=fmt(d)}
+  const b=(cv.bldg||cv.loc||'').trim();if(!J.site&&b&&!/^building$/i.test(b))J.site=b;
+}
+// pull the FCC license and certificates (kept on this device) over from the commissioning report
+async function preKeep(){if(!PRE)return;try{const src=await new Promise(res=>{const r=indexedDB.open('report2-imgs',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)});if(!src)return;
+  const all=await new Promise(res=>{const out=[];const c=src.transaction('img').objectStore('img').openCursor();c.onsuccess=()=>{const x=c.result;if(x){out.push([x.key,x.value]);x.continue()}else res(out)};c.onerror=()=>res(out)});
+  const have=new Set((await dbAll()).map(x=>x[0]));for(const [k,v] of all)if(/^keep_/.test(k)&&k!=='keep_banner'&&!have.has(k))await dbPut(k,v);src.close()}catch(e){}}
 let PRINT=false;
 function pages(){
   const P=[];const bs=bandsAll();const pg=(sec,body,o={})=>P.push({sec,body,cls:o.cls||'',title:o.title??sec});
   // cover
-  pg('',`<div class="cover"><h1>Emergency Responder Radio Communications System (ERRCS) Commissioning Report</h1>
+  pg('',`<div class="cover"><h1>${PRE?A('pt_title','Ambient Coverage Inspection Test Report'):'Emergency Responder Radio Communications System (ERRCS) Commissioning Report'}</h1>
     ${slot('cover','',{big:1,nocap:1})}
     <div class="lab">Site Name</div><div class="bx big">${E('site','',{ph:'Site name'})}</div>
     <div class="lab">Site Address</div><div class="bx">${E('addr','',{ph:'Street, City, ST ZIP'})}</div>
@@ -357,6 +408,8 @@ function pages(){
     <div class="conducted">Conducted By: ${E('co','',{C:1,ph:'Company name'})}<br>${E('coAddr','',{C:1,ph:'Company address'})}<br>P: ${E('coPhone','',{C:1,ph:'phone'})}<br>Email: ${E('coEmail','',{C:1,ph:'email'})}</div>
     <div class="lab">Tester Information</div><div class="bx tester">${E('tester','',{C:1,ph:'Tester name'})}<br>${E('tPhone','',{C:1,ph:'Phone'})}<br>${E('tEmail','',{C:1,ph:'Email'})}<br><br>FCC License: ${E('fcc','',{C:1,ph:'PG00000000'})}</div></div>`,{title:'',cls:'cov'});
   pg('Table of Contents','<div id="toc"></div>',{title:'TABLE OF CONTENTS'});
+  const cv0=covData(),R0=covResults(cv0),PRES=ptResult(R0);
+  if(PRE){prePages(pg,cv0,R0,PRES)}else{
   // site info
   pg('Site Info',`<table class="t si"><tr><td class="l">
       <p><b>Test Date:</b><br>${A('si_date',J.date||'')}</p><p><b>Test Site:</b><br>${A('si_site',J.site||'')}</p>
@@ -388,9 +441,10 @@ function pages(){
     <tr><td class="k">Omni-directional Antenna:</td><td>${E('pctelAnt','',{C:1,ph:'Model'})}</td><td class="k">DL Signal Requirement:</td><td>${A('dlreq','≥ -95 dBm Measured')}</td></tr>
     <tr><td class="k">Signal Generator:</td><td>${E('siggen','',{C:1,ph:'Model'})}</td><td class="k">UL Signal Requirement:</td><td>${A('ulreq','≥ -95 dBm Measured')}</td></tr>
     <tr><td class="k"></td><td></td><td class="k">Coverage Requirement:</td><td>${A('covreq','General: 95%, Critical: 99%')}</td></tr></table>`,{title:'TEST PROCEDURES & SETTING'});
+  }
   // coverage pages (SeeHawk-style)
-  const covT=`${bs.map(b=>b.short==='150'?'VHF':b.short==='450'?'UHF':b.short+'MHz').join(' & ')||'SIGNAL'} – SIGNAL COVERAGE READINGS`.toUpperCase();
-  const cv=covData();const R=covResults(cv);const testedTxt=(J.ov.tested!=null&&J.ov.tested!=='')?J.ov.tested:bs.map(b=>b.ch.map(c=>c.f.toFixed(5)).join('\n')).join('\n');const allCh=testedTxt.split(/[\n,;]+|\s{2,}/).map(x=>x.trim()).filter(Boolean);
+  const covT=PRE?'SIGNAL COVERAGE READINGS':`${bs.map(b=>b.short==='150'?'VHF':b.short==='450'?'UHF':b.short+'MHz').join(' & ')||'SIGNAL'} – SIGNAL COVERAGE READINGS`.toUpperCase();
+  const cv=covData();const R=covResults(cv);const testedTxt=(J.ov.tested!=null&&J.ov.tested!=='')?J.ov.tested:PRE?preFreqs():bs.map(b=>b.ch.map(c=>c.f.toFixed(5)).join('\n')).join('\n');const allCh=testedTxt.split(/[\n,;]+|\s{2,}/).map(x=>x.trim()).filter(Boolean);
   const rs=x=>x?`<span class="${x==='Pass'?'okc':'badc'}">${x}</span>`:'';
   const pct=(p,t)=>t?`${p}/${t} (${Math.round(p/t*100)}%)`:'';
   const PHONLY=new Set(['band','group','device','calexp','anti','app','floors','prepared','file','loc','techn','fcc']);const cell=(path,ph='')=>{let v=getP(path);if((v==null||v==='')&&ph&&!PHONLY.has(path)&&!/^floors\./.test(path))v=ph;return `<span class="ed" contenteditable="true" spellcheck="false" data-cv="${path}" data-ph="${esc(ph)}">${esc(v??'')}</span>`};
@@ -427,6 +481,7 @@ function pages(){
   const cov=listIds('cov');
   cov.forEach(id=>pg('',slot(id,'',{nocap:1,page:1,list:'J|cov'}),{title:''}));
   if(!PRINT)P[P.length-1].body+=addBtn('cov','Add an extra coverage page (picture)');
+  if(!PRE){
   // monitoring
   pg('System Monitoring',(bs.length?bs:[{i:0,short:''}]).map(b=>{const al=alarms(b.i,b.short);const bn=b.short==='150'?'VHF':b.short==='450'?'UHF':b.short?b.short+'MHz':'';
     return `<h4>${esc(bn?bn+' ':'')}Alarms</h4><table class="t al"><tr><th>ERRCS Alarm</th><th>ERRCS Supervisory Description</th><th>Annunciator</th><th>FACP</th></tr>${al.map((a,r)=>`<tr><td><span class="ed" contenteditable="true" data-al="${b.i}.${r}.a">${esc(a.a)}</span></td><td><span class="ed" contenteditable="true" data-al="${b.i}.${r}.l">${esc(a.l)}</span></td>${['an','fa'].map(k=>`<td class="pfc ${a[k]==='PASS'?'pass':a[k]==='FAIL'?'fail':a[k]==='N/A'?'na':''}">${PRINT?(a[k]||''):`<select class="pfs" data-alsel="${b.i}.${r}.${k}" aria-label="${esc(a.a)} ${k==='an'?'Annunciator':'FACP'}"><option value=""${a[k]?'':' selected'}>—</option>${['PASS','FAIL','N/A'].map(x=>`<option${a[k]===x?' selected':''}>${x}</option>`).join('')}</select>`}</td>`).join('')}</tr>`).join('')}</table>${PRINT?'':`<button class="addslot noprint" data-allpass="${b.i}">Mark all PASS</button>`}`}).join(''),{title:'SYSTEM MONITORING'});
@@ -437,10 +492,11 @@ function pages(){
   chunk(listIds('gui'),2,!PRINT).forEach((ids,k,arr)=>pg(k===0?'BDA GUI Settings Screenshots':'',`<div class="g1">${ids.map(id=>id?slot(id,'',{nocap:1,list:'J|gui'}):'').join('')}</div>${k===arr.length-1?addBtn('gui','Add GUI screenshot'):''}`,{title:k===0?'BDA GUI SETTINGS SCREENSHOTS':''}));
   // BDA measurement screenshots: picture left, math right (2 per page)
   chunk(listIds('meas').filter(id=>!PRINT||IMG[id]),2,!PRINT).forEach((ids,k,arr)=>pg(k===0?'BDA Measurements Screenshots':'',`<div class="g1">${ids.map(id=>id?measBox(id,bs):'').join('')}</div>${k===arr.length-1?addBtn('meas','Add measurement screenshot'):''}`,{title:k===0?'BDA MEASUREMENTS SCREENSHOTS':''}));
+  }
   // photos 4/page
-  chunk(listIds('photos').filter(id=>!PRINT||IMG[id]),4,!PRINT).forEach((ids,k,arr)=>pg(k===0?'Site Photo':'',`<div class="g2 phg">${ids.map(id=>id?slot(id,'',{list:'J|photos'}):'').join('')}</div>${k===arr.length-1?addBtn('photos','Add photo'):''}`,{title:k===0?'SITE PHOTO':''}));
+  chunk(listIds('photos').filter(id=>!PRINT||IMG[id]),4,!PRINT).forEach((ids,k,arr)=>pg(k===0?(PRE?'Site Photos':'Site Photo'):'',`<div class="g2 phg">${ids.map(id=>id?slot(id,'',{list:'J|photos'}):'').join('')}</div>${k===arr.length-1?addBtn('photos','Add photo'):''}`,{title:k===0?(PRE?'SITE PHOTOS':'SITE PHOTO'):''}));
   pg('FCC License',slot('keep_fcc','',{nocap:1,page:1})+(PRINT?'':'<p class="tip noprint">Your FCC license. Add it once, it stays for every report.</p>'),{title:'FCC LICENSE'});
-  const certs=listIds('certs',1);(certs.length?certs:(PRINT?[]:[null])).forEach((id,k,arr)=>pg(k===0?'Manufacturer Certifications':'',(id?slot(id,'',{nocap:1,page:1,list:'C|certs'}):'<p class="tip noprint">Your manufacturer training certificates (Fiplex, Comba, ADRF…). Add them once, they stay for every report.</p>')+(k===arr.length-1?addBtn('certs','Add certificate',1):''),{title:k===0?'MANUFACTURER CERTIFICATIONS':''}));
+  const certs=listIds('certs',1);(certs.length?certs:(PRINT?[]:[null])).forEach((id,k,arr)=>pg(k===0?(PRE?'Certifications':'Manufacturer Certifications'):'',(id?slot(id,'',{nocap:1,page:1,list:'C|certs'}):'<p class="tip noprint">Your manufacturer training certificates (Fiplex, Comba, ADRF…). Add them once, they stay for every report.</p>')+(k===arr.length-1?addBtn('certs','Add certificate',1):''),{title:k===0?(PRE?'CERTIFICATIONS':'MANUFACTURER CERTIFICATIONS'):''}));
   return P;
 }
 
@@ -580,7 +636,7 @@ function labels(){J.lbl=J.lbl||{};
     if(!PRINT){el.contentEditable='true';el.spellcheck=false;el.classList.add('lbl')}})}
 document.addEventListener('focusout',e=>{const t=e.target;if(RENDERING||!t.dataset||!t.dataset.lbl)return;if(!t.textContent.trim()){t.textContent=t.dataset.lbl;delete J.lbl[t.dataset.lbl];save()}});
 function status(){
-  $('srcbox').innerHTML=SRC?`<b>Numbers from:</b> ${esc(BANDS().map(b=>b.name).join(' + '))} worksheet${SRC.site&&SRC.site.name?', '+esc(SRC.site.name):''}, taken ${new Date(SRC.when).toLocaleString()}. Changed the worksheet? Hit <b>Make report</b> there again. What you typed here stays.`:'<b>No worksheet numbers yet.</b> Open your band worksheet and hit <b>Make report</b> at the top. You can still fill this in by hand.';
+  if(!$('srcbox'));else $('srcbox').innerHTML=SRC?`<b>Numbers from:</b> ${esc(BANDS().map(b=>b.name).join(' + '))} worksheet${SRC.site&&SRC.site.name?', '+esc(SRC.site.name):''}, taken ${new Date(SRC.when).toLocaleString()}. Changed the worksheet? Hit <b>Make report</b> there again. What you typed here stays.`:'<b>No worksheet numbers yet.</b> Open your band worksheet and hit <b>Make report</b> at the top. You can still fill this in by hand.';
   $('bannerst').textContent=IMG.keep_banner?'Using your own header banner.':'Using the AWS header banner.';
 }
 
@@ -602,7 +658,7 @@ document.addEventListener('input',e=>{const t=e.target;const v=t.innerText.repla
   if(t.dataset.eq){const [r,c]=t.dataset.eq.split('.');J.eq[r][c]=v;save()}
   if(t.dataset.al){const [b,r,k]=t.dataset.al.split('.');J.alarms[b][r][k]=v;save()}
   if(t.dataset.gn){const [b,d,r,k]=t.dataset.gn.split('.');J.gain[b][d==='Downlink'?'dl':'ul'][r][k]=v;save()}});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset.alsel){const [b,r,k]=t.dataset.alsel.split('.');J.alarms[b][r][k]=t.value;save();const td=t.closest('td');td.className='pfc '+(t.value==='PASS'?'pass':t.value==='FAIL'?'fail':t.value==='N/A'?'na':'')}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.ptres){J.ptRes=t.value;save();render();return}if(t.dataset.alsel){const [b,r,k]=t.dataset.alsel.split('.');J.alarms[b][r][k]=t.value;save();const td=t.closest('td');td.className='pfc '+(t.value==='PASS'?'pass':t.value==='FAIL'?'fail':t.value==='N/A'?'na':'')}});
 document.addEventListener('keydown',e=>{const d=e.target.closest&&e.target.closest('.drop');if(d&&(e.key==='Enter'||e.key===' ')){e.preventDefault();d.click()}
   if(e.target.classList&&e.target.classList.contains('ed')&&e.key==='Enter'&&!e.target.classList.contains('blk')&&!e.target.closest('.tester,.conducted,.l')){e.preventDefault();e.target.blur()}});
 document.addEventListener('click',async e=>{const t=e.target;
@@ -621,6 +677,7 @@ document.addEventListener('click',async e=>{const t=e.target;
   if(t.dataset.cvadd){const a=getP(t.dataset.cvadd);a.push(t.dataset.cvadd.endsWith('area')||t.dataset.cvadd.endsWith('grids')?{g:'1'}:{});save();render();return}
   if(t.dataset.cvfloor){const cv=covData();if(t.dataset.cvfloor==='add')cv.floors.push(newFloor(cv.floors.length));else cv.floors.pop();save();render();return}
   if(t.dataset.eqadd){J.eq.push(['','']);save();render();return}
+  if(t.dataset.isum){const [a,k]=t.dataset.isum.split('.');if(a==='add')J.isumN=Math.max(1,J.isumN||1)+1;else{const n=Math.max(1,J.isumN||1);for(let i=+k;i<n-1;i++)['f','r','s'].forEach(c=>{J.ov['is'+i+'_'+c]=J.ov['is'+(i+1)+'_'+c];});['f','r','s'].forEach(c=>delete J.ov['is'+(n-1)+'_'+c]);J.isumN=n-1}save();render();return}
   if(t.dataset.eqdel){J.eq.splice(+t.dataset.eqdel,1);save();render();return}
 });
 
@@ -645,11 +702,11 @@ const norm=t=>String(t||'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]
 async function bulkAdd(files){let m=0,x=0,g=0,ph=0,sp=0,pm=0;
   files=files.filter(f=>/\.(png|jpe?g)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
   for(const f of files){const n=f.name.toUpperCase().replace(/\.[A-Z]+$/,'').replace(/[\s-]+/g,'_');let id=null;
-    for(const [re,k] of MATCH)if(re.test(n)){let bi=0;BANDS().forEach((b,i)=>{if(i>0&&new RegExp('_'+b.key.toUpperCase()+'(_|$)').test(n))bi=i});id=`m${bi}_${k}`;break}
+    if(!PRE)for(const [re,k] of MATCH)if(re.test(n)){let bi=0;BANDS().forEach((b,i)=>{if(i>0&&new RegExp('_'+b.key.toUpperCase()+'(_|$)').test(n))bi=i});id=`m${bi}_${k}`;break}
     if(id){if(J.lists.meas.includes(id)&&!IMG[id])m++;else id=null}
-    if(!id&&/(^|_)GUI(_|$|\d)/.test(n)){id=freeIn('gui')||(()=>{const i='gui_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);J.lists.gui.push(i);return i})();g++}
-    if(!id)for(const [re,k] of SPOT)if(re.test(n)&&!IMG[k]){id=k;sp++;break}
-    if(!id&&MEASW.test(n)){id='meas_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);J.lists.meas.push(id);J.cap[id]=f.name.replace(/\.[^.]+$/,'').replace(/_/g,' ');x++}
+    if(!id&&!PRE&&/(^|_)GUI(_|$|\d)/.test(n)){id=freeIn('gui')||(()=>{const i='gui_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);J.lists.gui.push(i);return i})();g++}
+    if(!id)for(const [re,k] of SPOT)if((!PRE||k==='cover')&&re.test(n)&&!IMG[k]){id=k;sp++;break}
+    if(!id&&!PRE&&MEASW.test(n)){id='meas_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);J.lists.meas.push(id);J.cap[id]=f.name.replace(/\.[^.]+$/,'').replace(/_/g,' ');x++}
     if(!id){const c=capFrom(f.name),nc=norm(c);const nb=nc.replace(/\d+$/,'');const hit=nc&&(J.lists.photos.find(i=>!IMG[i]&&norm(J.cap[i])===nc)||(nb&&nb!==nc&&J.lists.photos.find(i=>!IMG[i]&&norm(J.cap[i])===nb)));
       if(hit){id=hit;pm++}else{id='photos_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);J.lists.photos.push(id);J.cap[id]=c;ph++}}
     await setImg(id,f)}
@@ -661,7 +718,7 @@ $('bannerbtn').onclick=()=>{target='keep_banner';picker.click()};
 $('bannerreset').onclick=async()=>{await dbDel('keep_banner');delete IMG.keep_banner;render()};
 $('print').onclick=()=>window.print();
 $('newjob').onclick=async()=>{if(!confirm('Start a new report? This clears the site info and every site picture. Your company info, banner, license and certificates stay.'))return;
-  for(const [k] of await dbAll())if(!isKeep(k))await dbDel(k);J={};localStorage.setItem('report2-job','{}');location.reload()};
+  for(const [k] of await dbAll())if(!isKeep(k))await dbDel(k);J={};localStorage.setItem(JK,'{}');location.reload()};
 window.addEventListener('beforeprint',()=>{PRINT=true;render()});window.addEventListener('afterprint',()=>{PRINT=false;render()});
 let tt;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),5000)}
 
@@ -715,6 +772,7 @@ async function readPctel(file){
     else if(/^Critical Point/i.test(h[0])&&/^Critical Point/i.test(h1[0]||'')&&fl){R.slice(2).filter(r=>r.slice(1).some(Boolean)).forEach(r=>{const o={};PT.forEach((k,i)=>o[k]=r[i+1]||'');fl.crit.push(o)})}
     else if(/^Area Points/i.test(h[0])&&h1[0]==='Grid'&&fl){R.slice(2).filter(r=>r.slice(2).some(Boolean)).forEach(r=>{const o={g:r[0]||'1'};PT.forEach((k,i)=>o[k]=r[i+2]||'');o.loss=r[14]||'';fl.area.push(o)})}
   }
+  if(cv.floors.some(f=>f.area.length||f.crit.length))cv.floors=cv.floors.filter(f=>f.area.length||f.crit.length||f._img);
   if(!cv.floors.length)throw new Error("Couldn't find any floors in that file. Is it the SeeHawk coverage report?");
   return {cv,ov,z,pctelResult};
 }
@@ -734,14 +792,14 @@ async function importPctel(file){
     }
     // clear the old per-floor overrides, then apply the new ones
     for(const k of Object.keys(J.ov))if(/^cv(f\d+_|grp\d|s_freq)/.test(k))delete J.ov[k];
-    Object.assign(J.ov,ov);J.cv=cv;J.floorsN=cv.floors.length;save();render();
+    Object.assign(J.ov,ov);J.cv=cv;J.floorsN=cv.floors.length;if(PRE)preFill(cv);save();render();
     const R=covResults(covData());const A_=cv.floors.reduce((s,f)=>s+f.area.length,0),C_=cv.floors.reduce((s,f)=>s+f.crit.length,0);
     toast(`PCTEL report imported: ${cv.floors.length} floor${cv.floors.length===1?'':'s'}, ${A_} area points, ${C_} critical points, ${imgs} floor plan${imgs===1?'':'s'}.`+(pctelResult&&R.result&&pctelResult.toLowerCase()!==R.result.toLowerCase()?` Heads up: PCTEL says ${pctelResult}, but the thresholds here give ${R.result}. Check the threshold settings.`:''));
   }catch(err){toast("Couldn't import that file: "+(err&&err.message||err))}
 }
 {const inp=document.createElement('input');inp.type='file';inp.id='pctelFile';inp.accept='.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document';inp.hidden=true;document.body.appendChild(inp);
   inp.addEventListener('change',()=>{const f=inp.files[0];inp.value='';if(f)importPctel(f)})}
-(async()=>{await dbOpen();for(const [k,v] of await dbAll())IMG[k]={url:URL.createObjectURL(v.blob),name:v.name};save();render()})();
+(async()=>{await dbOpen();await preKeep();for(const [k,v] of await dbAll())IMG[k]={url:URL.createObjectURL(v.blob),name:v.name};save();render()})();
 
 
 const bg=$('burger'),mn=$('menu');bg.onclick=e=>{e.stopPropagation();const o=!mn.classList.contains('open');mn.classList.toggle('open',o);bg.setAttribute('aria-expanded',o)};

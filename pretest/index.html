@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pretest Report</title>
+<meta name="description" content="Turn a PCTEL coverage export into an ambient coverage (pretest) report.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+:root{
+  --bg:#f3f5f6; --card:#fff; --ink:#151b20; --muted:#5d6b75; --line:#d5dce0; --soft:#f6f8f9;
+  --in-bg:#fff8e6; --in-line:#d9a520; --calc-bg:#eaf1fa; --calc:#1f5fa8; --accent:#cf5d16;
+  --hook-bg:#eef2f6; --ok:#2e7a33; --ok-bg:#e9f5ea; --bad:#b3261e; --bad-bg:#fbecea; --warn:#8a6100; --warn-bg:#fdf3dc;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0f1418; --card:#171e24; --ink:#e6ecef; --muted:#9aa8b1; --line:#2a343b; --soft:#1b2329;
+  --in-bg:#2a2412; --in-line:#c99a1e; --calc-bg:#182838; --calc:#7fb6f2; --accent:#f08a46;
+  --hook-bg:#1c252c; --ok:#79c77d; --ok-bg:#16291a; --bad:#f08a80; --bad-bg:#33191a; --warn:#e2b552; --warn-bg:#2e2510; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
+a{color:var(--calc)}
+.wrap{max-width:900px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left,0px)) 90px}
+/* top */
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .in{max-width:900px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:10px}
+.top .home{font-weight:700;text-decoration:none;color:var(--ink);margin-right:auto;white-space:nowrap}
+.bands{display:flex;gap:4px}
+.bands a{font:600 13px var(--mono);text-decoration:none;color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:5px 9px;background:var(--card)}
+.bands a[aria-current="page"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.burger{flex:none;width:40px;height:40px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);cursor:pointer;display:grid;place-items:center;position:relative}
+.burger i,.burger i::before,.burger i::after{display:block;width:17px;height:2px;background:currentColor;border-radius:2px;position:relative}
+.burger i::before,.burger i::after{content:"";position:absolute;left:0}.burger i::before{top:-6px}.burger i::after{top:6px}
+.menu{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:54px;width:min(300px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:none}
+.menu.open{display:block}
+.menu .lbl{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:8px 10px 4px}
+.menu a{display:block;padding:9px 10px;border-radius:8px;text-decoration:none;color:var(--ink)}
+.menu a:hover{background:var(--soft)} .menu a small{display:block;color:var(--muted);font-size:12.5px}
+@media (max-width:560px){.bands{display:none}}
+header h1{font-size:clamp(26px,5vw,34px);line-height:1.1;margin:14px 0 4px}
+header p{color:var(--muted);margin:0 0 12px;max-width:68ch}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.tools button{font:600 14px var(--sans);min-height:38px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tools button.danger{color:var(--bad)}.tools button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:12px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+.legend .l1::before{background:var(--in-bg);border:1.5px solid var(--in-line)} .legend .l2::before{background:var(--calc-bg);border:1.5px solid var(--calc)}
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.card h2{font-size:17px;margin:0 0 6px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.card h2 .n{display:inline-grid;place-items:center;min-width:30px;height:26px;padding:0 6px;border-radius:6px;background:var(--ink);color:var(--card);font:600 13px var(--mono)}
+.tag{margin-left:auto;font:600 11px var(--mono);border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--muted)}
+.tag.off{color:var(--bad);border-color:var(--bad)}
+.use{font-size:13.5px;color:var(--muted);margin:0 0 8px}.use b{color:var(--ink)}
+.ins{margin:4px 0 8px;padding-left:20px}.ins li{margin:3px 0}
+.hook{background:var(--hook-bg);border-left:4px solid var(--ink);border-radius:6px;padding:8px 12px;margin:8px 0;font-size:14px}
+.hook .t{font:600 11.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px}
+.hook ol{margin:0;padding-left:20px}.hook li{margin:3px 0}
+details.how{border:1px solid var(--line);border-radius:8px;margin:8px 0;background:var(--soft)}
+details.how summary{cursor:pointer;padding:8px 12px;font-weight:600;font-size:14px}
+details.how .b{padding:0 12px 10px;font-size:13.5px}
+table.set{border-collapse:collapse;width:100%;font-size:13px}
+table.set td{border-top:1px solid var(--line);padding:5px 6px;vertical-align:top}
+table.set td:first-child{font-weight:600;width:34%}
+.port{display:inline-block;border:1.4px solid currentColor;border-radius:4px;padding:0 5px;font:600 12px var(--mono);white-space:nowrap}
+/* fields */
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 10px;margin:8px 0}
+.fld{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fld label{font-size:12.5px;color:var(--muted);line-height:1.25}
+.fld .row{display:flex;gap:6px}
+input,select{font:16px var(--mono);min-height:40px;width:100%;min-width:0;padding:6px 8px;border-radius:7px;border:1.5px solid var(--in-line);background:var(--in-bg);color:var(--ink)}
+select{font-family:var(--sans);font-size:15px}
+.fld .row select{width:auto;flex:none;border-color:var(--line);background:var(--card)}
+input::placeholder{color:var(--muted);opacity:.75}
+/* equations */
+.eq{border:1.5px dashed var(--line);border-radius:10px;padding:9px 10px;margin:9px 0;background:var(--soft)}
+.eq .f{font-weight:600;font-size:14px;margin-bottom:6px}
+.eq .row{display:flex;align-items:flex-end;gap:6px}
+.eq .cell{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:3px}
+.eq .cell .lb{font-size:11.5px;color:var(--muted);line-height:1.2;min-height:28px;display:flex;align-items:flex-end}
+.eq .cell .v{min-height:40px;border-radius:7px;display:flex;align-items:center;justify-content:center;font:600 16px var(--mono);border:1.5px solid var(--line);background:var(--card);padding:0 4px;overflow:hidden;white-space:nowrap}
+.eq .cell .v.calc{background:var(--calc-bg);border-color:var(--calc);color:var(--calc)}
+.eq .cell .v.fixed{color:var(--muted)}
+.eq .cell input{text-align:center}
+.eq .cell.res .v{border-width:2.5px;border-color:var(--calc);background:var(--calc-bg);color:var(--calc);font-size:17px}
+.eq .cell.res .lb{font-weight:700;color:var(--ink)}
+.eq .op{flex:none;font:700 20px var(--mono);padding-bottom:7px;width:16px;text-align:center;color:var(--muted)}
+@media (max-width:640px){
+  .eq .row{flex-wrap:wrap}
+  .eq .cell{flex:1 1 calc(50% - 24px)}
+  .eq .op{width:12px}
+  .eq .cell.res{flex-basis:100%}
+  .eq .op.eqs{display:none}
+}
+.verdict{border-radius:8px;padding:7px 10px;font-weight:600;font-size:14px;margin:8px 0 2px}
+.verdict.ok{background:var(--ok-bg);color:var(--ok)} .verdict.bad{background:var(--bad-bg);color:var(--bad)} .verdict.warn{background:var(--warn-bg);color:var(--warn)} .verdict.na{background:var(--soft);color:var(--muted);font-weight:500}
+.note{font-size:13px;color:var(--muted);margin:6px 0 0}
+.rule{border:1.5px solid var(--in-line);background:var(--in-bg);border-radius:8px;padding:9px 12px;margin:10px 0;font-size:13.5px}
+.rule b.t{display:block;margin-bottom:3px}
+.rule ol{margin:0;padding-left:20px}.rule li{margin:3px 0}
+/* tables */
+.tw{overflow-x:auto;margin:8px 0}
+table.grid{border-collapse:collapse;width:100%;min-width:520px}
+table.grid th{font-size:12px;text-align:left;color:var(--muted);font-weight:600;padding:4px 5px;border-bottom:1px solid var(--line)}
+table.grid td{padding:3px 4px;border-bottom:1px solid var(--line)}
+table.grid td.out{font:600 14px var(--mono);white-space:nowrap}
+table.grid .x{border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer;min-height:36px;min-width:36px}
+button.add{font:600 13.5px var(--sans);border:1px dashed var(--line);background:none;color:var(--calc);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px}
+.chk{display:flex;gap:9px;align-items:flex-start;padding:6px 0;font-size:14.5px}
+.chk input{width:20px;height:20px;min-height:0;flex:none;margin-top:2px;accent-color:var(--ok)}
+/* result bar */
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.1)}
+#bar .in{max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:7px max(12px,env(safe-area-inset-left,0px)) calc(7px + env(safe-area-inset-bottom,0px))}
+#bar div{text-align:center;font-size:11px;color:var(--muted);line-height:1.2}
+#bar b{display:block;font:600 15px var(--mono);color:var(--ink)}
+#bar .ok b{color:var(--ok)} #bar .bad b{color:var(--bad)}#bar .warn b{color:#B7791F}@media (max-width:640px){#bar .rg{display:none}}@media (max-width:420px){#bar b{font-size:13px}#bar div{font-size:10px}#bar .in{gap:2px;padding-left:6px;padding-right:6px}}
+footer{font-size:13px;color:var(--muted);margin-top:20px}
+:focus-visible{outline:2px solid var(--calc);outline-offset:2px}
+@media print{
+  .top,#bar,.tools,button.add,table.grid .x{display:none!important}
+  body{background:#fff;color:#000;font-size:11px}
+  .card{break-inside:avoid;border-color:#999}
+  details.how{display:none}
+  .wrap{padding:0}
+}
+.menu .mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:4px 10px 10px}.menu .mgrid a{display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 3px;min-height:40px;border:1px solid var(--line);border-radius:8px;font-weight:600;font-size:13px;line-height:1.15}.menu .mgrid a[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:none}
+.sheettype{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;margin:4px 0 2px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card)}.sheettype a{font-weight:600;color:var(--accent)}
+
+.rp-tools{max-width:8.5in;margin:0 auto 14px;display:grid;gap:10px}
+.rp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rp-tools .box{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 14px;font-size:14px}
+.bigbtn{font:700 16px var(--sans);background:var(--accent);color:#fff;border:0;border-radius:10px;min-height:46px;padding:10px 18px;cursor:pointer}
+.rbtn{font:600 14px var(--sans);min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.rbtn.danger{color:var(--bad)}
+#bulk{border:2px dashed var(--accent);text-align:center}#bulk.over{background:var(--warn-bg)}
+#bulk p{margin:4px 0;color:var(--muted)}
+/* ---- report pages ---- */
+#pages{color-scheme:light;--card:#fff;--soft:#f6f8fa;--line:#d0d7de;--ink:#111;--muted:#6b7785;--in-bg:#fff;--blue:#2E74B5;font-family:Carlito,Calibri,"Segoe UI",Arial,sans-serif;color:#111}
+.page{background:#fff;width:8.5in;max-width:100%;min-height:11in;margin:0 auto 18px;box-shadow:0 2px 14px rgba(0,0,0,.15);position:relative;display:flex;flex-direction:column;box-sizing:border-box;padding:0 .55in .45in}
+.rhead{margin:0 -.55in}.banner{display:block;width:100%;height:auto}
+.band{height:.62in;background:linear-gradient(100deg,var(--blue) 0 55%,#cfe2f5 100%);display:flex;align-items:center;justify-content:flex-end;padding:0 .4in;color:#0b3d6e;font:800 18px Carlito,Calibri,Arial;letter-spacing:.04em}
+.pt{font:800 15px Carlito,Calibri,Arial;color:var(--blue);letter-spacing:.06em;margin:.12in 0 .14in;padding-bottom:4px;border-bottom:3px solid var(--blue)}
+.pb{flex:1;text-align:center;font-size:12.5px;line-height:1.35}
+.pf{font-size:10.5px;color:#333;margin-top:.15in;text-align:center}
+.pb h4{font-size:13px;margin:14px 0 6px}
+#pages table,.t{background:#fff;color:#111}
+.t{width:100%;border-collapse:collapse;margin:8px auto 12px;table-layout:fixed}
+.t th,.t td{border:1px solid #000;padding:4px 6px;text-align:center;vertical-align:middle;word-wrap:break-word}
+.t th{background:#f2f2f2;font-weight:700}
+.t td.k{font-weight:700}
+.t.si td.l{width:50%;text-align:center}.t.si td.l p{margin:6px 0}.t.si td.r{width:50%}
+.t.al td.pfc{font-weight:700;padding:0}.t.al td.pass{background:#c6efce;color:#006100}.t.al td.fail{background:#ffc7ce;color:#9c0006}.t.al td.na{background:#ededed;color:#555}
+.pfs{appearance:none;-webkit-appearance:none;border:0;background:transparent;font:700 12px Carlito,Calibri,Arial;color:inherit;width:100%;min-height:26px;text-align:center;text-align-last:center;cursor:pointer;padding:2px 4px}
+.pfs:focus-visible{outline:2px solid var(--blue)}
+.t.al td.pfc:not(.pass):not(.fail):not(.na) .pfs{color:#9aa3ad}
+.cyc{border:0;background:none;font:700 12px Carlito,Calibri,Arial;cursor:pointer;min-width:60px;min-height:24px;color:inherit}
+.t.gn td.calc{font-weight:600}
+.t.uc th{font-size:10.5px}.t.uc td{font-size:11.5px}.t.uc sup{font-size:8px;margin-left:1px}
+.fn{font-size:11px;margin:2px auto 14px}
+.mbox .mrow{display:grid;grid-template-columns:62% 38%;align-items:center}.mbox .mrow.full{grid-template-columns:1fr}
+.mbox .mimg{border-right:1px solid #000}.mbox .mrow.full .mimg{border-right:0}
+.mbox .drop img{max-height:3.55in}
+.mside{text-align:left;padding:8px 12px;font-size:13px;line-height:1.45}
+.mside .kv{margin:2px 0}.mside .kvi{font-style:italic;margin-top:8px}.mside .gap{height:8px}
+.mside .ed.blk{white-space:pre-line}
+.ocrst{font-size:11px;color:#2E74B5;margin-top:8px;font-style:italic}.ocrst button{border:0;background:none;color:#b3261e;font:600 11px var(--sans);cursor:pointer;text-decoration:underline}
+.cvh{margin:6px 0 8px}.cvh .h1{font:700 19px Carlito,Calibri,Arial}.cvh .h2{font:700 17px Carlito,Calibri,Arial}.cvh .h3{font:700 15px Carlito,Calibri,Arial}
+.okc{color:#00a14b;font-weight:700}.badc{color:#c62828;font-weight:700}
+.cvs{font-weight:700;margin:10px 0}
+.t.kv{width:70%}.t.kv td.k,.t.kv4 td.k{text-align:right;width:28%}
+.t td.ml{white-space:pre-line}
+.t.cv th,.t.cv td{font-size:10.5px}.t.th8 th,.t.th8 td{font-size:10.5px}
+.t.pts{table-layout:auto}.t.pts th,.t.pts td{font-size:9.5px;padding:1px 2px}.t.pts .ed{min-width:1.2em}
+.page.ctl{min-height:0;box-shadow:none;background:transparent}.page.ctl .rhead,.page.ctl .pf{display:none}
+
+.frh{font-weight:700;white-space:pre-line;margin:6px 0}.frl{white-space:pre-line}
+.para{text-align:center;max-width:6.6in;margin:4px auto 10px}
+.ed{outline:none;border-radius:3px;min-width:1.5em;display:inline-block;white-space:pre-line}
+.ed.blk{display:block}
+.ed:hover{background:#fff7d6}.ed:focus{background:#fff3c4;box-shadow:0 0 0 2px #f5c542}
+.ed:empty::before{content:attr(data-ph);color:#9aa3ad;font-style:italic}
+.cover{display:flex;flex-direction:column;align-items:center}
+.cover h1{font:700 24px Carlito,Calibri,Arial;margin:.1in 0 .12in;line-height:1.2;color:#111}
+.cover .lab{font-style:italic;font-size:12px;margin-top:8px}
+.cover .bx{border:1px solid #000;width:100%;padding:3px 6px;font-style:italic;font-size:12px;min-height:18px}
+.cover .bx.big{font:700 20px Carlito,Calibri,Arial;font-style:normal}
+.cover .conducted{margin:12px 0 4px;font-size:12px;line-height:1.5}
+.cover .tester{font-style:italic;line-height:1.45}
+.slot{margin:6px auto;border:1px solid #000;display:flex;flex-direction:column;width:100%;break-inside:avoid}
+.slot figcaption{border-bottom:1px solid #000;font-weight:700;font-size:12px;padding:2px 4px;text-align:center}
+.drop{display:flex;align-items:center;justify-content:center;min-height:1.4in;cursor:pointer;padding:6px}
+.drop img{max-width:100%;max-height:3.4in;display:block}
+.slot:not(.has) .drop{background:repeating-linear-gradient(45deg,#fafafa 0 10px,#f1f4f7 10px 20px);border:2px dashed #b8c4cf;margin:6px}
+.hint{color:#6b7785;font-size:13px}.hint small{font-size:11px}
+.drop.over{outline:3px solid var(--blue)}
+.slot.big .drop img{max-height:3.3in}.slot.pg{border:0}.slot.pg .drop{min-height:3in}.slot.pg .drop img{max-height:8.4in}
+.slot:not(.has).pg .drop{min-height:6in}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:.18in}
+.g2.phg .drop img{max-height:3.6in}
+.g1 .drop img{max-height:3.9in}
+.t.si .slot{border:0;margin:0}.t.si .drop img{max-height:3in}
+.slotbar{display:flex;gap:10px;justify-content:center;padding:2px 0 4px}
+.slotbar button,.addslot,.x{border:0;background:none;color:#b3261e;font:600 12px var(--sans);cursor:pointer;min-height:28px}
+.addslot{color:var(--blue);font-size:13px;border:1px dashed var(--blue);border-radius:8px;padding:6px 12px;margin:8px auto;display:inline-block}
+.x{color:#999;font-size:16px}
+#bulk .bulkl{text-align:left;max-width:640px;margin:6px auto 10px;padding-left:20px;font-size:13px;line-height:1.5}#bulk .bulkl li{margin:3px 0}.cvimp{text-align:center;margin:0 0 12px;padding:10px;border:2px dashed #1B5E9E;border-radius:10px;background:#eef4fb}.cvimp .tip{margin:6px auto 0}
+.po{text-align:left;font-size:13.5px;line-height:1.5;max-width:6.6in;margin:0 auto}.po p{margin:0 0 12px}.po .sig{margin-top:20px}.si1{width:70%}.si1 td{text-align:left;padding:10px 12px}.ci{width:70%}.ci td{text-align:left}.lbl[contenteditable]{cursor:text}.lbl[contenteditable]:hover,.lbl[contenteditable]:focus{outline:1px dashed #1B5E9E;outline-offset:1px}
+.tip{font-size:12px;color:#6b7785;font-style:italic;margin:6px auto;max-width:6in}
+#toc .tl{color:#111;text-decoration:none;display:flex;align-items:baseline;gap:6px;text-align:left;font-size:12.5px;margin:6px 0}
+#toc a.tl:hover span:first-child{color:var(--blue);text-decoration:underline}
+html{scroll-behavior:smooth}.page{scroll-margin-top:70px}
+#toc .tl i{flex:1;border-bottom:1.5px dotted #333;transform:translateY(-3px)}
+.cov .pt{display:none}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--card);padding:12px 16px;border-radius:10px;font-size:14px;max-width:min(560px,92vw);transition:transform .25s;z-index:50}
+#toast.on{transform:translateX(-50%) translateY(0)}
+@media screen and (max-width:860px){.t.pts{display:block;overflow-x:auto;max-width:100%}}
+@media print{
+  @page{size:letter;margin:.5in}
+  html,body{background:#fff!important}
+  body>*:not(.wrap){display:none!important}
+  .wrap{max-width:none!important;padding:0!important;margin:0!important}
+  .wrap>*:not(#pages){display:none!important}
+  /* Every browser keeps its own paper margins (iPhone/iPad Safari ignores margin:0), so a full 11in page spilled its
+     footer onto a second sheet. Shrink the whole page to fit inside half-inch margins instead: same layout, 85% size, centered. */
+  .page{box-shadow:none;margin:0;width:8.5in;height:11in;min-height:11in;overflow:hidden;zoom:.85;margin:0 auto;break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}
+  .page:last-child{break-after:auto}
+  .noprint,.slotbar,.addslot,.x{display:none!important}
+  .ed:empty::before{content:""}
+  .ed:hover,.ed:focus{background:none;box-shadow:none}
+  -webkit-print-color-adjust:exact;print-color-adjust:exact
+}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+</style>
+<script src="/offline.js" defer></script>
+</head>
+<body>
+<div class="top"><div class="in">
+  <a class="home" href="../">← lehongphuc.net</a>
+  <nav class="bands" aria-label="Bands"><a href="../700/">700</a><a href="../800/">800</a><a href="../uhf/">UHF</a><a href="../vhf/">VHF</a><a href="../700-800/">700/800</a><a href="../uhf-vhf/">UHF/VHF</a></nav>
+  <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i></button>
+  <nav class="menu" id="menu">
+    <div class="lbl">Worksheets</div>
+    <a href="../commission/">Commissioning worksheet<small>Pick the bands and the antenna setup</small></a>
+    <a href="../calc/">Quick worksheet<small>One page, just the gain and coverage math</small></a>
+    <div class="lbl">Tools</div>
+    <a href="../report/">Commissioning report</a><a href="../pretest/" aria-current="page">Pretest report</a><a href="../practice/">Practice sites</a>
+    <a href="../">Home</a>
+  </nav>
+</div></div>
+<div class="wrap" style="max-width:none">
+<div class="rp-tools">
+  <header style="text-align:left"><h1>Pretest report</h1><p>Ambient coverage test, no BDA. Fill in the cover, hit <b>Import PCTEL report</b> on the Signal Coverage page, and the readings, result and summary fill in. Click any text to change it, then <b>Print / Save PDF</b>. Everything stays in this browser on this device.</p></header>
+  <div class="rp-row"><button type="button" class="bigbtn" id="print">Print / Save PDF</button><button type="button" class="rbtn danger" id="newjob">Start a new report</button></div>
+    <div class="box"><span id="bannerst"></span> <button type="button" class="rbtn" id="bannerbtn">Use a different banner</button> <button type="button" class="rbtn" id="bannerreset">Back to AWS banner</button></div>
+  <div class="box" id="bulk"><b>Drop your site photos here</b><p>Name a file <code>COVER</code> and it goes on the cover. Everything else becomes a site photo, captioned from its name (<code>ABC12_Front_Entrance.jpg</code> becomes "Front Entrance").</p><button type="button" class="rbtn" id="bulkbtn">Pick pictures</button><input type="file" id="bulkin" accept="image/png,image/jpeg" multiple hidden></div>
+</div>
+<div id="pages"></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+window.REPORT_MODE='pretest';
+// ===== Commissioning report (HTML, print to PDF) =====
+const $=id=>document.getElementById(id);
+const isN=v=>typeof v==='number'&&isFinite(v);
+const num=v=>{if(v==null||v==='')return null;const n=parseFloat(String(v).replace('−','-').replace(/[^\d.+-]/g,''));return isFinite(n)?n:null};
+const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const f2=n=>isN(n)?(Math.round(n*100)/100).toFixed(2):'';
+const fd=n=>isN(n)?String(Math.round(n*100)/100):'';
+const L=Math.log10;
+
+const PRE=window.REPORT_MODE==='pretest';const JK=PRE?'pretest-job':'report2-job';const DBN=PRE?'pretest-imgs':'report2-imgs';
+let SRC=null;if(!PRE)try{SRC=JSON.parse(localStorage.getItem('report-src')||'null')}catch(e){}
+function reSrc(){if(PRE)return;let n=null;try{n=localStorage.getItem('report-src')}catch(e){}if(n&&n!==JSON.stringify(SRC)){try{SRC=JSON.parse(n)}catch(e){return}if(typeof render==='function'&&!document.activeElement.isContentEditable)render()}}
+addEventListener('storage',e=>{if(e.key==='report-src')reSrc()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)reSrc()});addEventListener('pageshow',reSrc);
+let J,C;
+try{J=JSON.parse(localStorage.getItem(JK)||'{}')}catch(e){J={}}
+try{C=JSON.parse(localStorage.getItem('report2-company')||'{}')}catch(e){C={}}
+{const D={co:'Amplified Wireless Solutions',coAddr:'6000 NE 88th St, Unit C107, Vancouver, WA 98665',coPhone:'503-686-0670',coEmail:'jmuzynoski@a-w-s-inc.com'};for(const k in D)if(C[k]==null)C[k]=D[k];}
+const noGain=()=>J.noGain!=null?!!J.noGain:!!(SRC&&SRC.opt&&SRC.opt.sg===0);
+const BANDS=()=>SRC&&SRC.bands?SRC.bands:[];
+const PHOTOS=['ERRCS Equipment Overview','BDA','BDA Internal','BDA Model','BDA Donor Connections','BDA Service Connections','Battery Backup Unit','BBU Internal','BBU Model','BBU Connections','Electrical Breaker','AC Disconnect','EPO Switch','Annunciator','Fire Alarm Modules','ERRCS Headend Splitters','ERRCS Headend Grounding','Headend Room','Headend Room Door','Service Antenna','Donor Antenna Overview','Donor Antenna Model','Polyphaser & Donor Grounding','Donor Grounding','Floor Photo','Floor Photo'];
+function defaults(){
+  J.ov=J.ov||{};J.cap=J.cap||{};J.lists=J.lists||{};J.gain=J.gain||[];J.alarms=J.alarms||[];C.cap=C.cap||{};C.lists=C.lists||{};
+  if(!J.eq)J.eq=[['Signal Booster',''],['Battery Backup Unit',''],['Donor Antenna',''],['Service Antenna','']];
+  if(!J.lists.cov)J.lists.cov=[];if(!J.lists.gui)J.lists.gui=[];if(!C.lists.certs)C.lists.certs=[];
+  if(!J.lists.meas){J.lists.meas=[];const nb=Math.max(1,BANDS().length);for(let i=0;i<nb;i++)['donor:Donor Signal','dlout:Downlink Output','isodl:System Isolation - Downlink','isoul:System Isolation - Uplink','ulout:Uplink Output','spur:Uplink Spurious Emissions','noiseon:Uplink Quiescent Noise - RF On','noiseoff:Uplink Quiescent Noise - RF Off'].forEach(x=>{const [k,c]=x.split(':');const id=`m${i}_${k}`;J.lists.meas.push(id);if(J.cap[id]==null)J.cap[id]=(nb>1&&BANDS()[i]?BANDS()[i].name+' ':'')+c})}
+  if(PRE&&!J.lists.photos){J.lists.photos=[];J.photoV=2}
+  if(!J.lists.photos){J.lists.photos=[];PHOTOS.forEach((c,i)=>{const id='ph'+i;J.lists.photos.push(id);if(J.cap[id]==null)J.cap[id]=c})}
+  if(J.lists.photos&&J.photoV!==2){const have=J.lists.photos.map(id=>(J.cap[id]||'').toLowerCase());PHOTOS.forEach((c,i)=>{if(c==='Floor Photo'||!have.includes(c.toLowerCase())){const id='ph2_'+i;if(!J.lists.photos.includes(id)){J.lists.photos.push(id);J.cap[id]=c}}});J.photoV=2}
+  if(SRC&&SRC.site){const s=SRC.site;if(!J.site&&s.name)J.site=s.name;if(!J.date&&s.date)J.date=s.date;if(!C.tester&&s.tech)C.tester=s.tech}
+}
+defaults();
+const save=()=>{try{localStorage.setItem(JK,JSON.stringify(J));localStorage.setItem('report2-company',JSON.stringify(C))}catch(e){}};
+
+// ---------- images ----------
+let DB=null;const IMG={};
+const dbOpen=()=>new Promise(res=>{try{const r=indexedDB.open(DBN,1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>{DB=r.result;res()};r.onerror=()=>res()}catch(e){res()}});
+const dbPut=(k,v)=>new Promise(res=>{if(!DB)return res();const t=DB.transaction('img','readwrite');t.objectStore('img').put(v,k);t.oncomplete=res;t.onerror=res});
+const dbDel=k=>new Promise(res=>{if(!DB)return res();const t=DB.transaction('img','readwrite');t.objectStore('img').delete(k);t.oncomplete=res;t.onerror=res});
+const dbAll=()=>new Promise(res=>{if(!DB)return res([]);const out=[];const r=DB.transaction('img').objectStore('img').openCursor();r.onsuccess=()=>{const c=r.result;if(c){out.push([c.key,c.value]);c.continue()}else res(out)};r.onerror=()=>res(out)});
+async function setImg(id,file){
+  if(!/\.(png|jpe?g)$/i.test(file.name)&&!/^image\/(png|jpe?g)$/.test(file.type)){toast(file.name+': use a JPG or PNG');return}
+  await dbPut(id,{blob:file,name:file.name});if(IMG[id])URL.revokeObjectURL(IMG[id].url);IMG[id]={url:URL.createObjectURL(file),name:file.name};
+}
+const isKeep=id=>id.startsWith('keep_');
+
+// ---------- numbers from the worksheet ----------
+const fspl=(mhz,mi)=>(isN(mhz)&&isN(mi)&&mi>0)?20*L(mhz)+20*L(mi)+36.6:null;
+const UL_OFF={'700':30,'800':-45};
+function band(i){
+  const B=BANDS()[i];if(!B)return null;const o=B.o||{},s=B.s||{};
+  const ch=(B.chans||[]).map(c=>({f:num(c.f),p:num(c.p),cc:c.cc,gd:c.gd??'',gu:c.gu??'',fu:num(c.fu)})).filter(c=>isN(c.f));
+  const meas=ch.filter(c=>isN(c.p));const ref=meas.find(c=>c.cc==='Y')||meas.slice().sort((a,b)=>b.p-a.p)[0]||ch[0]||null;
+  const fs=ref?fspl(ref.f,o.mi):null;const cpl=(isN(fs)&&isN(o.gd)&&isN(o.loss))?fs-o.gd+o.loss:null;
+  const cplUL=(isN(o.fspl)&&isN(o.gd)&&isN(o.loss))?o.fspl-o.gd+o.loss:null;const dlout=isN(o.pout)?o.pout:o.strongOut;
+  return {i,name:B.name,key:B.key,o,s,ch,ref,fs,cpl,cplUL,dlout,tx:o.radio,ulgain:o.ulset,ulmax:o.ulmax,mi:o.mi,gd:o.gd,loss:o.loss,dlgui:o.dlgui,ulgui:o.ulgui,short:B.key==='VHF'?'150':B.key==='UHF'?'450':B.key};
+}
+const bandsAll=()=>BANDS().map((b,i)=>band(i));
+const bandList=()=>{const n=bandsAll().map(b=>b.name);return n.length?n.join(' and '):''};
+
+// ---------- editable text ----------
+// E: inline editable. key in J (or C when scope C). auto = suggested value when blank / not edited.
+function E(key,auto='',o={}){
+  const src=o.C?C:J;let v;
+  if(o.ov){v=(J.ov[key]!=null&&J.ov[key]!=='')?J.ov[key]:auto}else v=src[key]??'';
+  const ph=o.ph||'';const empty=!String(v).trim();
+  return `<span class="ed${o.block?' blk':''}${empty?' empty':''}" contenteditable="true" spellcheck="false" data-e="${o.C?'C':o.ov?'O':'J'}:${key}" data-ph="${esc(ph)}"${o.ov?` data-auto="${esc(auto)}"`:''}>${esc(v)}</span>`;
+}
+const A=(key,auto,o={})=>E(key,auto,Object.assign({ov:1},o)); // auto-filled, editable
+const A_=A;
+const effv=(k,a)=>(J.ov[k]!=null&&J.ov[k]!=='')?J.ov[k]:a;
+const RS=(k,a)=>{const v=effv(k,a||'');const c=/^pass/i.test(v)?'okc':/^fail/i.test(v)?'badc':'';return `<span class="${c}">${A(k,a||'',{ph:'Pass/Fail'})}</span>`};
+
+// ---------- picture boxes ----------
+function slot(id,defCap,o={}){
+  const keep=isKeep(id);const capSrc=keep?C.cap:J.cap;const c=capSrc[id]??defCap??'';const im=IMG[id];
+  if(PRINT&&!im)return '';
+  return `<figure class="slot${im?' has':''}${o.big?' big':''}${o.page?' pg':''}" data-slot="${id}">
+    ${o.nocap?'':`<figcaption><span class="ed capt" contenteditable="true" spellcheck="false" data-cap="${id}" data-ph="Name this picture">${esc(c)}</span></figcaption>`}
+    <div class="drop" tabindex="0" role="button" aria-label="Add picture${c?': '+esc(c):''}">${im?`<img src="${im.url}" alt="${esc(c)}">`:`<span class="hint">Click to add a picture<br><small>or drop one here</small></span>`}</div>
+    <div class="slotbar noprint">${im?`<button data-rm="${id}">Remove picture</button>`:''}${o.list?`<button data-del="${o.list}|${id}">Delete box</button>`:''}</div></figure>`;
+}
+const listIds=(name,keep)=>(keep?C.lists[name]:J.lists[name])||[];
+const addBtn=(name,label,keep)=>PRINT?'':`<button class="addslot noprint" data-add="${keep?'C':'J'}|${name}">+ ${label}</button>`;
+
+// ---------- pages ----------
+
+// ---------- pretest (ambient coverage) report ----------
+const ptResult=R=>J.ptRes==='Pass'||J.ptRes==='Fail'?J.ptRes:(R&&R.result)||'';
+function preFreqs(){const out=[];const add=t=>String(t||'').split(/[\n,;]+|\s{2,}/).map(x=>x.trim()).filter(x=>/^\d{2,4}\.\d+/.test(x)).forEach(x=>{if(!out.includes(x))out.push(x)});
+  add(J.ov.cvs_freq);Object.keys(J.ov).filter(k=>/^cvf\d+_freq$/.test(k)).sort().forEach(k=>add(J.ov[k]));return out.join('\n')}
+const PT_FAIL='After completing the Ambient Signal Coverage Test it is determined that the building needs signal enhancement. Signal levels are not within Local and State requirements at time of testing.';
+const PT_PASS='After completing the Ambient Signal Coverage Test it is determined that the building does not need signal enhancement.';
+const PT_BOIL=["Amplified Wireless Solutions (AWS) is a leading provider of in-building coverage solutions. Whether amplification of emergency responder radio coverage or cellular amplification is needed, AWS is uniquely qualified to provide a complete solution for any end-user. AWS is manufacturer certified, FCC licensed, and iBwave Level 3 certified to ensure a best-in-class solution.",
+"AWS has an exclusive blend of experience in both the DAS and low voltage construction industry. This knowledge allows for easier system completion and a better customer experience. The unique fusion of DAS industry experience and understanding the needs of both the contractor and the customer makes AWS a low-risk integrator and ensures quality performance. When choosing your DAS provider, please consider AWS's full understanding of what is needed to guarantee a successful project.",
+"AWS has worked to provide the most complete proposal possible. We hope you will find that our proposal, combined with the factors above, will result in your selection of AWS. Thank you for considering AWS for your needs. If you should have any questions or comments regarding this proposal, please feel free to contact me."];
+const PT_SIG="Sincerely,\n\nJim Muzynoski\nFCC Certification #0007759940\nOwner/Director of Operations\n503-686-0670\njmuzynoski@a-w-s-inc.com";
+function prePages(pg,cv,R,res){
+  const addr1=(J.addr||'').split('\n').filter(Boolean).join(', ');
+  const resCtl=PRINT?'':`<div class="noprint cvimp"><label class="tip"><b>Building result:</b> <select data-ptres="1">${[['','Auto, from the PCTEL readings'+(R.result?' ('+R.result+')':'')],['Pass','Pass'],['Fail','Fail']].map(([v,t])=>`<option value="${v}"${(J.ptRes||'')===v?' selected':''}>${t}</option>`).join('')}</select></label><p class="tip">This picks the pass or fail paragraph below and the Inspection Summary. Project name and address are the same boxes as the cover.</p></div>`;
+  pg('Project Overview',`${resCtl}<div class="po">
+    <p>${A('po_a','AWS was called out to conduct an ambient coverage test at')} ${E('site','',{ph:'Project name'})} – ${E('addr','',{ph:'Street, City, ST ZIP'})}</p>
+    <p>${A('po_res',res==='Pass'?PT_PASS:res==='Fail'?PT_FAIL:'',{block:1,ph:'Import the PCTEL report or pick Pass / Fail above.'})}</p>
+    ${PT_BOIL.map((t,k)=>`<p>${A('po_b'+k,t,{block:1})}</p>`).join('')}
+    <p class="sig">${A('po_sig',PT_SIG,{block:1})}</p></div>`,{title:'PROJECT OVERVIEW'});
+  pg('Site Info',`<table class="t si1"><tr><td><b>Test Date:</b><br>${A('si_date',J.date||'')}</td></tr><tr><td><b>Test Site:</b><br>${A('si_site',J.site||'')}</td></tr><tr><td><b>Site Description:</b><br>${E('desc','',{ph:'1-story warehouse'})}</td></tr></table>
+    <table class="t ci"><tr><th colspan="2">Contact Info</th></tr><tr><td class="k">Site Contact</td><td>${E('siteContact','',{ph:'Name, phone (optional)'})}</td></tr>
+    <tr><td class="k">Testing Company</td><td>${A('si_test',[C.co?C.co+', Inc.':'',C.tester||'',C.tPhone||''].filter(Boolean).join('\n'),{block:1})}</td></tr></table>`,{title:'SITE INFO'});
+  const sn=((cv.device||'').match(/SN:\s*([\w-]+)/)||[])[1]||C.pctelSN||'';
+  const req=(cv.th&&cv.th.pw&&cv.th.pw.da)?cv.th.pw.da.replace(/\.00\b/,''):'-95 dBm';
+  const fr=preFreqs();const n=Math.max(1,J.isumN||1);
+  const auto0={f:fr,r:res,s:res==='Fail'?'Building failed due to insufficient signal strength':res==='Pass'?'Building passed. Signal levels meet the requirement.':''};
+  const rows=[...Array(n)].map((_,k)=>`<tr><td>${A('is'+k+'_f',k?'':auto0.f,{block:1,ph:'Frequencies'})}</td><td>${RS('is'+k+'_r',k?'':auto0.r)}</td><td>${A('is'+k+'_s',k?'':auto0.s,{block:1,ph:'Summary'})}${!PRINT&&k?` <button class="addslot noprint" data-isum="del.${k}">Remove</button>`:''}</td></tr>`).join('');
+  pg('Test Procedures & Settings',`<p class="para">${A('pt_proc',`${J.site||'The site'} was tested using a PCTEL with the assigned control channel.`,{block:1})}</p>
+    <table class="t te"><tr><th colspan="4">Test Equipment &amp; Settings</th></tr>
+    <tr><td class="k">Spectrum Analyzer:</td><td>${A('pt_sa',C.pctel||'PCTEL')}</td><td class="k">Mode Setting:</td><td>${A('pt_mode','Average Multipoint Sample')}</td></tr>
+    <tr><td class="k">Device S/N:</td><td>${A('pt_sn',sn)}</td><td class="k" rowspan="2">Test Frequencies:</td><td rowspan="2">${A('tested',fr,{block:1,ph:'From the PCTEL report'})}</td></tr>
+    <tr><td class="k">Factory Calibration Date:</td><td>${A('pt_cal',cv.calexp||C.pctelCal||'')}</td></tr>
+    <tr><td class="k">Signal Requirement:</td><td>${A('pt_req','Downlink: '+req)}</td><td class="k">Coverage Requirement:</td><td>${A('pt_cov',`General Floor: ${cv.apc||95}%, Critical: ${cv.cpc||99}%`)}</td></tr>
+    <tr><td class="k">Omni-directional Antenna:</td><td colspan="3">${A('pt_ant',C.pctelAnt||'Motorola PS 700/800')}</td></tr></table>
+    <div class="pt">INSPECTION SUMMARY</div>
+    <table class="t"><tr><th>Tested Frequencies</th><th style="width:18%">Result</th><th>Result Summary</th></tr>${rows}</table>
+    ${PRINT?'':'<button class="addslot noprint" data-isum="add">+ Add a row</button>'}`,{title:'TEST PROCEDURES & SETTINGS'});
+}
+function preFill(cv){
+  const m=(cv.file||'').match(/_(\d{4})(\d{2})(\d{2})_/);
+  const fmt=d=>d.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+  if(!J.date&&m)J.date=fmt(new Date(+m[1],+m[2]-1,+m[3]));
+  if(!J.date&&cv.prepared){const d=new Date(String(cv.prepared).replace(/(\d)(st|nd|rd|th)/,'$1'));if(!isNaN(d))J.date=fmt(d)}
+  const b=(cv.bldg||cv.loc||'').trim();if(!J.site&&b&&!/^building$/i.test(b))J.site=b;
+}
+// pull the FCC license and certificates (kept on this device) over from the commissioning report
+async function preKeep(){if(!PRE)return;try{const src=await new Promise(res=>{const r=indexedDB.open('report2-imgs',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)});if(!src)return;
+  const all=await new Promise(res=>{const out=[];const c=src.transaction('img').objectStore('img').openCursor();c.onsuccess=()=>{const x=c.result;if(x){out.push([x.key,x.value]);x.continue()}else res(out)};c.onerror=()=>res(out)});
+  const have=new Set((await dbAll()).map(x=>x[0]));for(const [k,v] of all)if(/^keep_/.test(k)&&k!=='keep_banner'&&!have.has(k))await dbPut(k,v);src.close()}catch(e){}}
+let PRINT=false;
+function pages(){
+  const P=[];const bs=bandsAll();const pg=(sec,body,o={})=>P.push({sec,body,cls:o.cls||'',title:o.title??sec});
+  // cover
+  pg('',`<div class="cover"><h1>${PRE?A('pt_title','Ambient Coverage Inspection Test Report'):'Emergency Responder Radio Communications System (ERRCS) Commissioning Report'}</h1>
+    ${slot('cover','',{big:1,nocap:1})}
+    <div class="lab">Site Name</div><div class="bx big">${E('site','',{ph:'Site name'})}</div>
+    <div class="lab">Site Address</div><div class="bx">${E('addr','',{ph:'Street, City, ST ZIP'})}</div>
+    <div class="lab">Site Coordinates</div><div class="bx">${E('coords','',{ph:'00.0000, -000.0000'})}</div>
+    <div class="lab">Date of Inspection</div><div class="bx">${E('date','',{ph:'Month Day, Year'})}</div>
+    <div class="conducted">Conducted By: ${E('co','',{C:1,ph:'Company name'})}<br>${E('coAddr','',{C:1,ph:'Company address'})}<br>P: ${E('coPhone','',{C:1,ph:'phone'})}<br>Email: ${E('coEmail','',{C:1,ph:'email'})}</div>
+    <div class="lab">Tester Information</div><div class="bx tester">${E('tester','',{C:1,ph:'Tester name'})}<br>${E('tPhone','',{C:1,ph:'Phone'})}<br>${E('tEmail','',{C:1,ph:'Email'})}<br><br>FCC License: ${E('fcc','',{C:1,ph:'PG00000000'})}</div></div>`,{title:'',cls:'cov'});
+  pg('Table of Contents','<div id="toc"></div>',{title:'TABLE OF CONTENTS'});
+  const cv0=covData(),R0=covResults(cv0),PRES=ptResult(R0);
+  if(PRE){prePages(pg,cv0,R0,PRES)}else{
+  // site info
+  pg('Site Info',`<table class="t si"><tr><td class="l">
+      <p><b>Test Date:</b><br>${A('si_date',J.date||'')}</p><p><b>Test Site:</b><br>${A('si_site',J.site||'')}</p>
+      <p><b>Site Description</b><br>${E('desc','',{ph:'A four-story building with…'})}</p>
+      <p>Total Building Area: ${E('area','',{ph:'0'})} Sq. Ft.</p><p>Occupancy Classification: ${E('occ','',{ph:'Group R2'})}</p>
+      <p>ERRCS Unit is located at ${E('unitLoc','',{ph:'Mech Room 211'})}</p></td><td class="r">${slot('map','',{nocap:1})}</td></tr></table>
+    <table class="t eq"><tr><th colspan="2">Site Equipment Information</th></tr>${J.eq.map((r,i)=>`<tr><td class="k"><span class="ed" contenteditable="true" data-eq="${i}.0" data-ph="Equipment">${esc(r[0])}</span></td><td><span class="ed" contenteditable="true" data-eq="${i}.1" data-ph="Maker, Model, SN">${esc(r[1])}</span>${PRINT?'':` <button class="x noprint" data-eqdel="${i}" aria-label="Delete row">×</button>`}</td></tr>`).join('')}</table>
+    ${PRINT?'':'<button class="addslot noprint" data-eqadd="1">+ Add equipment row</button>'}`,{title:'SITE INFO'});
+  pg('ERRCS Equipment Location & Overview',`<div class="g2">${slot('loc1','ERRCS Headend')}${slot('loc2','ERRCS Headend Overview')}</div>`,{title:'ERRCS EQUIPMENT LOCATION & OVERVIEW'});
+  const freqAuto=bs.map(b=>b.ch.map(c=>c.f.toFixed(5)).join('\n')).join('\n\n');
+  pg('Assigned Frequencies',`<table class="t fr"><tr><th>Frequencies listed for ${A('fr_site',J.site||'')} - ${A('fr_addr',(J.addr||'').split('\n')[0])}</th></tr><tr><td>
+    <div class="frh">${E('frHead','',{block:1,ph:'LOCAL RADIO FREQUENCIES\nAgency name\nSystem (e.g. Public Safety 800MHz trunked)'})}</div>
+    <div class="frl">${A('fr_list',freqAuto,{block:1,ph:'Frequencies'})}</div></td></tr></table>`,{title:'ASSIGNED FREQUENCIES'});
+  pg('Donor Tower Information',`${slot('donormap','',{nocap:1,big:1})}
+    <table class="t"><tr><th>Tower Name</th><th>Tower Location</th><th>Distance to Site</th><th>Direction (True North)</th></tr>
+    <tr><td>${E('tower','',{ph:'Tower name'})}</td><td>${E('towerLoc','',{ph:'Coordinates'})}</td><td>${A('dist',bs[0]&&isN(bs[0].mi)?fd(bs[0].mi):'')}</td><td>${E('az','',{ph:'0'})} degrees</td></tr></table>
+    <h4>Calculated Path Loss</h4><table class="t"><tr><th>Frequency</th><th>Free Space Path Loss (dB)</th><th>Donor Antenna Gain (dBd)</th><th>Cable Loss (dB)</th><th>Calculated Path Loss (dB)</th></tr>
+    ${(bs.length?bs:[{i:0,name:''}]).map(b=>`<tr><td>${A('cf'+b.i,b.name)}</td><td>${A('cfs'+b.i,f2(b.fs))}</td><td>${A('cgd'+b.i,fd(b.gd))}</td><td>${A('ccl'+b.i,f2(b.loss))}</td><td>${A('ccpl'+b.i,f2(b.cpl))}</td></tr>`).join('')}</table>
+    <h4>Measured Path Loss – Donor Signal</h4><table class="t"><tr><th>Cell</th><th>Tower Output ERP (dBm)</th><th>Calculated Path Loss (dB)</th><th>Expected Donor Signal (dBm)</th><th>Measured Donor Signal (dBm)</th><th>Measured Path Loss (dB)</th></tr>
+    ${(bs.length?bs:[{i:0,name:''}]).map(b=>{const erp=num(J['erp'+b.i]);const cpl=num(J.ov['ccpl'+b.i])??b.cpl;const md=b.ref?b.ref.p:null;
+      return `<tr><td>${A('mc'+b.i,b.name)}</td><td>${E('erp'+b.i,'',{ph:'50'})}</td><td>${A('mcpl'+b.i,f2(cpl))}</td><td>${A('mexp'+b.i,isN(erp)&&isN(cpl)?f2(erp-cpl):'')}</td><td>${A('mmd'+b.i,fd(md))}</td><td>${A('mpl'+b.i,isN(erp)&&isN(md)?f2(erp-md):'')}</td></tr>`}).join('')}</table>
+    ${PRINT?'':'<p class="tip noprint">Tower ERP comes from the licensee or the donor site sheet. Measured donor signal is the control channel from your worksheet (or the strongest one if none is marked). Click any number to change it.</p>'}`,{title:'DONOR TOWER INFORMATION'});
+  const tested=bs.map(b=>b.ch.map(c=>c.f.toFixed(5)).join('\n')).join('\n');
+  pg('Test Procedures & Setting',`<p class="para">${A('proc',`${J.site||'The site'} was tested for ${bandList()||'the assigned'} signal coverage using the assigned frequencies. The floor was divided into 20 grids of equal size. The center of each grid was tested for signal strength using a calibrated ${C.pctel||'PCTEL'}.`,{block:1})}</p>
+    <table class="t te"><tr><th colspan="4">Test Equipment &amp; Setting</th></tr>
+    <tr><td class="k">Spectrum Analyzer:</td><td>${E('pctel','',{C:1,ph:'PCTEL'})}</td><td class="k">Mode Setting:</td><td>${E('mode','',{ph:'Average Trace'})}</td></tr>
+    <tr><td class="k">Device S/N:</td><td>${E('pctelSN','',{C:1,ph:'S/N'})}</td><td class="k" rowspan="2">Tested Frequencies:</td><td rowspan="2">${A('tested',tested,{block:1})}</td></tr>
+    <tr><td class="k">Calibration Date:</td><td>${E('pctelCal','',{C:1,ph:'MM/DD/YYYY'})}</td></tr>
+    <tr><td class="k">Omni-directional Antenna:</td><td>${E('pctelAnt','',{C:1,ph:'Model'})}</td><td class="k">DL Signal Requirement:</td><td>${A('dlreq','≥ -95 dBm Measured')}</td></tr>
+    <tr><td class="k">Signal Generator:</td><td>${E('siggen','',{C:1,ph:'Model'})}</td><td class="k">UL Signal Requirement:</td><td>${A('ulreq','≥ -95 dBm Measured')}</td></tr>
+    <tr><td class="k"></td><td></td><td class="k">Coverage Requirement:</td><td>${A('covreq','General: 95%, Critical: 99%')}</td></tr></table>`,{title:'TEST PROCEDURES & SETTING'});
+  }
+  // coverage pages (SeeHawk-style)
+  const covT=PRE?'SIGNAL COVERAGE READINGS':`${bs.map(b=>b.short==='150'?'VHF':b.short==='450'?'UHF':b.short+'MHz').join(' & ')||'SIGNAL'} – SIGNAL COVERAGE READINGS`.toUpperCase();
+  const cv=covData();const R=covResults(cv);const testedTxt=(J.ov.tested!=null&&J.ov.tested!=='')?J.ov.tested:PRE?preFreqs():bs.map(b=>b.ch.map(c=>c.f.toFixed(5)).join('\n')).join('\n');const allCh=testedTxt.split(/[\n,;]+|\s{2,}/).map(x=>x.trim()).filter(Boolean);
+  const rs=x=>x?`<span class="${x==='Pass'?'okc':'badc'}">${x}</span>`:'';
+  const pct=(p,t)=>t?`${p}/${t} (${Math.round(p/t*100)}%)`:'';
+  const PHONLY=new Set(['band','group','device','calexp','anti','app','floors','prepared','file','loc','techn','fcc']);const cell=(path,ph='')=>{let v=getP(path);if((v==null||v==='')&&ph&&!PHONLY.has(path)&&!/^floors\./.test(path))v=ph;return `<span class="ed" contenteditable="true" spellcheck="false" data-cv="${path}" data-ph="${esc(ph)}">${esc(v??'')}</span>`};
+  const chTable=(fl,fi)=>`<table class="t cv"><tr><th>Freq (MHz)</th><th>Tech</th><th>Band</th><th>Ant Gain</th><th>Cable Loss</th><th>Ph.</th><th>Type</th><th>Mod</th><th>NAC</th><th>Area Points passed (%)</th><th>Critical Points passed (%)</th></tr>
+    <tr><td>${A(`cvf${fi}_freq`,allCh.join('\n'),{block:1})}</td><td>${cell('tech','P25')}</td><td>${cell('band','Channels')}</td><td>${cell('antg','0.00')}</td><td>${cell('cabl','0.00')}</td><td>${A(`cvf${fi}_ph`,allCh.map(()=>'1').join('\n'),{block:1})}</td><td>${A(`cvf${fi}_ty`,allCh.map(()=>'TC').join('\n'),{block:1})}</td><td>${A(`cvf${fi}_mod`,allCh.map(()=>'CQPSK').join('\n'),{block:1})}</td><td>${A(`cvf${fi}_nac`,'',{block:1,ph:'NAC'})}</td><td>${A(`cvf${fi}_ap`,pct(fl.ap,fl.at))}</td><td>${A(`cvf${fi}_cp`,pct(fl.cp,fl.ct))}</td></tr></table>`;
+  // summary page
+  pg(covT,`${PRINT?'':`<div class="noprint cvimp"><button class="bigbtn" data-pctel="1">Import PCTEL report (.docx)</button><p class="tip">Export the coverage report from SeeHawk as Word (.docx) and pick it here. It fills in this whole coverage section: summary, thresholds, every floor, the floor plans, every critical and area point. You can still edit any box after.</p></div>`}<div class="cvh"><div class="h1">Emergency Responder Radio System</div><div class="h1">Coverage Report Test Results</div></div>
+    <table class="t kv"><tr><td class="k">Date Prepared:</td><td>${cell('prepared','Date')}</td></tr><tr><td class="k">Test File:</td><td>${cell('file','Test file')}</td></tr><tr><td class="k">Test Location:</td><td>${cell('loc','Building')}</td></tr><tr><td class="k">Technician:</td><td>${cell('techn','Name')}</td></tr><tr><td class="k">FCC#:</td><td>${cell('fcc','FCC#')}</td></tr></table>
+    <p class="cvs">The test results set forth in this report reflect conditions at the time of testing</p>
+    <div class="cvh"><div class="h2">Building: ${cell('bldg',J.site||'Building')}</div><div class="h2">Result: ${RS('cvres',R.result)}</div></div>
+    <h4>Test Report Summary</h4><table class="t"><tr><th>Channel/ Ch Group</th><th>Freq (MHz)</th><th>Technology</th><th>Band</th><th>Result</th><th>Area Points passed (%)</th><th>Critical Points passed (%)</th></tr>
+    <tr><td>${cell('group','Control Channels: 1, 2, 3')}</td><td>${A('cvs_freq',allCh.join('\n'),{block:1})}</td><td>${A('cvs_tech',cv.tech||'P25')}</td><td>${A('cvs_band',cv.band||'',{ph:'Band'})}</td><td>${RS('cvs_res',R.result)}</td><td>${A('cvs_ap',pct(R.ap,R.at))}</td><td>${A('cvs_cp',pct(R.cp,R.ct))}</td></tr></table>
+    <table class="t kv4"><tr><th colspan="4">Test Details</th></tr><tr><td class="k">Number of Floors Tested:</td><td>${A('cvn_fl',String(cv.floors.length))}</td><td class="k">Result Calculation:</td><td>${cell('calc','By area per floor')}</td></tr>
+    <tr><td class="k">Number of Area Tested:</td><td>${A('cvn_at',String(R.at))}</td><td class="k">Area Pass Criteria:</td><td>${cell('apc','95')}%</td></tr><tr><td class="k">Number of Critical Points Tested:</td><td>${A('cvn_ct',String(R.ct))}</td><td class="k">Critical points Pass Criteria:</td><td>${cell('cpc','99')}%</td></tr><tr><td></td><td></td><td class="k">Apply Adjacent Area Rule:</td><td>${cell('adj','No')}</td></tr></table>
+    <table class="t"><tr><th colspan="5">Equipment Report</th></tr><tr><th>Vendor</th><th>Application</th><th>Device</th><th>Calibration Expires</th><th>Antenna info</th></tr><tr><td>${cell('vendor','PCTEL')}</td><td>${cell('app','SeeHawk Touch rel 5.5.0.0')}</td><td>${cell('device','SeeGull IBflex Device rel 4.2.2.0  SN: 000000000')}</td><td>${cell('calexp','MM-DD-YYYY')}</td><td>${cell('anti','')}</td></tr></table>`,{title:covT});
+  // thresholds + floors result
+  pg('',`<h4>Threshold Settings</h4><table class="t th8"><tr><th>Measurement</th><th>DL Area Point</th><th>DL Critical Point</th><th>DL Use for grading</th><th>UL Area Point</th><th>UL Critical Point</th><th>UL Use for grading</th></tr>
+    ${[['P25 Power (RSSI)','pw','-95.00 dBm','-95.00 dBm'],['P25 S/N (SINR)','sn','20.00 dB','22.00 dB'],['P25 FBER','fb','2.00 %','1.50 %'],['DAQ','dq','3.00','']].map(([m,k,a,c])=>`<tr><td>${A('cvthm_'+k,m)}</td><td>${cell('th.'+k+'.da',a)}</td><td>${cell('th.'+k+'.dc',c)}</td><td>${cell('th.'+k+'.du','Yes')}</td><td>${cell('th.'+k+'.ua',a)}</td><td>${cell('th.'+k+'.uc',c)}</td><td>${cell('th.'+k+'.uu','Yes')}</td></tr>`).join('')}</table>
+    <h4>Sample collection method</h4><table class="t"><tr><th>Measurement</th><th>Sample Collection Method</th></tr>${['P25 Traffic Channels Power','P25 Control Channels Power','P25 Traffic Channels SINR'].map((m,k)=>`<tr><td>${A('cvsmm_'+k,m)}</td><td>${cell('sm.'+k,'Average')}</td></tr>`).join('')}</table>
+    <h4>Floors Result</h4><table class="t"><tr><th>Floor Plan</th><th>${A('cvfr_h','Control Channels')}</th></tr>${R.floors.map((f,k)=>`<tr><td>${A('cvfr_n'+k,cv.floors[k].name||'Floor '+(k+1))}</td><td>${RS('cvfr_r'+k,f.result)}</td></tr>`).join('')}</table>`,{title:''});
+  // per floor
+  cv.floors.forEach((f,fi)=>{const fr=R.floors[fi];const head=`<div class="cvh"><div class="h2">Floor: <span class="ed" contenteditable="true" data-cv="floors.${fi}.name" data-ph="Floor name">${esc(f.name||'')}</span></div><div class="h3">Group: ${A('cvgrp'+fi,cv.group||'Control Channels')}</div>`;
+    pg('',`${head}<div class="h2">Result: ${RS('cvfres'+fi,fr.result)}</div></div>${chTable(fr,fi)}${slot('cvplan'+fi,'',{nocap:1,big:1})}
+      <table class="t"><tr><th>Grid</th><th># of Areas</th><th>Area Size (sq. ft)</th><th>Area Width (ft)</th><th>Area Height (ft)</th><th>Ignore Area Color</th><th>Comments</th></tr>${f.grids.map((g,gi)=>`<tr>${['g','n','sz','w','h','col','cm'].map(k=>`<td>${cell(`floors.${fi}.grids.${gi}.${k}`,'')}</td>`).join('')}</tr>`).join('')}</table>${PRINT?'':`<button class="addslot noprint" data-cvadd="floors.${fi}.grids">+ Add grid row</button>`}`,{title:''});
+    const COLS=['dl','sn','fb','dq','ulp','uls','ulf','uld','ulr','ulq','ult'];
+    const tbl=(kind,rows,first)=>`<table class="t pts"><tr><th colspan="${kind==='crit'?14:15}">${kind==='crit'?'Critical Points':'Area Points'}</th></tr><tr>${kind==='crit'?'<th>Critical Point</th>':'<th>Grid</th><th>Area</th>'}<th>DL Power (dBm)</th><th>DL S/N (dB)</th><th>DL FBER (%)</th><th>DL DAQ</th><th>UL Power (dBm)</th><th>UL S/N (dB)</th><th>UL FBER (%)</th><th>UL DAQ</th><th>UL Radio ID</th><th>UL Frequency</th><th>UL Tested</th><th>Result</th>${kind==='crit'?'':'<th>DL Loss (dB)</th>'}</tr>
+      ${rows.map(([p,ri])=>`<tr>${kind==='crit'?`<td>${A(`cvp${fi}c${ri}n`,String(ri+1))}</td>`:`<td>${cell(`floors.${fi}.area.${ri}.g`,'1')}</td><td>${A(`cvp${fi}a${ri}n`,String(ri+1))}</td>`}${COLS.map(k=>`<td>${cell(`floors.${fi}.${kind}.${ri}.${k}`,'')}</td>`).join('')}<td>${RS(`cvp${fi}${kind[0]}${ri}r`,p)}</td>${kind==='crit'?'':`<td>${cell(`floors.${fi}.area.${ri}.loss`,'')}</td>`}</tr>`).join('')}</table>`;
+    const areaRows=f.area.map((a,ri)=>[fr.areaRes[ri],ri]);const critRows=f.crit.map((a,ri)=>[fr.critRes[ri],ri]);
+    const first=areaRows.slice(0,22),rest=[];for(let k=22;k<areaRows.length;k+=34)rest.push(areaRows.slice(k,k+34));
+    pg('',`${head}</div>${tbl('crit',critRows)}${PRINT?'':`<button class="addslot noprint" data-cvadd="floors.${fi}.crit">+ Add critical point</button>`}${tbl('area',first)}${!rest.length&&!PRINT?`<button class="addslot noprint" data-cvadd="floors.${fi}.area">+ Add area point</button>`:''}${PRINT?'':'<p class="tip noprint">Paste straight from Excel or the SeeHawk export: click the first DL Power cell and paste. Columns fill left to right (DL Power, DL S/N, DL FBER…), rows fill down. Result turns Pass/Fail from the threshold settings.</p>'}`,{title:''});
+    rest.forEach((r,k)=>pg('',`${head}</div>${tbl('area',r)}${k===rest.length-1&&!PRINT?`<button class="addslot noprint" data-cvadd="floors.${fi}.area">+ Add area point</button>`:''}`,{title:''}));
+  });
+  if(!PRINT)pg('',`<div class="cvctl noprint"><button class="addslot" data-cvfloor="add">+ Add a floor</button>${cv.floors.length>1?'<button class="addslot" data-cvfloor="del">Remove last floor</button>':''}<p class="tip">Each floor gets its own two pages, like the SeeHawk report. Floors: ${cv.floors.length}.</p></div>`,{title:'',cls:'ctl'});
+  const cov=listIds('cov');
+  cov.forEach(id=>pg('',slot(id,'',{nocap:1,page:1,list:'J|cov'}),{title:''}));
+  if(!PRINT)P[P.length-1].body+=addBtn('cov','Add an extra coverage page (picture)');
+  if(!PRE){
+  // monitoring
+  pg('System Monitoring',(bs.length?bs:[{i:0,short:''}]).map(b=>{const al=alarms(b.i,b.short);const bn=b.short==='150'?'VHF':b.short==='450'?'UHF':b.short?b.short+'MHz':'';
+    return `<h4>${esc(bn?bn+' ':'')}Alarms</h4><table class="t al"><tr><th>ERRCS Alarm</th><th>ERRCS Supervisory Description</th><th>Annunciator</th><th>FACP</th></tr>${al.map((a,r)=>`<tr><td><span class="ed" contenteditable="true" data-al="${b.i}.${r}.a">${esc(a.a)}</span></td><td><span class="ed" contenteditable="true" data-al="${b.i}.${r}.l">${esc(a.l)}</span></td>${['an','fa'].map(k=>`<td class="pfc ${a[k]==='PASS'?'pass':a[k]==='FAIL'?'fail':a[k]==='N/A'?'na':''}">${PRINT?(a[k]||''):`<select class="pfs" data-alsel="${b.i}.${r}.${k}" aria-label="${esc(a.a)} ${k==='an'?'Annunciator':'FACP'}"><option value=""${a[k]?'':' selected'}>—</option>${['PASS','FAIL','N/A'].map(x=>`<option${a[k]===x?' selected':''}>${x}</option>`).join('')}</select>`}</td>`).join('')}</tr>`).join('')}</table>${PRINT?'':`<button class="addslot noprint" data-allpass="${b.i}">Mark all PASS</button>`}`}).join(''),{title:'SYSTEM MONITORING'});
+  // measured gain
+  if(noGain()){if(!PRINT)pg('',`<div class="cvctl noprint"><p class="tip">The Measured System Gain page is left out of this report${J.noGain==null?' because step 11B is turned off on the worksheet':''}.</p><button class="addslot" data-gaintoggle="1">Add it back</button></div>`,{title:'',cls:'ctl'})}else
+  pg('Measured System Gain',bs.length?bs.map(b=>{const g=gain(b.i,b);const tb=(dir,rows,gui)=>`<table class="t gn"><tr><th colspan="5">${bs.length>1?esc(b.name)+' ':''}${dir}</th></tr><tr><th>Freq (MHz)</th><th>Input (dBm)</th><th>Measured</th><th>Gain</th><th>Gain set</th></tr>${rows.map((r,k)=>{const gn=(isN(num(r.out))&&isN(num(r.in)))?num(r.out)-num(r.in):null;return `<tr><td><span class="ed" contenteditable="true" data-gn="${b.i}.${dir}.${k}.f" data-ph="MHz">${esc(r.f)}</span></td><td><span class="ed" contenteditable="true" data-gn="${b.i}.${dir}.${k}.in">${esc(r.in)}</span></td><td><span class="ed${r.out===''?' empty':''}" contenteditable="true" data-gn="${b.i}.${dir}.${k}.out" data-ph="type">${esc(r.out)}</span></td><td class="calc">${A(`gg${b.i}${dir[0]}${k}`,fd(gn))}</td><td>${A(`gu${b.i}${dir[0]}${k}`,fd(gui))}${PRINT?'':` <button class="x noprint" data-gdel="${b.i}.${dir}.${k}" aria-label="Delete row">×</button>`}</td></tr>`}).join('')}</table>${PRINT?'':`<button class="addslot noprint" data-gadd="${b.i}.${dir}">+ Add ${dir.toLowerCase()} row</button>`}`;const hasCC=b.ch.some(c=>c.cc==='Y');return (PRINT||b.i>0?'':`<div class="noprint gmode"><button class="addslot" data-gaintoggle="1">Leave this page out</button></div>`)+(PRINT?'':`<div class="noprint gmode">${hasCC?`<button class="addslot" data-gmode="${b.i}.cc">Control channel only</button>`:''}<button class="addslot" data-gmode="${b.i}.all">All channels</button></div>`)+tb('Downlink',g.dl,isN(b.o.dlset)?b.o.dlset:b.dlgui)+tb('Uplink',g.ul,isN(b.o.ulset)?b.o.ulset:b.ulgui)}).join('')+(PRINT?'':'<p class="tip noprint">Type what you measured at the output for each frequency you tested. Gain = measured − input. Gain set is the real gain from the worksheet (GUI number minus any GUI attenuation). Readings typed in step 11B of the worksheet fill in here. On a control channel site it starts with just the control channel; on a traffic site, every channel. Use the buttons or × to change which rows show.</p>'):'<p class="tip">Make the report from a worksheet to fill this in.</p>',{title:'MEASURED SYSTEM GAIN'});
+  // GUI screenshots 2/page
+  chunk(listIds('gui'),2,!PRINT).forEach((ids,k,arr)=>pg(k===0?'BDA GUI Settings Screenshots':'',`<div class="g1">${ids.map(id=>id?slot(id,'',{nocap:1,list:'J|gui'}):'').join('')}</div>${k===arr.length-1?addBtn('gui','Add GUI screenshot'):''}`,{title:k===0?'BDA GUI SETTINGS SCREENSHOTS':''}));
+  // BDA measurement screenshots: picture left, math right (2 per page)
+  chunk(listIds('meas').filter(id=>!PRINT||IMG[id]),2,!PRINT).forEach((ids,k,arr)=>pg(k===0?'BDA Measurements Screenshots':'',`<div class="g1">${ids.map(id=>id?measBox(id,bs):'').join('')}</div>${k===arr.length-1?addBtn('meas','Add measurement screenshot'):''}`,{title:k===0?'BDA MEASUREMENTS SCREENSHOTS':''}));
+  }
+  // photos 4/page
+  chunk(listIds('photos').filter(id=>!PRINT||IMG[id]),4,!PRINT).forEach((ids,k,arr)=>pg(k===0?(PRE?'Site Photos':'Site Photo'):'',`<div class="g2 phg">${ids.map(id=>id?slot(id,'',{list:'J|photos'}):'').join('')}</div>${k===arr.length-1?addBtn('photos','Add photo'):''}`,{title:k===0?(PRE?'SITE PHOTOS':'SITE PHOTO'):''}));
+  pg('FCC License',slot('keep_fcc','',{nocap:1,page:1})+(PRINT?'':'<p class="tip noprint">Your FCC license. Add it once, it stays for every report.</p>'),{title:'FCC LICENSE'});
+  const certs=listIds('certs',1);(certs.length?certs:(PRINT?[]:[null])).forEach((id,k,arr)=>pg(k===0?(PRE?'Certifications':'Manufacturer Certifications'):'',(id?slot(id,'',{nocap:1,page:1,list:'C|certs'}):'<p class="tip noprint">Your manufacturer training certificates (Fiplex, Comba, ADRF…). Add them once, they stay for every report.</p>')+(k===arr.length-1?addBtn('certs','Add certificate',1):''),{title:k===0?(PRE?'CERTIFICATIONS':'MANUFACTURER CERTIFICATIONS'):''}));
+  return P;
+}
+
+function covData(){
+  if(!J.cv)J.cv={};const cv=J.cv;cv.th=cv.th||{};cv.sm=cv.sm||{};
+  if(!cv.floors||!cv.floors.length){const n=Math.max(1,parseInt(J.floorsN)||1);cv.floors=[];for(let k=0;k<n;k++)cv.floors.push(newFloor(k))}
+  return cv;
+}
+function newFloor(k){return {name:`${J.site||'Site'} Floor ${k+1}`,grids:[{g:'1',n:'20',sz:'',w:'',h:'',col:'Black',cm:''}],crit:[{},{}],area:Array.from({length:20},()=>({g:'1'}))}}
+function covResults(cv){
+  const th=(k,d)=>num(getP('th.'+k))??d;
+  const pw={a:th('pw.da',-95),c:th('pw.dc',-95)},sn={a:th('sn.da',20),c:th('sn.dc',22)},fb={a:th('fb.da',2),c:th('fb.dc',1.5)};
+  const judge=(r,crit)=>{const dl=num(r.dl);if(!isN(dl))return '';const S=num(r.sn),F=num(r.fb);
+    if(dl<(crit?pw.c:pw.a))return 'Fail';if(isN(S)&&S<(crit?sn.c:sn.a))return 'Fail';if(isN(F)&&F>(crit?fb.c:fb.a))return 'Fail';return 'Pass'};
+  const apc=num(getP('apc'))??95,cpc=num(getP('cpc'))??99;let AP=0,AT=0,CP=0,CT=0;
+  const floors=cv.floors.map(f=>{const areaRes=f.area.map(r=>judge(r,false)),critRes=f.crit.map(r=>judge(r,true));
+    const at=areaRes.filter(Boolean).length,ap=areaRes.filter(x=>x==='Pass').length,ct=critRes.filter(Boolean).length,cp=critRes.filter(x=>x==='Pass').length;
+    AP+=ap;AT+=at;CP+=cp;CT+=ct;const result=at?((ap/at*100>=apc&&(!ct||cp/ct*100>=cpc))?'Pass':'Fail'):'';return {areaRes,critRes,ap,at,cp,ct,result}});
+  const result=floors.some(f=>f.result==='Fail')?'Fail':floors.some(f=>f.result==='Pass')?'Pass':''; // floors with no readings (e.g. a roof) don't hold the result back
+  return {floors,ap:AP,at:AT,cp:CP,ct:CT,result};
+}
+function getP(path){let o=J.cv||{};for(const k of path.split('.')){if(o==null)return undefined;o=o[k]}return o}
+function setP(path,v){const ks=path.split('.');let o=J.cv;ks.slice(0,-1).forEach((k,i)=>{if(o[k]==null)o[k]=/^\d+$/.test(ks[i+1])?[]:{};o=o[k]});o[ks.at(-1)]=v}
+
+// ---------- measurement boxes (picture left, math right) ----------
+const KIND=id=>{const m=/^m(\d+)_(\w+)$/.exec(id);return m?{b:+m[1],k:m[2]}:{b:0,k:'x'}};
+const MKIND={donor:'list',dlout:'list',isodl:'iso',isoul:'iso',ulout:'ulmax',noiseon:'noise',noiseoff:'noise'};
+function measBox(id,bs){
+  const {b,k}=KIND(id);const kind=MKIND[k];const B=bs[b]||null;const im=IMG[id];
+  if(PRINT&&!im)return '';
+  J.mval=J.mval||{};J.mkr=J.mkr||{};
+  const st=OCRST[id];
+  const mv=(J.mval[id]??'')!==''?num(J.mval[id]):null;
+  const meas=`<span class="ed${(J.mval[id]??'')===''?' empty':''}" contenteditable="true" spellcheck="false" data-mv="${id}" data-ph="read from screenshot">${esc(J.mval[id]??'')}</span>`;
+  const kv=(lab,val,key)=>`<div class="kv">${lab}: <b>${key?A(key,val):val}</b></div>`;
+  const it=t=>`<div class="kvi">${t}</div>`;
+  let side='';
+  if(kind==='iso'&&B){
+    const inj=num(B.s.inj);const fall=num(k==='isodl'?B.s.readA:B.s.readB);const m=isN(mv)?mv:fall;
+    const iso=isN(inj)&&isN(m)?inj-m:null;const gmax=[B.dlgui,B.ulgui].filter(isN);const g=gmax.length?Math.max(...gmax):null;
+    const ok=isN(iso)&&isN(g)&&g<=iso-20;
+    const sgn=x=>isN(x)?(x>0?'+':'')+fd(x):'';
+    side=kv('Injected Signal',`${A(id+'_inj',sgn(inj))} dBm`)+`<div class="kv">Measured Signal: <b>${isN(mv)?meas:(isN(fall)?A(id+'_mf',fd(fall)):meas)} dBm</b></div>`+
+      kv('Measured Isolation',`${A(id+'_iso',isN(iso)?`${fd(iso)} dB`:'')}</b> ${isN(iso)&&isN(inj)?`(${fd(-m)} ${inj>=0?'+':'-'} ${fd(Math.abs(inj))})`:''}<b>`)+
+      kv('Max Allowed Gain',`${A(id+'_mag',isN(iso)?fd(iso-20)+' dB':'')}</b> ${isN(iso)?`(${fd(iso)} - 20)`:''}<b>`)+
+      kv('Max Measured Gain',A(id+'_mmg',isN(g)?fd(g)+' dB':''))+
+      it(A(id+'_txt',isN(iso)&&isN(g)?(ok?'The isolation is within the acceptable parameters and is FCC compliant with the current BDA settings.':'The gain is too close to the isolation. Lower the gain or improve the isolation.'):'',{block:1}));
+  }else if(kind==='ulmax'&&B){
+    const cpl=B.cplUL;const tw=isN(mv)&&isN(cpl)?mv-cpl:null;
+    side=`<div class="kv">Max Uplink Output: <b>${meas} dBm</b></div>`+kv('Meas. Space Path Loss',A(id+'_pl',isN(cpl)?f2(cpl)+' dB':''))+kv('Max Signal at Tower',A(id+'_tw',isN(tw)?f2(tw)+' dBm':''));
+  }else if(kind==='noise'&&B){
+    const cpl=B.cplUL;const ng=isN(B.gd)&&isN(B.loss)?B.gd-B.loss:null;const tw=isN(mv)&&isN(cpl)?mv-cpl:null;const erp=isN(mv)&&isN(ng)?mv+ng:null;
+    side=`<div class="kv">Measured Signal: <b>${meas} dBm</b></div>`+kv('Meas. Space Path Loss',A(id+'_pl',isN(cpl)?f2(cpl)+' dB':''))+kv('Signal at Tower',A(id+'_tw',isN(tw)?f2(tw)+' dBm':''))+
+      '<div class="gap"></div>'+kv('Donor Gain – Cable Loss',A(id+'_ng',isN(ng)?f2(ng)+' dB':''))+kv('Donor Antenna ERP',A(id+'_erp',isN(erp)?f2(erp)+' dBm':''))+
+      it(A(id+'_txt',isN(erp)?(erp<=-43?'The uplink quiescent noise is within the acceptable parameters and is FCC compliant.':'Donor ERP is over the -43 dBm limit. Check the UL gain and noise.'):'',{block:1}));
+  }else if(kind==='list'){
+    const mk=J.mkr[id]||[];const auto=mk.map(x=>`${x.f} MHz: ${x.p} dBm`).join('\n');
+    side=A(id+'_list',auto,{block:1,ph:k==='donor'?'Channel readings (filled in from the screenshot)':'Output readings (filled in from the screenshot)'})+(k==='dlout'&&B&&isN(B.dlgui)?kv('DL Gain Set',A(id+'_g',fd(B.dlgui)+' dB')):'');
+  }
+  const c=J.cap[id]??'';
+  const status=PRINT?'':`<div class="ocrst noprint">${st==='busy'?'Reading the screenshot…':st==='fail'?'Couldn\'t read the numbers, type them in.':st==='ok'?'Numbers read from the screenshot. Check them.':''}${im&&kind?` <button data-ocr="${id}">Read again</button>`:''}</div>`;
+  return `<figure class="slot mbox${im?' has':''}" data-slot="${id}"><figcaption><span class="ed capt" contenteditable="true" spellcheck="false" data-cap="${id}" data-ph="Name this screenshot">${esc(c)}</span></figcaption>
+    <div class="mrow${kind?'':' full'}"><div class="mimg"><div class="drop" tabindex="0" role="button" aria-label="Add screenshot${c?': '+esc(c):''}">${im?`<img src="${im.url}" alt="${esc(c)}">`:`<span class="hint">Click to add the screenshot<br><small>or drop one here</small></span>`}</div></div>${kind?`<div class="mside">${side}${status}</div>`:''}</div>
+    <div class="slotbar noprint">${im?`<button data-rm="${id}">Remove picture</button>`:''}<button data-del="J|meas|${id}">Delete box</button></div></figure>`;
+}
+// ---------- read numbers off an Anritsu screenshot ----------
+const OCRST={};let OCRW=null;
+async function ocrWorker(){if(OCRW)return OCRW;if(!window.Tesseract){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='ocr/tesseract.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+  OCRW=await Tesseract.createWorker('eng',1,{workerPath:'ocr/worker.min.js',corePath:'ocr/',langPath:'ocr/',gzip:true});return OCRW}
+function prepCrop(img,box,scale){const sx=img.naturalWidth/801,sy=img.naturalHeight/601;const w=Math.round((box[2]-box[0])*sx),h=Math.round((box[3]-box[1])*sy);
+  const c=document.createElement('canvas');c.width=w*scale;c.height=h*scale;const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.drawImage(img,box[0]*sx,box[1]*sy,w,h,0,0,c.width,c.height);
+  const d=x.getImageData(0,0,c.width,c.height),a=d.data;for(let i=0;i<a.length;i+=4){const v=Math.max(a[i],a[i+1],a[i+2])>90?0:255;a[i]=a[i+1]=a[i+2]=v;a[i+3]=255}x.putImageData(d,0,0);return c}
+function parseOCR(top,bot){
+  const fix=s=>s.replace(/[–—]/g,'-').replace(/MZ/g,'M2').replace(/\s+/g,' ');
+  top=fix(top);bot=fix(bot);const out={mk:[],val:null};
+  const big=/^\s*([+-]?\d+\.\d+)\s*dBm\s*\|?\s*([\d.]+(?:\s\d{3})?)\s*MHz/.exec(bot);
+  const rows=[...bot.matchAll(/(\d)\s+ON\s+OFF\s+([\d.]+(?:\s\d{3})?)\s*MHz\s+([+-]?\d+\.\d+)\s*dBm/g)].map(m=>({f:m[2].replace(' ',''),p:m[3]}));
+  const tp=/M\d\s*([+-]?\d+\.\d+)\s*dBm\s*@\s*([\d.]+(?:\s\d{3})?)\s*MHz/.exec(top);
+  if(rows.length){out.mk=rows;out.val=rows[0].p}
+  else if(big){out.mk=[{f:big[2].replace(' ',''),p:big[1]}];out.val=big[1]}
+  else if(tp){out.mk=[{f:tp[2].replace(' ',''),p:tp[1]}];out.val=tp[1]}
+  return out;
+}
+async function readShot(id){
+  if(!IMG[id]||!MKIND[KIND(id).k])return;OCRST[id]='busy';render();
+  try{const w=await ocrWorker();const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=IMG[id].url});
+    const top=(await w.recognize(prepCrop(img,[108,47,560,66],3))).data.text;const bot=(await w.recognize(prepCrop(img,[108,440,668,575],2))).data.text;
+    const r=parseOCR(top,bot);J.mval=J.mval||{};J.mkr=J.mkr||{};
+    if(r.val!=null){J.mval[id]=r.val;J.mkr[id]=r.mk;OCRST[id]='ok'}else OCRST[id]='fail';save()}
+  catch(e){console.error(e);OCRST[id]='fail'}
+  render();
+}
+function chunk(ids,n,keepOne){const out=[];for(let i=0;i<ids.length;i+=n)out.push(ids.slice(i,i+n));if(!out.length&&keepOne)out.push([]);return out}
+function alarms(i,short){
+  if(!J.alarms[i]){const d=short;J.alarms[i]=[['Loss of Normal AC Power','AC LOSS PWR'],['System Battery Charger Failure','CHRG FAIL'],['Low-Battery Capacity','LOW BATT'],['Active RF-Emitting Device Malfunction','RF MALF'],['Donor Antenna Malfunction','DONOR MALF'],['Failure of Critical System Components','SYS COMP'],['Communication Link Failure','COM FAIL'],['Oscillation of Active RF-Emitting Device','OSC ALARM']].map(([a,l])=>({a,l:d?`DAS/${d} ${l}`:`DAS ${l}`,an:'',fa:''}))}
+  if(short)J.alarms[i].forEach(x=>{if(/^DAS (?!\/)/.test(x.l))x.l=x.l.replace(/^DAS /,`DAS/${short} `)});
+  return J.alarms[i];
+}
+const sgSug=(o,d)=>{const g=d==='dl'?o.dlset:o.ulset;if(!isN(g))return null;let t=15;const lim=d==='dl'?o.ceil:o.ulmax;if(isN(lim))t=Math.min(t,lim-3);return Math.min(-30,5*Math.floor((t-g)/5))};
+const sgIn=(b,d)=>{const v=num(d==='dl'?b.s.sgIn:b.s.sgInU);return isN(v)?v:sgSug(b.o,d)};
+const sgStr=v=>v==null||v===''?'':String(v).replace(/[−–]/g,'-');
+function gainRows(b,mode){const off=UL_OFF[b.key];const cc=b.ch.filter(c=>c.cc==='Y');const list=(mode==='cc'&&cc.length)?cc:(mode==='all'?b.ch:(cc.length?cc:b.ch));
+  const iD=sgIn(b,'dl'),iU=sgIn(b,'ul');
+  return {dl:list.map(c=>({f:c.f.toFixed(4),in:isN(iD)?String(iD):'-55',out:sgStr(c.gd)})),ul:list.map(c=>({f:isN(off)?(c.f+off).toFixed(4):(isN(c.fu)?c.fu.toFixed(4):''),in:isN(iU)?String(iU):'-55',out:sgStr(c.gu)}))}}
+function gain(i,b){
+  if(!J.gain[i])J.gain[i]=gainRows(b,'auto');
+  // readings from step 11B of the worksheet keep the table in sync. A box only changes if it's
+  // empty, still the old default, or still holds what the sheet put there last time (never a hand edit).
+  const G=J.gain[i],fresh=gainRows(b,'all');let ch=false;
+  ['dl','ul'].forEach(d=>{fresh[d].forEach(m=>{if(m.f==='')return;
+    let r=G[d].find(x=>x.f!==''&&Math.abs(num(x.f)-num(m.f))<0.0005);
+    if(!r){if(m.out===''||((J.gainX||{})[i+d]||[]).includes(m.f))return;r={f:m.f,in:m.in,out:''};G[d].push(r);ch=true}
+    const own=(v,last)=>v===''||v===last;
+    if(m.out!==r.so&&own(r.out,r.so)){r.out=m.out;r.so=m.out;ch=true}
+    if(m.in!==r.si&&(own(r.in,r.si)||r.in==='-55')){r.in=m.in;r.si=m.in;ch=true}});
+    G[d].sort((x,y)=>(num(x.f)??1e9)-(num(y.f)??1e9))});
+  if(ch)save();
+  return G;
+}
+
+function render(){
+  const ae=document.activeElement;let fk=null;if(ae&&ae.dataset){for(const k of ['e','gn','cap','eq','al']){if(ae.dataset[k]){fk=`[data-${k}="${ae.dataset[k]}"]`;break}}}
+  RENDERING=true;const P=pages();let nn=0;P.forEach(p=>{p.no=p.cls.includes('ctl')?0:++nn});const total=nn;
+  $('pages').innerHTML=P.map((p,k)=>`<section class="page ${p.cls}" id="pg-${p.no}"><header class="rhead"><img class="banner" src="${IMG.keep_banner?IMG.keep_banner.url:'banner.png'}" alt=""></header>${p.title?`<h2 class="pt">${esc(p.title)}</h2>`:''}<div class="pb">${p.body}</div><footer class="pf">Page ${p.no} of ${total}</footer></section>`).join('');
+  labels();
+  // TOC
+  const secs=[];P.forEach((p,k)=>{if(p.sec&&k>1)secs.push([p.sec,p.no])});
+  $('toc').innerHTML=secs.map(([s,n])=>`<a class="tl" href="#pg-${n}"><span>${esc(s.toUpperCase())}</span><i></i><span>${n}</span></a>`).join('');
+  status();RENDERING=false;
+  if(fk){const el=document.querySelector(fk);if(el){el.focus();const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)}}
+}
+// every fixed label, column heading and section heading can be renamed too; a change applies everywhere that same label shows
+function labels(){J.lbl=J.lbl||{};
+  document.querySelectorAll('#pages .pb td.k, #pages .pb th, #pages .pb h4, #pages .pb .cvh .h1, #pages .pb p.cvs').forEach(el=>{
+    if(el.querySelector('[contenteditable],select,input,button,img'))return;const o=el.textContent.trim();if(!o)return;
+    el.dataset.lbl=o;if(J.lbl[o]!=null&&J.lbl[o]!=='')el.textContent=J.lbl[o];
+    if(!PRINT){el.contentEditable='true';el.spellcheck=false;el.classList.add('lbl')}})}
+document.addEventListener('focusout',e=>{const t=e.target;if(RENDERING||!t.dataset||!t.dataset.lbl)return;if(!t.textContent.trim()){t.textContent=t.dataset.lbl;delete J.lbl[t.dataset.lbl];save()}});
+function status(){
+  if(!$('srcbox'));else $('srcbox').innerHTML=SRC?`<b>Numbers from:</b> ${esc(BANDS().map(b=>b.name).join(' + '))} worksheet${SRC.site&&SRC.site.name?', '+esc(SRC.site.name):''}, taken ${new Date(SRC.when).toLocaleString()}. Changed the worksheet? Hit <b>Make report</b> there again. What you typed here stays.`:'<b>No worksheet numbers yet.</b> Open your band worksheet and hit <b>Make report</b> at the top. You can still fill this in by hand.';
+  $('bannerst').textContent=IMG.keep_banner?'Using your own header banner.':'Using the AWS header banner.';
+}
+
+// ---------- events ----------
+const picker=document.createElement('input');picker.type='file';picker.accept='image/png,image/jpeg';picker.hidden=true;document.body.appendChild(picker);let target=null;
+picker.onchange=async()=>{if(picker.files[0]&&target){await setImg(target,picker.files[0]);if(target==='keep_banner')C.bannerOn=true;save();render();if(MKIND[KIND(target).k]){J.mval&&delete J.mval[target];readShot(target)}}picker.value=''};
+document.addEventListener('focusin',e=>{const t=e.target;if(t.classList&&t.classList.contains('ed'))t.classList.remove('empty')});
+let RENDERING=false;
+document.addEventListener('focusout',e=>{const t=e.target;if(RENDERING||!t.isConnected||!t.classList||!t.classList.contains('ed'))return;
+  if(t.dataset.e&&t.dataset.e.startsWith('O:')&&!t.textContent.trim()){t.textContent=t.dataset.auto||''}
+  if(!t.textContent.trim())t.classList.add('empty');
+  if(t.dataset.gn||t.dataset.cv||t.dataset.mv||/^(J:erp|J:ulc|O:)/.test(t.dataset.e||''))setTimeout(render,0)});
+document.addEventListener('input',e=>{const t=e.target;const v=t.innerText.replace(/ /g,' ').replace(/\n$/,'');
+  if(t.dataset.e){const [sc,k]=t.dataset.e.split(/:(.+)/);if(sc==='C')C[k]=v;else if(sc==='J')J[k]=v;else{J.ov[k]=(v===t.dataset.auto)?'':v}save()}
+  if(t.dataset.cap){(isKeep(t.dataset.cap)?C.cap:J.cap)[t.dataset.cap]=v;save()}
+  if(t.dataset.lbl){J.lbl=J.lbl||{};const o=t.dataset.lbl;if(v===o||!v.trim())delete J.lbl[o];else J.lbl[o]=v;save()}
+  if(t.dataset.cv){setP(t.dataset.cv,v);save()}
+  if(t.dataset.mv){J.mval=J.mval||{};J.mval[t.dataset.mv]=v;save()}
+  if(t.dataset.eq){const [r,c]=t.dataset.eq.split('.');J.eq[r][c]=v;save()}
+  if(t.dataset.al){const [b,r,k]=t.dataset.al.split('.');J.alarms[b][r][k]=v;save()}
+  if(t.dataset.gn){const [b,d,r,k]=t.dataset.gn.split('.');J.gain[b][d==='Downlink'?'dl':'ul'][r][k]=v;save()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.ptres){J.ptRes=t.value;save();render();return}if(t.dataset.alsel){const [b,r,k]=t.dataset.alsel.split('.');J.alarms[b][r][k]=t.value;save();const td=t.closest('td');td.className='pfc '+(t.value==='PASS'?'pass':t.value==='FAIL'?'fail':t.value==='N/A'?'na':'')}});
+document.addEventListener('keydown',e=>{const d=e.target.closest&&e.target.closest('.drop');if(d&&(e.key==='Enter'||e.key===' ')){e.preventDefault();d.click()}
+  if(e.target.classList&&e.target.classList.contains('ed')&&e.key==='Enter'&&!e.target.classList.contains('blk')&&!e.target.closest('.tester,.conducted,.l')){e.preventDefault();e.target.blur()}});
+document.addEventListener('click',async e=>{const t=e.target;
+  if(t.closest&&t.closest('[data-pctel]')){$('pctelFile').click();return}
+  const d=t.closest('.drop');if(d){target=d.closest('.slot').dataset.slot;picker.click();return}
+  if(t.dataset.rm){await dbDel(t.dataset.rm);delete IMG[t.dataset.rm];render();return}
+  if(t.dataset.del){const [sc,name,id]=t.dataset.del.split('|');const L2=(sc==='C'?C.lists:J.lists);L2[name]=(L2[name]||[]).filter(x=>x!==id);await dbDel(id);delete IMG[id];save();render();return}
+  if(t.dataset.add){const [sc,name]=t.dataset.add.split('|');const id=(sc==='C'?'keep_':'')+name+'_'+Date.now().toString(36);const L2=(sc==='C'?C.lists:J.lists);(L2[name]=L2[name]||[]).push(id);save();render();return}
+  if(t.dataset.cyc){const [b,r,k]=t.dataset.cyc.split('.');const cur=J.alarms[b][r][k];J.alarms[b][r][k]=cur===''?'PASS':cur==='PASS'?'FAIL':cur==='FAIL'?'N/A':'';save();render();return}
+  if(t.dataset.allpass){J.alarms[t.dataset.allpass].forEach(a=>{a.an='PASS';a.fa='PASS'});save();render();return}
+  if(t.dataset.gaintoggle){J.noGain=!noGain();save();render();return}
+  if(t.dataset.ocr){readShot(t.dataset.ocr);return}
+  if(t.dataset.gdel){const [b,d,r]=t.dataset.gdel.split('.');const dd=d==='Downlink'?'dl':'ul';const gone=J.gain[b][dd].splice(+r,1)[0];if(gone&&gone.f){J.gainX=J.gainX||{};(J.gainX[b+dd]=J.gainX[b+dd]||[]).push(gone.f)}save();render();return}
+  if(t.dataset.gadd){const [b,d]=t.dataset.gadd.split('.');J.gain[b][d==='Downlink'?'dl':'ul'].push({f:'',in:'-55',out:''});save();render();return}
+  if(t.dataset.gmode){const [b,m]=t.dataset.gmode.split('.');const bb=band(+b);if(J.gain[b]&&J.gain[b].dl.some(r=>r.out)&&!confirm('Reset this band\'s gain rows? Measured numbers you typed will be cleared.'))return;J.gain[b]=gainRows(bb,m);if(J.gainX){delete J.gainX[b+'dl'];delete J.gainX[b+'ul']}save();render();return}
+  if(t.dataset.cvadd){const a=getP(t.dataset.cvadd);a.push(t.dataset.cvadd.endsWith('area')||t.dataset.cvadd.endsWith('grids')?{g:'1'}:{});save();render();return}
+  if(t.dataset.cvfloor){const cv=covData();if(t.dataset.cvfloor==='add')cv.floors.push(newFloor(cv.floors.length));else cv.floors.pop();save();render();return}
+  if(t.dataset.eqadd){J.eq.push(['','']);save();render();return}
+  if(t.dataset.isum){const [a,k]=t.dataset.isum.split('.');if(a==='add')J.isumN=Math.max(1,J.isumN||1)+1;else{const n=Math.max(1,J.isumN||1);for(let i=+k;i<n-1;i++)['f','r','s'].forEach(c=>{J.ov['is'+i+'_'+c]=J.ov['is'+(i+1)+'_'+c];});['f','r','s'].forEach(c=>delete J.ov['is'+(n-1)+'_'+c]);J.isumN=n-1}save();render();return}
+  if(t.dataset.eqdel){J.eq.splice(+t.dataset.eqdel,1);save();render();return}
+});
+
+document.addEventListener('paste',e=>{const t=e.target.closest&&e.target.closest('[data-cv]');if(!t)return;const txt=(e.clipboardData||window.clipboardData).getData('text');
+  if(!/[\t\n]/.test(txt.trim())){e.preventDefault();document.execCommand('insertText',false,txt.trim());return}
+  e.preventDefault();const m=t.dataset.cv.match(/^(floors\.\d+\.(?:area|crit))\.(\d+)\.(\w+)$/);if(!m)return;
+  const COLS=['dl','sn','fb','dq','ulp','uls','ulf','uld','ulr','ulq','ult'];const base=m[1],r0=+m[2];let c0=COLS.indexOf(m[3]);if(c0<0)c0=0;
+  const arr=getP(base);txt.replace(/\r/g,'').split('\n').filter(l=>l.trim()!=='').forEach((line,ri)=>{const r=r0+ri;if(!arr[r])arr[r]=base.endsWith('area')?{g:'1'}:{};line.split('\t').forEach((v,ci)=>{const k=COLS[c0+ci];if(k)arr[r][k]=v.trim()})});
+  save();render();toast('Pasted into the table.')});
+document.addEventListener('dragover',e=>{const z=e.target.closest&&(e.target.closest('.drop')||e.target.closest('#bulk'));if(z){e.preventDefault();z.classList.add('over')}});
+document.addEventListener('dragleave',e=>{const z=e.target.closest&&(e.target.closest('.drop')||e.target.closest('#bulk'));if(z)z.classList.remove('over')});
+document.addEventListener('drop',async e=>{const d=e.target.closest('.drop'),bulk=e.target.closest('#bulk');if(!d&&!bulk)return;e.preventDefault();const f=[...e.dataTransfer.files];if(!f.length)return;
+  if(d&&f.length===1){const sid=d.closest('.slot').dataset.slot;await setImg(sid,f[0]);render();if(MKIND[KIND(sid).k]){J.mval&&delete J.mval[sid];readShot(sid)}return}await bulkAdd(f)});
+const MATCH=[[/DL_DONOR/,'donor'],[/DL_OUT/,'dlout'],[/ISO_DL|(^|_)ISO_A(_|$)/,'isodl'],[/ISO_UL|(^|_)ISO_B(_|$)/,'isoul'],[/UL_MAX|UL_OUT/,'ulout'],[/SPUR/,'spur'],[/NOISE_ON|DESENSE_ON/,'noiseon'],[/NOISE_OFF|DESENSE_OFF/,'noiseoff']];
+const SPOT=[[/(^|_)COVER(_|$)/,'cover'],[/HEADEND_OVERVIEW|(^|_)OVERVIEW(_|$)/,'loc2'],[/HEADEND/,'loc1'],[/DONOR_MAP|TOWER_MAP|DONOR_TOWER/,'donormap'],[/(^|_)MAP(_|$)/,'map']];
+const MEASW=/(^|_)(ISO|DTF|RL|GAIN|NOISE|SWEEP|ANRITSU|SCREEN)(_|\d|$)/;
+const capFrom=name=>{let t=name.replace(/\.[^.]+$/,'').split(/[_\s-]+/).filter(Boolean);
+  if(t.length>1&&/^[A-Za-z]{2,}\d+[A-Za-z0-9]*$/.test(t[0]))t.shift();if(t.length>1&&/^(photo|pic|picture)$/i.test(t[0]))t.shift();
+  const c=t.join(' ');return /^(IMG|DSC|DSCN|PXL|MVIMG|Photo|Screenshot)?\s?[\d ]+$/i.test(c)||/^(IMG|DSC|PXL)\s\d/i.test(c)?'':c};
+function freeIn(name){return (J.lists[name]=J.lists[name]||[]).find(id=>!IMG[id])}
+const norm=t=>String(t||'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
+async function bulkAdd(files){let m=0,x=0,g=0,ph=0,sp=0,pm=0;
+  files=files.filter(f=>/\.(png|jpe?g)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  for(const f of files){const n=f.name.toUpperCase().replace(/\.[A-Z]+$/,'').replace(/[\s-]+/g,'_');let id=null;
+    if(!PRE)for(const [re,k] of MATCH)if(re.test(n)){let bi=0;BANDS().forEach((b,i)=>{if(i>0&&new RegExp('_'+b.key.toUpperCase()+'(_|$)').test(n))bi=i});id=`m${bi}_${k}`;break}
+    if(id){if(J.lists.meas.includes(id)&&!IMG[id])m++;else id=null}
+    if(!id&&!PRE&&/(^|_)GUI(_|$|\d)/.test(n)){id=freeIn('gui')||(()=>{const i='gui_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);J.lists.gui.push(i);return i})();g++}
+    if(!id)for(const [re,k] of SPOT)if((!PRE||k==='cover')&&re.test(n)&&!IMG[k]){id=k;sp++;break}
+    if(!id&&!PRE&&MEASW.test(n)){id='meas_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);J.lists.meas.push(id);J.cap[id]=f.name.replace(/\.[^.]+$/,'').replace(/_/g,' ');x++}
+    if(!id){const c=capFrom(f.name),nc=norm(c);const nb=nc.replace(/\d+$/,'');const hit=nc&&(J.lists.photos.find(i=>!IMG[i]&&norm(J.cap[i])===nc)||(nb&&nb!==nc&&J.lists.photos.find(i=>!IMG[i]&&norm(J.cap[i])===nb)));
+      if(hit){id=hit;pm++}else{id='photos_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);J.lists.photos.push(id);J.cap[id]=c;ph++}}
+    await setImg(id,f)}
+  save();render();for(const id of J.lists.meas)if(IMG[id]&&MKIND[KIND(id).k]&&!(J.mval||{})[id])await readShot(id);
+  const parts=[];if(m)parts.push(`${m} Anritsu screenshot${m===1?'':'s'} matched`);if(x)parts.push(`${x} more added to BDA Measurements`);if(g)parts.push(`${g} GUI screenshot${g===1?'':'s'}`);if(sp)parts.push(`${sp} into named boxes (headend, map, cover)`);if(pm)parts.push(`${pm} site photo${pm===1?'':'s'} matched to their box`);if(ph)parts.push(`${ph} new site photo${ph===1?'':'s'} added at the end`);
+  toast(parts.length?parts.join(', ')+'.':'No pictures found. Use .jpg or .png files.')}
+$('bulkbtn').onclick=()=>$('bulkin').click();$('bulkin').onchange=async()=>{await bulkAdd([...$('bulkin').files]);$('bulkin').value=''};
+$('bannerbtn').onclick=()=>{target='keep_banner';picker.click()};
+$('bannerreset').onclick=async()=>{await dbDel('keep_banner');delete IMG.keep_banner;render()};
+$('print').onclick=()=>window.print();
+$('newjob').onclick=async()=>{if(!confirm('Start a new report? This clears the site info and every site picture. Your company info, banner, license and certificates stay.'))return;
+  for(const [k] of await dbAll())if(!isKeep(k))await dbDel(k);J={};localStorage.setItem(JK,'{}');location.reload()};
+window.addEventListener('beforeprint',()=>{PRINT=true;render()});window.addEventListener('afterprint',()=>{PRINT=false;render()});
+let tt;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),5000)}
+
+// ---------- PCTEL SeeHawk coverage report import (.docx) ----------
+async function unzip(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf);let e=-1;
+  for(let i=u8.length-22;i>=Math.max(0,u8.length-65558);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('That file is not a Word (.docx) file.');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files={};const td=new TextDecoder();
+  for(let k=0;k<n;k++){const meth=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+    files[td.decode(u8.subarray(p+46,p+46+nl))]={meth,cs,off};p+=46+nl+xl+cl}
+  const get=async name=>{const f=files[name];if(!f)return null;const st=f.off+30+dv.getUint16(f.off+26,true)+dv.getUint16(f.off+28,true);const raw=u8.slice(st,st+f.cs);
+    if(f.meth===0)return raw;if(f.meth!==8)throw new Error('Unsupported compression in that file.');
+    return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())};
+  return {files,get};
+}
+async function readPctel(file){
+  const z=await unzip(await file.arrayBuffer());const td=new TextDecoder();
+  const docX=await z.get('word/document.xml');if(!docX)throw new Error('No Word document inside that file.');
+  const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',A_='http://schemas.openxmlformats.org/drawingml/2006/main',R_='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const rels={};const rx=await z.get('word/_rels/document.xml.rels');
+  if(rx){const rd=new DOMParser().parseFromString(td.decode(rx),'application/xml');for(const r of rd.getElementsByTagName('Relationship'))rels[r.getAttribute('Id')]=r.getAttribute('Target')}
+  const doc=new DOMParser().parseFromString(td.decode(docX),'application/xml');
+  const ptext=p=>{let s='';for(const n of p.getElementsByTagNameNS(W,'*')){if(n.localName==='t')s+=n.textContent;else if(n.localName==='tab')s+='\t';else if(n.localName==='br'||n.localName==='cr')s+='\n'}return s};
+  const kids=(el,name)=>[...el.children].filter(x=>x.localName===name);
+  const ctext=tc=>[...tc.getElementsByTagNameNS(W,'p')].map(ptext).join('\n').trim();
+  const rows=tbl=>kids(tbl,'tr').map(tr=>kids(tr,'tc').map(ctext));
+  const body=doc.getElementsByTagNameNS(W,'body')[0];
+  const cv={th:{},sm:{},floors:[]},ov={};let fl=null,pctelResult='';
+  const floorBy=name=>{let f=cv.floors.find(x=>x.name===name);if(!f){f={name,grids:[],crit:[],area:[]};cv.floors.push(f)}return f};
+  const PT=['dl','sn','fb','dq','ulp','uls','ulf','uld','ulr','ulq','ult'];
+  for(const el of body.children){
+    if(el.localName==='p'){const t=ptext(el).trim();let m;
+      if((m=t.match(/^Floor:\s*(.+)$/)))fl=floorBy(m[1].trim());
+      else if((m=t.match(/^Group:\s*(.+?)\s+Channel:\s*(.+)$/))&&fl)fl._grp=`${m[1]} Channel: ${m[2]}`;
+      else if((m=t.match(/^Building:\s*(.+)$/)))cv.bldg=m[1].trim();
+      else if((m=t.match(/^Result:\s*(Pass|Fail)/i))&&!fl)pctelResult=m[1];
+    }
+    if(el.localName==='p'||el.localName==='tbl')for(const bl of el.getElementsByTagNameNS(A_,'blip')){const id=bl.getAttributeNS(R_,'embed');if(fl&&id&&rels[id]&&!fl._img)fl._img=rels[id]}
+    if(el.localName!=='tbl')continue;
+    const R=rows(el);if(!R.length)continue;const h=R[0],h1=R[1]||[];
+    if(R.some(r=>r[0]==='Date Prepared:')){const K={'Date Prepared:':'prepared','Test File:':'file','Test Location:':'loc','Technician:':'techn','FCC#:':'fcc'};R.forEach(r=>{if(K[r[0]]&&r[1]!=null)cv[K[r[0]]]=r[1]})}
+    else if(/^Channel\/\s*Ch Group/i.test(h[0])&&R[1]){cv.group=R[1][0];ov.cvs_freq=R[1][1];cv.tech=R[1][2];cv.band=R[1][3]}
+    else if(h[0]==='Test Details'){R.forEach(r=>{for(let c=0;c+1<r.length;c+=2){const k=r[c],v=r[c+1];if(/Result Calculation/i.test(k))cv.calc=v;else if(/^Area Pass/i.test(k))cv.apc=v.replace('%','').trim();else if(/Critical Points? Pass/i.test(k))cv.cpc=v.replace('%','').trim();else if(/Adjacent/i.test(k))cv.adj=v}})}
+    else if(h[0]==='Equipment Report'&&R[2]){[cv.vendor,cv.app,cv.device,cv.calexp,cv.anti]=R[2]}
+    else if(h[0]==='Measurement'&&/DL Area/i.test(h[1]||'')){R.slice(1).forEach(r=>{const k=/Power/i.test(r[0])?'pw':/S\/N|SINR/i.test(r[0])?'sn':/FBER/i.test(r[0])?'fb':/DAQ/i.test(r[0])?'dq':null;if(k)cv.th[k]={da:r[1]||'',dc:r[2]||'',du:r[3]||'',ua:r[4]||'',uc:r[5]||'',uu:r[6]||''}})}
+    else if(h[0]==='Measurement'&&/Sample/i.test(h[1]||'')){R.slice(1).forEach((r,k)=>{cv.sm[k]=r[1]||''})}
+    else if(h[0]==='Floor Plan'){R.slice(1).forEach(r=>{if(r[0])floorBy(r[0])})}
+    else if(h[0]==='Freq (MHz)'&&fl&&R[1]){const r=R[1];fl._ch={freq:r[0],ph:r[5],ty:r[6],mod:r[7],nac:r[8]};cv.tech=cv.tech||r[1];cv.band=cv.band||r[2];cv.antg=r[3];cv.cabl=r[4]}
+    else if(h[0]==='Grid'&&/# of Areas/i.test(h[1]||'')&&fl){fl.grids=R.slice(1).filter(r=>r.some(Boolean)).map(r=>({g:r[0],n:r[1],sz:r[2],w:r[3],h:r[4],col:r[5],cm:r[6]||''}))}
+    else if(/^Critical Point/i.test(h[0])&&/^Critical Point/i.test(h1[0]||'')&&fl){R.slice(2).filter(r=>r.slice(1).some(Boolean)).forEach(r=>{const o={};PT.forEach((k,i)=>o[k]=r[i+1]||'');fl.crit.push(o)})}
+    else if(/^Area Points/i.test(h[0])&&h1[0]==='Grid'&&fl){R.slice(2).filter(r=>r.slice(2).some(Boolean)).forEach(r=>{const o={g:r[0]||'1'};PT.forEach((k,i)=>o[k]=r[i+2]||'');o.loss=r[14]||'';fl.area.push(o)})}
+  }
+  if(cv.floors.some(f=>f.area.length||f.crit.length))cv.floors=cv.floors.filter(f=>f.area.length||f.crit.length||f._img);
+  if(!cv.floors.length)throw new Error("Couldn't find any floors in that file. Is it the SeeHawk coverage report?");
+  return {cv,ov,z,pctelResult};
+}
+async function importPctel(file){
+  try{
+    const {cv,ov,z,pctelResult}=await readPctel(file);
+    const had=J.cv&&J.cv.floors&&J.cv.floors.some(f=>(f.area||[]).some(r=>r.dl)||(f.crit||[]).some(r=>r.dl));
+    if(had&&!confirm('Replace the coverage section with this PCTEL report? The readings already in it will be overwritten.'))return;
+    let imgs=0;
+    for(const [i,f] of cv.floors.entries()){
+      if(f._ch){ov[`cvf${i}_freq`]=f._ch.freq;ov[`cvf${i}_ph`]=f._ch.ph;ov[`cvf${i}_ty`]=f._ch.ty;ov[`cvf${i}_mod`]=f._ch.mod;ov[`cvf${i}_nac`]=f._ch.nac}
+      if(f._grp)ov['cvgrp'+i]=f._grp;
+      if(f._img){const path=('word/'+f._img).replace(/\/\.\//g,'/');const bytes=await z.get(path);if(bytes){const ext=(path.split('.').pop()||'jpg').toLowerCase();const type=ext==='png'?'image/png':'image/jpeg';
+        if(/^(png|jpe?g)$/.test(ext)){await setImg('cvplan'+i,new File([bytes],`PCTEL ${f.name}.${ext}`,{type}));imgs++}}}
+      if(!f.grids.length)f.grids=[{g:'1',n:String(f.area.length),sz:'',w:'',h:'',col:'Black',cm:''}];
+      delete f._ch;delete f._grp;delete f._img;
+    }
+    // clear the old per-floor overrides, then apply the new ones
+    for(const k of Object.keys(J.ov))if(/^cv(f\d+_|grp\d|s_freq)/.test(k))delete J.ov[k];
+    Object.assign(J.ov,ov);J.cv=cv;J.floorsN=cv.floors.length;if(PRE)preFill(cv);save();render();
+    const R=covResults(covData());const A_=cv.floors.reduce((s,f)=>s+f.area.length,0),C_=cv.floors.reduce((s,f)=>s+f.crit.length,0);
+    toast(`PCTEL report imported: ${cv.floors.length} floor${cv.floors.length===1?'':'s'}, ${A_} area points, ${C_} critical points, ${imgs} floor plan${imgs===1?'':'s'}.`+(pctelResult&&R.result&&pctelResult.toLowerCase()!==R.result.toLowerCase()?` Heads up: PCTEL says ${pctelResult}, but the thresholds here give ${R.result}. Check the threshold settings.`:''));
+  }catch(err){toast("Couldn't import that file: "+(err&&err.message||err))}
+}
+{const inp=document.createElement('input');inp.type='file';inp.id='pctelFile';inp.accept='.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document';inp.hidden=true;document.body.appendChild(inp);
+  inp.addEventListener('change',()=>{const f=inp.files[0];inp.value='';if(f)importPctel(f)})}
+(async()=>{await dbOpen();await preKeep();for(const [k,v] of await dbAll())IMG[k]={url:URL.createObjectURL(v.blob),name:v.name};save();render()})();
+
+
+const bg=$('burger'),mn=$('menu');bg.onclick=e=>{e.stopPropagation();const o=!mn.classList.contains('open');mn.classList.toggle('open',o);bg.setAttribute('aria-expanded',o)};
+
+</script>
+</body>
+</html>
