@@ -251,7 +251,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <header>
   <h1>BDA Setting Gain · Split antennas</h1>
   <p class="sheettype">Worksheet: <b>Split antennas, one band</b> <a href="../commission/">Change type</a></p>
-                                      <p><b>For a 4-port BDA</b> (or a filter box) with separate DL and UL antennas: a DL donor, a UL donor, and DL and UL antennas inside. Pick your band in the Site box. Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
+                                        <p><b>For a 4-port BDA</b> (or a filter box) with separate DL and UL antennas: a DL donor, a UL donor, and DL and UL antennas inside. Pick your band in the Site box. Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
   <button type="button" id="mkreport" class="primary">Make report</button>
@@ -349,7 +349,7 @@ function calc(s,chans,ants,band){
 
 // ---------- rendering helpers ----------
 const GUIDE=window.GUIDE||{start:()=>'',sweep:()=>'',testDL:()=>'Use an <b>unused test frequency</b> in the band, not an assigned channel.',ulmax:()=>'',gain:()=>''};
-const P = t => `<span class="port">${t}</span>`;
+const P = t => `<span class="port" data-p="${/rf in/i.test(t)?'rf':/sig gen/i.test(t)?'gen':/vna/i.test(t)?'vna':''}">${t}</span>`;
 const inp = (k,ph='',scope='s') => `<input data-k="${scope}.${k}" id="i-${scope}-${k}" inputmode="decimal" placeholder="${ph}" value="${(S[scope][k]??'')}">`;
 const fld = (k,label,ph='',extra='') => `<div class="fld"><label for="i-s-${k}">${label}</label>${extra||inp(k,ph)}</div>`;
 // equation: terms [op,label,kind,val] kind: 'in' (key), 'calc' (output key), 'fixed' (text)

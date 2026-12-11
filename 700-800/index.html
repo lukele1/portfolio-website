@@ -266,7 +266,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <header>
   <h1>BDA Setting Gain · 700/800</h1>
   <p class="sheettype">Worksheet: <b>700/800, shared antennas</b> <a href="../commission/">Change type</a></p>
-                                      <p>For dual-band BDAs. Go top to bottom. Physical stuff (site, cable lengths, splitters, building) is typed once. Anything that changes with frequency is worked per band, side by side. Type readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
+                                        <p>For dual-band BDAs. Go top to bottom. Physical stuff (site, cable lengths, splitters, building) is typed once. Anything that changes with frequency is worked per band, side by side. Type readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
   <button type="button" id="mkreport" class="primary">Make report</button>
@@ -358,7 +358,7 @@ const BN = PAIR.bands.map(b=>b.name);
 const two = () => String(S.sh.donors||'1')==='2';
 const both = f => PAIR.bands.map((B,i)=>`<b>${B.name}:</b> ${f(B,i)}`).join(' · ');
 const GUIDE=window.GUIDE||{start:()=>'',sweep:()=>'',testDL:()=>'Use an <b>unused test frequency</b> in the band, not an assigned channel.',ulmax:()=>'',gain:()=>''};
-const P = t => `<span class="port">${t}</span>`;
+const P = t => `<span class="port" data-p="${/rf in/i.test(t)?'rf':/sig gen/i.test(t)?'gen':/vna/i.test(t)?'vna':''}">${t}</span>`;
 const path = (k,i) => SHK.includes(k) ? `sh.${k}` : `b.${i}.${k}`;
 const getP = p => { let t=S; for(const x of p.split('.')){ if(t==null) return undefined; t=t[x]; } return t; };
 let uid=0;

@@ -257,7 +257,7 @@ code.fn{white-space:nowrap}table.names td:nth-child(2){white-space:nowrap}
 </style>
 <script src="/offline.js" defer></script>
 </head>
-<body>
+<body><style>.port[data-p=rf]{color:#1d4ed8;background:#dbeafe;border-color:#1d4ed8}.port[data-p=gen]{color:#c2410c;background:#ffedd5;border-color:#c2410c}.port[data-p=vna]{color:#7e22ce;background:#f3e8ff;border-color:#7e22ce}code.fn,code.fname{color:#047857;background:#d1fae5;border:1px solid #34d399;border-radius:4px;padding:1px 6px;font-weight:700}@media (prefers-color-scheme:dark){.port[data-p=rf]{color:#93c5fd;background:rgba(59,130,246,.18);border-color:#60a5fa}.port[data-p=gen]{color:#fdba74;background:rgba(249,115,22,.18);border-color:#fb923c}.port[data-p=vna]{color:#d8b4fe;background:rgba(168,85,247,.18);border-color:#c084fc}code.fn,code.fname{color:#6ee7b7;background:rgba(16,185,129,.16);border-color:#34d399}}</style>
 <div class="top"><div class="in">
   <a class="home" href="../">← lehongphuc.net</a>
   <nav class="bands" aria-label="Bands"><a href="../700/">700</a><a href="../800/">800</a><a href="../uhf/">UHF</a><a href="../vhf/">VHF</a><a href="../700-800/">700/800</a><a href="../uhf-vhf/">UHF/VHF</a></nav>
@@ -297,7 +297,7 @@ const ISOEX={'700':'772 MHz for A, 802 MHz for B','800':'855 MHz for A, 810 MHz 
 const TESTF={'700':{dl:'772.000',ul:'802.000'},'800':{dl:'855.000',ul:'810.000'},'UHF':{dl:'460.000',ul:'465.000'},'VHF':{dl:'154.000',ul:'154.000'}};
 const KEY='anritsu-sheet';
 const $=id=>document.getElementById(id);
-const P=t=>`<span class="port">${t}</span>`;
+const P=t=>`<span class="port" data-p="${/rf in/i.test(t)?'rf':/sig gen/i.test(t)?'gen':/vna/i.test(t)?'vna':''}">${t}</span>`;
 const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 const blank=()=>({done:{},gdl:[{in:'-55'}],gul:[{in:'-55'}],band:'700',lines:[{n:'Donor'},{n:'DAS'}],ch:[{},{},{}],iso:{inj:'0'},ants:[{},{},{}],out:[{},{}],chk:{}});
 let S;try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=blank()}

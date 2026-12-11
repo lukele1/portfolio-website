@@ -1,12 +1,12 @@
 // Anritsu step-by-step guides shared by every band worksheet (700, 800, UHF, VHF, 700/800, UHF/VHF).
 // Each guide is a fold-out box inside the worksheet step where you take that reading.
 (function () {
-  const P = t => `<span class="port">${t}</span>`;
+  const P = t => `<span class="port" data-p="${/rf in/i.test(t)?'rf':/sig gen/i.test(t)?'gen':/vna/i.test(t)?'vna':''}">${t}</span>`;
   const big = B => B.key === '700' || B.key === '800';
   const TESTF = { '700': { dl: '772.000', ul: '802.000' }, '800': { dl: '855.000', ul: '810.000' }, 'UHF': { dl: '460.000', ul: '465.000' }, 'VHF': { dl: '154.000', ul: '154.000' } };
   const ol = items => `<ol class="gl">${items.map(x => `<li>${x}</li>`).join('')}</ol>`;
   const ex = (t, b) => `<p class="explain"><b>${t}</b> ${b}</p>`;
-  const fn = n => `<code>SITE_${n}</code>`;
+  const fn = n => `<code class="fname">SITE_${n}</code>`;
   const box = (title, body, id) => `<details class="how guide"${id ? ` id="${id}"` : ''}><summary>${title}</summary><div class="b">${body}</div></details>`;
   const padOn = '<span class="gpad on">PAD ON</span>', padOff = '<span class="gpad off">PAD OFF</span>';
   const pt = o => (o && o.split) ? { dIn: 'Donor DL in', dOut: 'Donor UL out', sOut: 'Server DL out', sIn: 'Server UL in' } : { dIn: 'Donor', dOut: 'Donor', sOut: 'DAS / Server', sIn: 'DAS / Server' };
@@ -164,13 +164,17 @@
 
   // styles for the bits the worksheets don't already have
   const css = document.createElement('style');
-  css.textContent = '.gpad{display:inline-block;font:700 11px/1 var(--mono,monospace);padding:3px 6px;border-radius:4px;margin-right:4px;color:#fff}.gpad.on{background:#b42318}.gpad.off{background:#1e7d3a}code.fnx{white-space:nowrap}.gtab{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}.gtab tr{display:block;border-top:1px solid var(--line,#2a3a4a);padding:7px 0}.gtab td{display:block;padding:1px 0}.gtab td:first-child{font-weight:600}.gtab small{opacity:.75}.sgt td,.sgt th{text-align:center}.sgt input{width:100%;text-align:center}.sgh{font-weight:700;margin:12px 0 4px}h3.sgb{margin:16px 0 6px}html.off-ant #step-0B,html.off-sg #step-11B,html.off-tp .opt-tp,html.off-xp .opt-xp{display:none!important}#stepopts summary{cursor:pointer;font-size:16px}#stepopts .optsum{font-weight:400;opacity:.75;font-size:14px}.optrow{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid rgba(127,127,127,.25);cursor:pointer}.optrow input{width:22px;height:22px;margin-top:2px;flex:none}.optrow small{opacity:.8}';
+  css.textContent = '.gpad{display:inline-block;font:700 11px/1 var(--mono,monospace);padding:3px 6px;border-radius:4px;margin-right:4px;color:#fff}.gpad.on{background:#b42318}.gpad.off{background:#1e7d3a}code.fnx{white-space:nowrap}.gtab{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}.gtab tr{display:block;border-top:1px solid var(--line,#2a3a4a);padding:7px 0}.gtab td{display:block;padding:1px 0}.gtab td:first-child{font-weight:600}.gtab small{opacity:.75}.port[data-p=rf]{color:#1d4ed8;background:#dbeafe;border-color:#1d4ed8}.port[data-p=gen]{color:#c2410c;background:#ffedd5;border-color:#c2410c}.port[data-p=vna]{color:#7e22ce;background:#f3e8ff;border-color:#7e22ce}code.fn,code.fname,code.fnx{color:#047857;background:#d1fae5;border:1px solid #34d399;border-radius:4px;padding:1px 6px;font-weight:700}@media (prefers-color-scheme:dark){.port[data-p=rf]{color:#93c5fd;background:rgba(59,130,246,.18);border-color:#60a5fa}.port[data-p=gen]{color:#fdba74;background:rgba(249,115,22,.18);border-color:#fb923c}.port[data-p=vna]{color:#d8b4fe;background:rgba(168,85,247,.18);border-color:#c084fc}code.fn,code.fname,code.fnx{color:#6ee7b7;background:rgba(16,185,129,.16);border-color:#34d399}}.sgt td,.sgt th{text-align:center}.sgt input{width:100%;text-align:center}.sgh{font-weight:700;margin:12px 0 4px}h3.sgb{margin:16px 0 6px}html.off-ant #step-0B,html.off-sg #step-11B,html.off-tp .opt-tp,html.off-xp .opt-xp{display:none!important}#stepopts summary{cursor:pointer;font-size:16px}#stepopts .optsum{font-weight:400;opacity:.75;font-size:14px}.optrow{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid rgba(127,127,127,.25);cursor:pointer}.optrow input{width:22px;height:22px;margin-top:2px;flex:none}.optrow small{opacity:.8}';
   document.head.appendChild(css);
 
   // fill the site code into every SITE_ file name on the page
   const codeInput = () => document.querySelector('input[data-k$="site.code"]');
   const fill = () => {
     const v = ((codeInput() || {}).value || '').trim().toUpperCase().replace(/[^A-Z0-9-]+/g, '') || 'SITE';
+    // plain-text file names (like a "Save: SITE_ISO_DL" note) become code chips too
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: n => /SITE_[A-Z0-9]/.test(n.nodeValue) && !n.parentElement.closest('code,script,style,textarea,input,select') ? 1 : 2 });
+    const hits = []; while (w.nextNode()) hits.push(w.currentNode);
+    hits.forEach(n => { const f = document.createDocumentFragment(); n.nodeValue.split(/(SITE_[A-Z0-9_]+[A-Z0-9])/).forEach((part, i) => { if (i % 2) { const c = document.createElement('code'); c.textContent = part; f.appendChild(c); } else if (part) f.appendChild(document.createTextNode(part)); }); n.replaceWith(f); });
     document.querySelectorAll('code').forEach(c => {
       if (!c.dataset.fn) { if (!/^SITE_/.test(c.textContent)) return; c.dataset.fn = c.textContent.slice(5); c.classList.add('fnx'); }
       const t = v + '_' + c.dataset.fn; if (c.textContent !== t) c.textContent = t;
