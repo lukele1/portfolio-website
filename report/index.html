@@ -223,8 +223,9 @@ html{scroll-behavior:smooth}.page{scroll-margin-top:70px}
   .wrap{max-width:none!important;padding:0!important;margin:0!important}
   .wrap>*:not(#pages){display:none!important}
   /* Every browser keeps its own paper margins (iPhone/iPad Safari ignores margin:0), so a full 11in page spilled its
-     footer onto a second sheet. Shrink the whole page to fit inside half-inch margins instead: same layout, 85% size, centered. */
-  .page{box-shadow:none;margin:0;width:8.5in;height:11in;min-height:11in;overflow:hidden;zoom:.85;margin:0 auto;break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}
+     footer onto a second sheet. Shrink the whole page to fit inside half-inch margins instead: same layout, 85% size, centered.
+     11.5in tall at 85% = 9.8in, so the page number sits near the bottom margin with a little slack for Safari's own margins. */
+  .page{box-shadow:none;margin:0;width:8.5in;height:11.5in;min-height:11.5in;overflow:hidden;zoom:.85;padding-bottom:.2in;margin:0 auto;break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}
   .page:last-child{break-after:auto}
   .noprint,.slotbar,.addslot,.x{display:none!important}
   .ed:empty::before{content:""}
@@ -495,7 +496,7 @@ function pages(){
   }
   // photos 4/page
   chunk(listIds('photos').filter(id=>!PRINT||IMG[id]),4,!PRINT).forEach((ids,k,arr)=>pg(k===0?(PRE?'Site Photos':'Site Photo'):'',`<div class="g2 phg">${ids.map(id=>id?slot(id,'',{list:'J|photos'}):'').join('')}</div>${k===arr.length-1?addBtn('photos','Add photo'):''}`,{title:k===0?(PRE?'SITE PHOTOS':'SITE PHOTO'):''}));
-  pg('FCC License',slot('keep_fcc','',{nocap:1,page:1})+(PRINT?'':'<p class="tip noprint">Your FCC license. Add it once, it stays for every report.</p>'),{title:'FCC LICENSE'});
+  if(!PRINT||IMG.keep_fcc)pg('FCC License',slot('keep_fcc','',{nocap:1,page:1})+(PRINT?'':'<p class="tip noprint">Your FCC license. Add it once, it stays for every report.</p>'),{title:'FCC LICENSE'});
   const certs=listIds('certs',1);(certs.length?certs:(PRINT?[]:[null])).forEach((id,k,arr)=>pg(k===0?(PRE?'Certifications':'Manufacturer Certifications'):'',(id?slot(id,'',{nocap:1,page:1,list:'C|certs'}):'<p class="tip noprint">Your manufacturer training certificates (Fiplex, Comba, ADRF…). Add them once, they stay for every report.</p>')+(k===arr.length-1?addBtn('certs','Add certificate',1):''),{title:k===0?(PRE?'CERTIFICATIONS':'MANUFACTURER CERTIFICATIONS'):''}));
   return P;
 }
