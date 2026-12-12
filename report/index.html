@@ -206,7 +206,7 @@ footer{font-size:13px;color:var(--muted);margin-top:20px}
 .addslot{color:var(--blue);font-size:13px;border:1px dashed var(--blue);border-radius:8px;padding:6px 12px;margin:8px auto;display:inline-block}
 .x{color:#999;font-size:16px}
 #bulk .bulkl{text-align:left;max-width:640px;margin:6px auto 10px;padding-left:20px;font-size:13px;line-height:1.5}#bulk .bulkl li{margin:3px 0}.cvimp{text-align:center;margin:0 0 12px;padding:10px;border:2px dashed #1B5E9E;border-radius:10px;background:#eef4fb}.cvimp .tip{margin:6px auto 0}
-.po{text-align:left;font-size:13.5px;line-height:1.5;max-width:6.6in;margin:0 auto}.po p{margin:0 0 12px}.po .sig{margin-top:20px}.si1{width:70%}.si1 td{text-align:left;padding:10px 12px}.ci{width:70%}.ci td{text-align:left}.lbl[contenteditable]{cursor:text}.lbl[contenteditable]:hover,.lbl[contenteditable]:focus{outline:1px dashed #1B5E9E;outline-offset:1px}
+.po{text-align:left;font-size:13.5px;line-height:1.5;max-width:6.6in;margin:0 auto}.po p{margin:0 0 12px}.po .sig{margin-top:20px}.si1{width:70%}.si1 td{text-align:left;padding:10px 12px}.ci{width:70%}.ci td{text-align:left}.page{position:relative}.pgx{position:absolute;top:-30px;right:0;z-index:3;font:600 12.5px var(--sans,system-ui);padding:3px 10px;border-radius:6px;border:1px solid #c9c9c9;background:#fff;color:#555;cursor:pointer}.pgx:hover,.pgx:focus{opacity:1;color:#b42318;border-color:#b42318}.page.gone{min-height:0!important;height:auto!important;padding:14px 24px!important}.lbl[contenteditable]{cursor:text}.lbl[contenteditable]:hover,.lbl[contenteditable]:focus{outline:1px dashed #1B5E9E;outline-offset:1px}
 .tip{font-size:12px;color:#6b7785;font-style:italic;margin:6px auto;max-width:6in}
 #toc .tl{color:#111;text-decoration:none;display:flex;align-items:baseline;gap:6px;text-align:left;font-size:12.5px;margin:6px 0}
 #toc a.tl:hover span:first-child{color:var(--blue);text-decoration:underline}
@@ -618,10 +618,21 @@ function gain(i,b){
   return G;
 }
 
+// any page can be left out of the report: × on the page, "Put it back" on the stub left in its place
+function leaveOut(P0){J.hide=J.hide||{};let cur='',n=0;const nHid=Object.keys(J.hide).length;
+  // pass 1: a stable id for every page (section name + page number within it)
+  P0.forEach((p,k)=>{if(p.sec){cur=p.sec;n=0}else n++;p._n=n;p._sec=cur;if(!p.cls.includes('ctl'))p.key=k===0?'Cover|0':(cur||'Page')+'|'+n});
+  // pass 2: drop what's left out; a section whose first page is out keeps its heading and TOC line on its next page
+  const out=[];let carry=null;
+  P0.forEach(p=>{if(p.sec)carry=null;
+    if(!p.key||!J.hide[p.key]){if(carry&&!p.sec&&p._sec===carry.sec&&!p.cls.includes('ctl')){p.sec=carry.sec;p.title=p.title||carry.title;carry=null}out.push(p);return}
+    if(p.sec)carry={sec:p.sec,title:p.title};
+    if(!PRINT)out.push({sec:'',title:'',cls:'ctl gone',body:`<div class="cvctl noprint"><p class="tip"><b>Left out:</b> ${esc((p.title||p._sec||'Page').replace(/\b\w+/g,w=>w[0].toUpperCase()+w.slice(1).toLowerCase()))}${p._n?' (page '+(p._n+1)+')':''}</p><button class="addslot" data-unhide="${esc(p.key)}">Put it back</button>${nHid>1?' <button class="addslot" data-unhide="*">Put all pages back</button>':''}</div>`})});
+  return out}
 function render(){
   const ae=document.activeElement;let fk=null;if(ae&&ae.dataset){for(const k of ['e','gn','cap','eq','al']){if(ae.dataset[k]){fk=`[data-${k}="${ae.dataset[k]}"]`;break}}}
-  RENDERING=true;const P=pages();let nn=0;P.forEach(p=>{p.no=p.cls.includes('ctl')?0:++nn});const total=nn;
-  $('pages').innerHTML=P.map((p,k)=>`<section class="page ${p.cls}" id="pg-${p.no}"><header class="rhead"><img class="banner" src="${IMG.keep_banner?IMG.keep_banner.url:'banner.png'}" alt=""></header>${p.title?`<h2 class="pt">${esc(p.title)}</h2>`:''}<div class="pb">${p.body}</div><footer class="pf">Page ${p.no} of ${total}</footer></section>`).join('');
+  RENDERING=true;const P=leaveOut(pages());let nn=0;P.forEach(p=>{p.no=p.cls.includes('ctl')?0:++nn});const total=nn;
+  $('pages').innerHTML=P.map((p,k)=>`<section class="page ${p.cls}" id="pg-${p.no}">${!PRINT&&p.key?`<button class="pgx noprint" data-hide="${esc(p.key)}" title="Leave this page out of the report">× Leave out</button>`:''}<header class="rhead"><img class="banner" src="${IMG.keep_banner?IMG.keep_banner.url:'banner.png'}" alt=""></header>${p.title?`<h2 class="pt">${esc(p.title)}</h2>`:''}<div class="pb">${p.body}</div><footer class="pf">Page ${p.no} of ${total}</footer></section>`).join('');
   labels();
   // TOC
   const secs=[];P.forEach((p,k)=>{if(p.sec&&k>1)secs.push([p.sec,p.no])});
@@ -678,6 +689,8 @@ document.addEventListener('click',async e=>{const t=e.target;
   if(t.dataset.cvadd){const a=getP(t.dataset.cvadd);a.push(t.dataset.cvadd.endsWith('area')||t.dataset.cvadd.endsWith('grids')?{g:'1'}:{});save();render();return}
   if(t.dataset.cvfloor){const cv=covData();if(t.dataset.cvfloor==='add')cv.floors.push(newFloor(cv.floors.length));else cv.floors.pop();save();render();return}
   if(t.dataset.eqadd){J.eq.push(['','']);save();render();return}
+  if(t.dataset.hide){J.hide=J.hide||{};J.hide[t.dataset.hide]=1;save();render();return}
+  if(t.dataset.unhide){if(t.dataset.unhide==='*')J.hide={};else delete J.hide[t.dataset.unhide];save();render();return}
   if(t.dataset.isum){const [a,k]=t.dataset.isum.split('.');if(a==='add')J.isumN=Math.max(1,J.isumN||1)+1;else{const n=Math.max(1,J.isumN||1);for(let i=+k;i<n-1;i++)['f','r','s'].forEach(c=>{J.ov['is'+i+'_'+c]=J.ov['is'+(i+1)+'_'+c];});['f','r','s'].forEach(c=>delete J.ov['is'+(n-1)+'_'+c]);J.isumN=n-1}save();render();return}
   if(t.dataset.eqdel){J.eq.splice(+t.dataset.eqdel,1);save();render();return}
 });
