@@ -206,7 +206,7 @@ footer{font-size:13px;color:var(--muted);margin-top:20px}
 .addslot{color:var(--blue);font-size:13px;border:1px dashed var(--blue);border-radius:8px;padding:6px 12px;margin:8px auto;display:inline-block}
 .x{color:#999;font-size:16px}
 #bulk .bulkl{text-align:left;max-width:640px;margin:6px auto 10px;padding-left:20px;font-size:13px;line-height:1.5}#bulk .bulkl li{margin:3px 0}.cvimp{text-align:center;margin:0 0 12px;padding:10px;border:2px dashed #1B5E9E;border-radius:10px;background:#eef4fb}.cvimp .tip{margin:6px auto 0}
-.po{text-align:left;font-size:13.5px;line-height:1.5;max-width:6.6in;margin:0 auto}.po p{margin:0 0 12px}.po .sig{margin-top:20px}.si1{width:70%}.si1 td{text-align:left;padding:10px 12px}.ci{width:70%}.ci td{text-align:left}.page{position:relative}.pgx{position:absolute;top:-30px;right:0;z-index:3;font:600 12.5px var(--sans,system-ui);padding:3px 10px;border-radius:6px;border:1px solid #c9c9c9;background:#fff;color:#555;cursor:pointer}.pgx:hover,.pgx:focus{opacity:1;color:#b42318;border-color:#b42318}.page.gone{min-height:0!important;height:auto!important;padding:14px 24px!important}.lbl[contenteditable]{cursor:text}.lbl[contenteditable]:hover,.lbl[contenteditable]:focus{outline:1px dashed #1B5E9E;outline-offset:1px}
+.po{text-align:left;font-size:13.5px;line-height:1.5;max-width:6.6in;margin:0 auto}.po p{margin:0 0 12px}.po .sig{margin-top:20px}.si1{width:70%}.si1 td{text-align:left;padding:10px 12px}.ci{width:70%}.ci td{text-align:left}.page{position:relative}.pgx{position:absolute;top:-30px;right:0;z-index:3;font:600 12.5px var(--sans,system-ui);padding:3px 10px;border-radius:6px;border:1px solid #c9c9c9;background:#fff;color:#555;cursor:pointer}.pgx:hover,.pgx:focus{opacity:1;color:#b42318;border-color:#b42318}.page.gone{min-height:0!important;height:auto!important;padding:14px 24px!important}.phg.sq{gap:.22in .25in}.phg.sq .slot{margin:0;border:0}.phg.sq .slot:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - .125in)}.phg.sq .drop{aspect-ratio:1/1;min-height:0!important;height:auto;padding:8px;background:#fff;border:1.5px solid #1B5E9E}.phg.sq .drop img{width:100%;height:100%;max-height:none!important;object-fit:contain}.phg.sq .drop:not(:has(img)){background:repeating-linear-gradient(45deg,#fafafa 0 10px,#f1f4f7 10px 20px);border:2px dashed #b8c4cf}.lbl[contenteditable]{cursor:text}.lbl[contenteditable]:hover,.lbl[contenteditable]:focus{outline:1px dashed #1B5E9E;outline-offset:1px}
 .tip{font-size:12px;color:#6b7785;font-style:italic;margin:6px auto;max-width:6in}
 #toc .tl{color:#111;text-decoration:none;display:flex;align-items:baseline;gap:6px;text-align:left;font-size:12.5px;margin:6px 0}
 #toc a.tl:hover span:first-child{color:var(--blue);text-decoration:underline}
@@ -287,9 +287,10 @@ function defaults(){
   if(!J.eq)J.eq=[['Signal Booster',''],['Battery Backup Unit',''],['Donor Antenna',''],['Service Antenna','']];
   if(!J.lists.cov)J.lists.cov=[];if(!J.lists.gui)J.lists.gui=[];if(!C.lists.certs)C.lists.certs=[];
   if(!J.lists.meas){J.lists.meas=[];const nb=Math.max(1,BANDS().length);for(let i=0;i<nb;i++)['donor:Donor Signal','dlout:Downlink Output','isodl:System Isolation - Downlink','isoul:System Isolation - Uplink','ulout:Uplink Output','spur:Uplink Spurious Emissions','noiseon:Uplink Quiescent Noise - RF On','noiseoff:Uplink Quiescent Noise - RF Off'].forEach(x=>{const [k,c]=x.split(':');const id=`m${i}_${k}`;J.lists.meas.push(id);if(J.cap[id]==null)J.cap[id]=(nb>1&&BANDS()[i]?BANDS()[i].name+' ':'')+c})}
-  if(PRE&&!J.lists.photos){J.lists.photos=[];J.photoV=2}
+  // pretest: four empty photo squares to start, more with + Add photo
+  if(PRE&&(!J.lists.photos||(J.photoV===2&&!J.lists.photos.length))){J.lists.photos=[0,1,2,3].map(i=>'photos_p'+i);J.photoV=3}
   if(!J.lists.photos){J.lists.photos=[];PHOTOS.forEach((c,i)=>{const id='ph'+i;J.lists.photos.push(id);if(J.cap[id]==null)J.cap[id]=c})}
-  if(J.lists.photos&&J.photoV!==2){const have=J.lists.photos.map(id=>(J.cap[id]||'').toLowerCase());PHOTOS.forEach((c,i)=>{if(c==='Floor Photo'||!have.includes(c.toLowerCase())){const id='ph2_'+i;if(!J.lists.photos.includes(id)){J.lists.photos.push(id);J.cap[id]=c}}});J.photoV=2}
+  if(!PRE&&J.lists.photos&&J.photoV!==2){const have=J.lists.photos.map(id=>(J.cap[id]||'').toLowerCase());PHOTOS.forEach((c,i)=>{if(c==='Floor Photo'||!have.includes(c.toLowerCase())){const id='ph2_'+i;if(!J.lists.photos.includes(id)){J.lists.photos.push(id);J.cap[id]=c}}});J.photoV=2}
   if(SRC&&SRC.site){const s=SRC.site;if(!J.site&&s.name)J.site=s.name;if(!J.date&&s.date)J.date=s.date;if(!C.tester&&s.tech)C.tester=s.tech}
 }
 defaults();
@@ -495,7 +496,7 @@ function pages(){
   chunk(listIds('meas').filter(id=>!PRINT||IMG[id]),2,!PRINT).forEach((ids,k,arr)=>pg(k===0?'BDA Measurements Screenshots':'',`<div class="g1">${ids.map(id=>id?measBox(id,bs):'').join('')}</div>${k===arr.length-1?addBtn('meas','Add measurement screenshot'):''}`,{title:k===0?'BDA MEASUREMENTS SCREENSHOTS':''}));
   }
   // photos 4/page
-  chunk(listIds('photos').filter(id=>!PRINT||IMG[id]),4,!PRINT).forEach((ids,k,arr)=>pg(k===0?(PRE?'Site Photos':'Site Photo'):'',`<div class="g2 phg">${ids.map(id=>id?slot(id,'',{list:'J|photos'}):'').join('')}</div>${k===arr.length-1?addBtn('photos','Add photo'):''}`,{title:k===0?(PRE?'SITE PHOTOS':'SITE PHOTO'):''}));
+  chunk(listIds('photos').filter(id=>!PRINT||IMG[id]),4,!PRINT).forEach((ids,k,arr)=>pg(k===0?(PRE?'Site Photos':'Site Photo'):'',`<div class="g2 phg${PRE?' sq':''}">${ids.map(id=>id?slot(id,'',{list:'J|photos',nocap:PRE}):'').join('')}</div>${k===arr.length-1?addBtn('photos','Add photo'):''}`,{title:k===0?(PRE?'SITE PHOTOS':'SITE PHOTO'):''}));
   if(!PRINT||IMG.keep_fcc)pg('FCC License',slot('keep_fcc','',{nocap:1,page:1})+(PRINT?'':'<p class="tip noprint">Your FCC license. Add it once, it stays for every report.</p>'),{title:'FCC LICENSE'});
   const certs=listIds('certs',1);(certs.length?certs:(PRINT?[]:[null])).forEach((id,k,arr)=>pg(k===0?(PRE?'Certifications':'Manufacturer Certifications'):'',(id?slot(id,'',{nocap:1,page:1,list:'C|certs'}):'<p class="tip noprint">Your manufacturer training certificates (Fiplex, Comba, ADRF…). Add them once, they stay for every report.</p>')+(k===arr.length-1?addBtn('certs','Add certificate',1):''),{title:k===0?(PRE?'CERTIFICATIONS':'MANUFACTURER CERTIFICATIONS'):''}));
   return P;
@@ -721,11 +722,12 @@ async function bulkAdd(files){let m=0,x=0,g=0,ph=0,sp=0,pm=0;
     if(!id&&!PRE&&/(^|_)GUI(_|$|\d)/.test(n)){id=freeIn('gui')||(()=>{const i='gui_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);J.lists.gui.push(i);return i})();g++}
     if(!id)for(const [re,k] of SPOT)if((!PRE||k==='cover')&&re.test(n)&&!IMG[k]){id=k;sp++;break}
     if(!id&&!PRE&&MEASW.test(n)){id='meas_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);J.lists.meas.push(id);J.cap[id]=f.name.replace(/\.[^.]+$/,'').replace(/_/g,' ');x++}
+    if(!id&&PRE){id=freeIn('photos')||(()=>{const i='photos_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);J.lists.photos.push(i);return i})();ph++}
     if(!id){const c=capFrom(f.name),nc=norm(c);const nb=nc.replace(/\d+$/,'');const hit=nc&&(J.lists.photos.find(i=>!IMG[i]&&norm(J.cap[i])===nc)||(nb&&nb!==nc&&J.lists.photos.find(i=>!IMG[i]&&norm(J.cap[i])===nb)));
       if(hit){id=hit;pm++}else{id='photos_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);J.lists.photos.push(id);J.cap[id]=c;ph++}}
     await setImg(id,f)}
   save();render();for(const id of J.lists.meas)if(IMG[id]&&MKIND[KIND(id).k]&&!(J.mval||{})[id])await readShot(id);
-  const parts=[];if(m)parts.push(`${m} Anritsu screenshot${m===1?'':'s'} matched`);if(x)parts.push(`${x} more added to BDA Measurements`);if(g)parts.push(`${g} GUI screenshot${g===1?'':'s'}`);if(sp)parts.push(`${sp} into named boxes (headend, map, cover)`);if(pm)parts.push(`${pm} site photo${pm===1?'':'s'} matched to their box`);if(ph)parts.push(`${ph} new site photo${ph===1?'':'s'} added at the end`);
+  const parts=[];if(m)parts.push(`${m} Anritsu screenshot${m===1?'':'s'} matched`);if(x)parts.push(`${x} more added to BDA Measurements`);if(g)parts.push(`${g} GUI screenshot${g===1?'':'s'}`);if(sp)parts.push(`${sp} into named boxes (headend, map, cover)`);if(pm)parts.push(`${pm} site photo${pm===1?'':'s'} matched to their box`);if(ph)parts.push(PRE?`${ph} site photo${ph===1?'':'s'}`:`${ph} new site photo${ph===1?'':'s'} added at the end`);
   toast(parts.length?parts.join(', ')+'.':'No pictures found. Use .jpg or .png files.')}
 $('bulkbtn').onclick=()=>$('bulkin').click();$('bulkin').onchange=async()=>{await bulkAdd([...$('bulkin').files]);$('bulkin').value=''};
 $('bannerbtn').onclick=()=>{target='keep_banner';picker.click()};
