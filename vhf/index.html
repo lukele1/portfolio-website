@@ -205,7 +205,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
   #step-4 table.grid tr:first-child,#step-0B table.grid tr:first-child{display:none}
   #step-4 table.grid tr,#step-0B table.grid tr{display:grid;gap:6px 8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:end}
   #step-4 table.grid tr{grid-template-columns:1fr 76px 36px;grid-template-areas:"f c x" "p s s"}
-  #step-0B table.grid tr{grid-template-columns:1fr 1fr 36px;grid-template-areas:"a l x" "r o o"}
+  #step-0B table.grid tr{grid-template-columns:1fr 1fr 36px;grid-template-areas:"a l x" "r h h" "o o o"}
   #step-4 table.grid td,#step-0B table.grid td{border:0;padding:0;display:flex;flex-direction:column;gap:3px;min-width:0}
   #step-4 table.grid td::before,#step-0B table.grid td::before{font-size:12px;color:var(--muted)}
   #step-4 td:nth-child(1){grid-area:f}#step-4 td:nth-child(1)::before{content:"DL freq (MHz)"}
@@ -216,8 +216,9 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
   #step-0B td:nth-child(1){grid-area:a}#step-0B td:nth-child(1)::before{content:"Antenna"}
   #step-0B td:nth-child(2){grid-area:l}#step-0B td:nth-child(2)::before{content:"Floor / area"}
   #step-0B td:nth-child(3){grid-area:r}#step-0B td:nth-child(3)::before{content:"PCTEL read (dBm)"}
-  #step-0B td:nth-child(4){grid-area:o;justify-content:flex-end}#step-0B td:nth-child(4)::before{content:"DAS loss"}
-  #step-0B td:nth-child(5){grid-area:x;align-self:center}
+  #step-0B td:nth-child(4){grid-area:h}#step-0B td:nth-child(4)::before{content:"Ceiling (ft)"}
+  #step-0B td:nth-child(5){grid-area:o;justify-content:flex-end}#step-0B td:nth-child(5)::before{content:"DAS loss"}
+  #step-0B td:nth-child(6){grid-area:x;align-self:center}
 }
 
 .why{font-size:13.5px;color:var(--muted);margin:-2px 0 10px;border-left:3px solid var(--accent);padding:2px 0 2px 10px}
@@ -251,7 +252,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <header>
   <h1>BDA Setting Gain · VHF</h1>
   <p class="sheettype">Worksheet: <b>VHF, shared antennas</b> <a href="../commission/">Change type</a></p>
-                                        <p>Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
+                                            <p>Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
   <button type="button" id="mkreport" class="primary">Make report</button>
@@ -476,7 +477,7 @@ function render(){
     `<div class="fields">${fld('rlDonor','Donor line return loss (dB)','−18')}${fld('rlDas','DAS line return loss (dB)','−16')}</div>`+
     `<p class="note">Pass: the trace stays below −12 dB across the band. A spike on DTF at 140 ft means a bad connector, kink or water about 140 ft down the cable.</p>`,'BDA OFF'));
 
-  const antRows=S.ants.map((a,i)=>`<tr><td><input data-k="ants.${i}.id" value="${a.id??''}" placeholder="A${i+1}" style="font-family:var(--sans)"></td><td><input data-k="ants.${i}.fl" value="${a.fl??''}" placeholder="Floor" style="font-family:var(--sans)"></td><td><input data-k="ants.${i}.r" value="${a.r??''}" inputmode="decimal" placeholder="−65"></td><td class="out" data-ant="${i}">—</td><td><button class="x" data-del="ants.${i}" aria-label="Remove antenna">×</button></td></tr>`).join('');
+  const antRows=S.ants.map((a,i)=>`<tr><td><input data-k="ants.${i}.id" value="${a.id??''}" placeholder="A${i+1}" style="font-family:var(--sans)"></td><td><input data-k="ants.${i}.fl" value="${a.fl??''}" placeholder="Floor" style="font-family:var(--sans)"></td><td><input data-k="ants.${i}.r" value="${a.r??''}" inputmode="decimal" placeholder="−65"></td><td><input data-k="ants.${i}.h" value="${a.h??''}" inputmode="decimal" placeholder="10" aria-label="Ceiling height (ft)"></td><td class="out" data-ant="${i}">—</td><td><button class="x" data-del="ants.${i}" aria-label="Remove antenna">×</button></td></tr>`).join('');
   H.push(card('0B','Antenna verification',
     `<p class="use"><b>Use:</b> Anritsu (or a signal generator) to inject + the <b>PCTEL</b> to read at each antenna. Proves every service antenna is connected and radiating, and gives you real DAS loss.</p>`+
     hook('Hook up',[`At the head end: Anritsu ${P('Sig gen out')} (or the signal generator OUT) → the <b>DAS</b> cable, still unhooked from the BDA ${P('DAS / Server')} port.`,
@@ -484,11 +485,11 @@ function render(){
     hook('Walk it with the PCTEL',[`Set the PCTEL to scan that same test frequency.`,
       `Take it to each service antenna and hold the PCTEL antenna <b>right at the antenna</b> if you can reach it (or straight under it). Same spot and distance every time.`,
       `Write down the reading for each antenna in the table below.`,
-      `A reading way lower than the others, or nothing at all = bad connector, wrong tap, crushed cable or a dead antenna on that run. Fix it before you go on.`])+`<div class="how" style="margin-top:10px"><b>Where to stand for each reading</b><ul class="ins"><li><b>Straight under the antenna</b>, PCTEL at chest height. Same spot under every antenna.</li><li><b>Same distance every time.</b> On a normal ceiling that's just standing under it (about 8 to 10 ft). On a high ceiling, a lift or a ladder, write the distance in the Floor / area box (example: "Hall B, 25 ft").</li><li><b>Clear line to the antenna.</b> Don't stand behind a column, a rack, ductwork or a beam, and keep the PCTEL off your body and away from metal walls.</li><li><b>Not between two antennas.</b> Halfway between, you're reading both. Right under one, that one wins by a lot.</li><li><b>Let it settle</b> a few seconds and take the average, not a single jumpy number.</li><li><b>Walking the live control channel instead of injecting?</b> Same rules. Skip the Injected box and the DAS loss column, and just compare the antennas to each other. Expect about −45 to −60 right under a working antenna.</li></ul></div>`+
+      `A reading way lower than the others, or nothing at all = bad connector, wrong tap, crushed cable or a dead antenna on that run. Fix it before you go on.`])+`<div class="how" style="margin-top:10px"><b>Where to stand for each reading</b><ul class="ins"><li><b>Straight under the antenna</b>, PCTEL at chest height. Same spot under every antenna.</li><li><b>Same distance every time.</b> Standing under it at chest height is fine on any ceiling. Type each antenna's <b>ceiling height</b> in the Ceiling box: a 30 ft warehouse antenna reads about 10 to 13 dB lower than a 10 ft office one, and the sheet takes that out so the DAS loss still lines up. On a lift or ladder? Change <b>PCTEL height</b>.</li><li><b>Clear line to the antenna.</b> Don't stand behind a column, a rack, ductwork or a beam, and keep the PCTEL off your body and away from metal walls.</li><li><b>Not between two antennas.</b> Halfway between, you're reading both. Right under one, that one wins by a lot.</li><li><b>Let it settle</b> a few seconds and take the average, not a single jumpy number.</li><li><b>Walking the live control channel instead of injecting?</b> Same rules. Skip the Injected box and the DAS loss column, and just compare the antennas to each other. Expect about −45 to −60 right under a working antenna.</li></ul></div>`+
     how('Anritsu settings',[['Mode','CW Signal Generator (turn sig-gen ON)'],['Output level','0.0 dBm (the Anritsu tops out here; for +10 dBm use a signal generator)'],['Frequency','Unused test frequency in band'],['Coupling','RX/TX coupling on, if your model has it']])+
-    `<div class="fields">${fld('antinj','Injected (dBm)','0')}</div>`+
-    `<div class="tw"><table class="grid"><tr><th>Antenna</th><th>Floor / area</th><th>PCTEL read (dBm)</th><th>DAS loss ≈ injected − read − 30</th><th></th></tr>${antRows}</table></div><button class="add" data-add="ants">+ Add antenna</button>`+
-    `<p class="note">Rule of thumb right at the antenna: reading ≈ 0 − DAS loss − 30, so most land around −55 to −75. All the antennas should be close to each other. Around −90 to −100 means a problem on that run. The worst antenna's DAS loss can go straight into step 7.</p>`,'BDA OFF'));
+    `<div class="fields">${fld('antinj','Injected (dBm)','0')}${fld('pcth','PCTEL height (ft)','4')}${fld('antf','Test freq (MHz)',GUIDE.TESTF[B.key].dl)}</div>`+
+    `<div class="tw"><table class="grid"><tr><th>Antenna</th><th>Floor / area</th><th>PCTEL read (dBm)</th><th>Ceiling (ft)</th><th>DAS loss ≈ injected − read − air</th><th></th></tr>${antRows}</table></div><button class="add" data-add="ants">+ Add antenna</button>`+
+    `<p class="note">Air loss is figured from the ceiling height minus the PCTEL height at the test frequency (about 35 dB at 10 ft, 48 dB at 30 ft for 700). Ceiling left blank uses 30 dB, like reading right at the antenna. Compare the <b>DAS loss</b> column, not the raw reads: a 30 ft antenna and a 10 ft antenna on the same run should land close. DAS loss over 60 dB means a problem on that run. The worst antenna's DAS loss can go straight into step 7.</p>`,'BDA OFF'));
 
   H.push(card(1,'Isolation and max gain',
     `<p class="use"><b>Use:</b> Anritsu signal generator + RF In. <b>BDA RF off</b> or both cables unhooked.</p>`+
@@ -605,7 +606,7 @@ function setV(id,cls,txt){const e=$('v-'+id);if(!e)return;e.className='verdict '
 function update(){
   const o=calc(S.s,S.chans,S.ants,BAND);GUIDE.sgUpd&&GUIDE.sgUpd([{key:'s',s:S.s,chans:S.chans,o,B:BAND}]);try{const r=JSON.parse(localStorage.getItem('report-src')||'null');const n=RSRC();if(r&&r.page===n.page)localStorage.setItem('report-src',JSON.stringify(Object.assign(n,{when:r.when})))}catch(e){}
   document.querySelectorAll('[data-o]').forEach(e=>{const k=e.dataset.o;const v=k==='nch'?(o.nch||null):o[k];e.textContent=isN(v)?(k==='nch'?String(v):f1(v)):'—'});
-  document.querySelectorAll('[data-ant]').forEach(e=>{const r=num(S.ants[+e.dataset.ant].r);if(!isN(r)){e.textContent='—';e.style.color='';return}const ij=num(S.s.antinj)??0;const d=ij-r-30;e.textContent=f1(d)+' dB'+(r<ij-90?' ✗ check this run':' ✓');e.style.color=r<(num(S.s.antinj)??0)-90?'var(--bad)':'var(--ok)'});
+  document.querySelectorAll('[data-ant]').forEach(e=>{const A=S.ants[+e.dataset.ant];const r=num(A.r);if(!isN(r)){e.textContent='—';e.style.color='';return}const ij=num(S.s.antinj)??0;const a=GUIDE.air(A.h,S.s.pcth,num(S.s.antf)??+GUIDE.TESTF[BAND.key].dl);const d=ij-r-a;const bad=d>60;e.textContent=f1(d)+' dB'+(String(A.h??'').trim()?' (air '+f1(a)+')':'')+(bad?' ✗ check this run':' ✓');e.style.color=bad?'var(--bad)':'var(--ok)'});
   if(isN(o.iso)) setV('iso',o.iso>=80?'ok':'warn',o.iso>=80?`No gain, DL or UL, can go above ${f1(o.mg)} dB.`:`Only ${f1(o.mg)} dB of gain allowed. Check donor placement before going on.`); else setV('iso','na','Type the injected level and at least one read.');
   if(isN(o.tp)) setV('tp',Math.abs(o.tp)<=2?'ok':'bad',Math.abs(o.tp)<=2?`Within 2 dB (${f1(o.tp)}). Reading, pad value and GUI agree.`:`${f1(o.tp)} dB off. Check connectors, the pad value, or that both are the same channel.`); else setV('tp','na','Optional: compare the Anritsu cable reading to the GUI on the same channel.');
   if(isN(o.tp2)) setV('tp2',Math.abs(o.tp2)<=2?'ok':'bad',Math.abs(o.tp2)<=2?`Within 2 dB (${f1(o.tp2)}). The GUI reads right on the weak end too.`:`${f1(o.tp2)} dB off. Check the connector, the loss-after number, or that both are the same channel. Voice channel? Use Max Hold.`); else setV('tp2','na','Optional: the same check on the weakest channel.');

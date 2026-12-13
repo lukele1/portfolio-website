@@ -160,7 +160,10 @@
   optApply();
   document.addEventListener('DOMContentLoaded', () => { optPanel(); new MutationObserver(() => optPanel()).observe(document.body, { childList: true, subtree: true }); });
 
-  window.GUIDE = { opts, start, sweep, testDL, ulmax, gain, sg, sgUpd, sgSug, TESTF, SPLIT: { split: true } };
+  // free-space loss from the ceiling antenna down to the PCTEL. Blank ceiling = old 30 dB rule (right at the antenna).
+  const nn = v => { const x = parseFloat(String(v ?? '').replace(/[−–]/g, '-')); return isFinite(x) ? x : null; };
+  const air = (ceil, pct, f) => { const c = nn(ceil); if (c == null) return 30; const p = nn(pct) ?? 4; const ft = Math.max(c - p, 1); const fm = nn(f) || 800; return 20 * Math.log10(ft * 0.3048) + 20 * Math.log10(fm) - 27.55; };
+  window.GUIDE = { air, opts, start, sweep, testDL, ulmax, gain, sg, sgUpd, sgSug, TESTF, SPLIT: { split: true } };
 
   // styles for the bits the worksheets don't already have
   const css = document.createElement('style');

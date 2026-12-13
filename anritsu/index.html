@@ -205,7 +205,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
   #step-4 table.grid tr:first-child,#step-0B table.grid tr:first-child{display:none}
   #step-4 table.grid tr,#step-0B table.grid tr{display:grid;gap:6px 8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:end}
   #step-4 table.grid tr{grid-template-columns:1fr 76px 36px;grid-template-areas:"f c x" "p s s"}
-  #step-0B table.grid tr{grid-template-columns:1fr 1fr 36px;grid-template-areas:"a l x" "r o o"}
+  #step-0B table.grid tr{grid-template-columns:1fr 1fr 36px;grid-template-areas:"a l x" "r h h" "o o o"}
   #step-4 table.grid td,#step-0B table.grid td{border:0;padding:0;display:flex;flex-direction:column;gap:3px;min-width:0}
   #step-4 table.grid td::before,#step-0B table.grid td::before{font-size:12px;color:var(--muted)}
   #step-4 td:nth-child(1){grid-area:f}#step-4 td:nth-child(1)::before{content:"DL freq (MHz)"}
@@ -216,8 +216,9 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
   #step-0B td:nth-child(1){grid-area:a}#step-0B td:nth-child(1)::before{content:"Antenna"}
   #step-0B td:nth-child(2){grid-area:l}#step-0B td:nth-child(2)::before{content:"Floor / area"}
   #step-0B td:nth-child(3){grid-area:r}#step-0B td:nth-child(3)::before{content:"PCTEL read (dBm)"}
-  #step-0B td:nth-child(4){grid-area:o;justify-content:flex-end}#step-0B td:nth-child(4)::before{content:"DAS loss"}
-  #step-0B td:nth-child(5){grid-area:x;align-self:center}
+  #step-0B td:nth-child(4){grid-area:h}#step-0B td:nth-child(4)::before{content:"Ceiling (ft)"}
+  #step-0B td:nth-child(5){grid-area:o;justify-content:flex-end}#step-0B td:nth-child(5)::before{content:"DAS loss"}
+  #step-0B td:nth-child(6){grid-area:x;align-self:center}
 }
 
 .why{font-size:13.5px;color:var(--muted);margin:-2px 0 10px;border-left:3px solid var(--accent);padding:2px 0 2px 10px}
@@ -337,7 +338,7 @@ function syncNow(part){
   if(on('iso')){const inj=S.iso.dlinj??S.iso.inj;if(String(inj??'').trim()!=='')sh.inj=String(inj);if(String(S.iso.a??'').trim())bs.readA=String(S.iso.a);if(String(S.iso.b??'').trim())bs.readB=String(S.iso.b);}
   // antenna verification
   if(on('ant')){if(String(S.antinj??'').trim())sh.antinj=String(S.antinj);
-  const ants=pair?(W.sh.ants=W.sh.ants||[]):(W.ants=W.ants||[]);S.ants.forEach((a,i)=>{if(!String(a.r??'').trim()&&!String(a.id??'').trim())return;ants[i]=Object.assign(ants[i]||{},{id:a.id??'',fl:a.fl??'',r:a.r??''})});}
+  const ants=pair?(W.sh.ants=W.sh.ants||[]):(W.ants=W.ants||[]);S.ants.forEach((a,i)=>{if(!String(a.r??'').trim()&&!String(a.id??'').trim())return;ants[i]=Object.assign(ants[i]||{},{id:a.id??'',fl:a.fl??'',r:a.r??'',h:a.h??''})});}
   if(S.site&&pair){W.sh.site=W.sh.site||{};if(!W.sh.site.name)W.sh.site.name=S.site}else if(S.site&&!pair){W.site=W.site||{};if(!W.site.name)W.site.name=S.site}
   try{localStorage.setItem(LK,JSON.stringify(W))}catch(e){}
   // report: measured gain rows + max UL / noise readings
@@ -442,7 +443,7 @@ function render(){
     ex('What good looks like:',`right at the antenna, reading ≈ injected − DAS loss − 30. With 0 dBm in, most land around <b>−55 to −75</b>. With +10 in, everything reads about 10 dB stronger (−45 to −65). All the antennas close to each other (example: best −60, worst −80).`)+
     ex('One antenna way lower, or nothing:',`bad connector, wrong tap, crushed cable or a dead antenna on that run. Fix it before you move on.`)+
     `<div class="tw"><table class="grid stack"><tr><th>Injected (dBm)</th></tr><tr><td data-l="Injected (dBm)">${inp('antinj','0')}</td></tr></table></div>`+
-    table(S.ants,'ants',[{k:'id',h:'Antenna',ph:'A1',text:1},{k:'fl',h:'Floor / area',ph:'L1',text:1},{k:'r',h:'PCTEL read (dBm)',ph:'−65',neg:1},{k:'loss',h:'DAS loss ≈',out:1}],'Add antenna')+
+    table(S.ants,'ants',[{k:'id',h:'Antenna',ph:'A1',text:1},{k:'fl',h:'Floor / area',ph:'L1',text:1},{k:'r',h:'PCTEL read (dBm)',ph:'−65',neg:1},{k:'h',h:'Ceiling (ft)',ph:'10'},{k:'loss',h:'DAS loss ≈',out:1}],'Add antenna')+
     sendBtn('ant','Send antenna walk','the antenna table on the worksheet')+`<div class="sumline" data-o="antsum"></div>`,'BDA OFF'));
 
   H.push(card(5,'Output, gain step and noise (BDA on)',
@@ -503,7 +504,7 @@ function update(){
   const both=[dl,ul].filter(v=>v!=null),iso=both.length?Math.min(...both):null;
   setO('isoW',iso==null?'—':dl!=null&&ul!=null?(dl<=ul?'DL':'UL')+(Math.abs(dl-ul)<0.05?' (tie)':''):'Do the other direction too','');
   setO('iso',iso==null?'—':f1(iso),iso==null?'':iso>=60?'ok':'bad');setO('mg',iso==null?'—':f1(iso-20));
-  const ls=[];S.ants.forEach((x,i)=>{const r=num(x.r);if(r==null)return setO(`ants.${i}.loss`,'—');const ij=num(S.antinj)??0;const l=ij-r-30;ls.push(r);setO(`ants.${i}.loss`,f1(l)+' dB')});
+  const ls=[];S.ants.forEach((x,i)=>{const r=num(x.r);if(r==null)return setO(`ants.${i}.loss`,'—');const ij=num(S.antinj)??0;const c=num(x.h);const l=ij-r-(c==null?30:20*Math.log10(Math.max(c-4,1)*0.3048)+20*Math.log10({'700':772,'800':855,'UHF':460,'VHF':154}[S.band]||800)-27.55);ls.push(r);setO(`ants.${i}.loss`,f1(l)+' dB')});
   setO('antsum',ls.length>1?`Best ${f1(Math.max(...ls))}, worst ${f1(Math.min(...ls))} dBm, a ${f1(Math.max(...ls)-Math.min(...ls))} dB spread.${Math.min(...ls)<=(num(S.antinj)??0)-90?' One is 90 dB or more below what you injected, check that run.':''}`:'');
   ['gdl','gul'].forEach(k=>S[k].forEach((r,i)=>{const o=num(r.out),n2=num(r.in);setO(`${k}.${i}.g`,isN(o)&&isN(n2)?f1(o-n2)+' dB':'—')}));
   const n=num(S.noise);setO('noiseok',n==null?'—':n<-43?'Yes':'No, over the limit',n==null?'':n<-43?'ok':'bad');
