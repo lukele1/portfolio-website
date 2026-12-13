@@ -290,7 +290,7 @@ const f1 = x => isN(x) ? (Math.round(x*10)/10).toFixed(1).replace('-','−') : '
 const lowest = a => { a=a.filter(isN); return a.length?Math.min(...a):null; };
 const num = v => { if(v===''||v===null||v===undefined) return null; const n=Number(String(v).replace(/[−–]/g,'-')); return isFinite(n)?n:null; };
 /* typed once, used by both bands (physical stuff) */
-const SHK = ['donors','cap','inj','antinj','ttgt','dft','taps','th','sp','jmp','gs','N','dr','tgt','rlDonor','rlDas','gridGen','gridCrit','talk'];
+const SHK = ['donors','cap','inj','antinj','pcth','antf','ttgt','dft','taps','th','sp','jmp','gs','N','dr','tgt','rlDonor','rlDas','gridGen','gridCrit','talk'];
 const DEF = () => ({sh:{site:{},tgt:10,ants:[{},{},{}],checks:{}}, b:PAIR.bands.map(B=>({cl:B.cable,chans:[{},{},{},{}]}))});
 let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){} if(!S||!S.sh||!S.b) S=DEF();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
