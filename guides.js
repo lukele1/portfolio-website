@@ -84,7 +84,7 @@
   const sgSug = (o, dir) => { const g = dir === 'dl' ? o.dlset : o.ulset; if (nm(g) == null) return null; let t = 15; const lim = nm(dir === 'dl' ? o.ceil : o.ulmax); if (lim != null) t = Math.min(t, lim - 3); return Math.min(-30, 5 * Math.floor((t - g) / 5)); };
   const sg = (list, o) => {
     const q = pt(o), split = o && o.split;
-    const intro = `<p class="note" style="font-size:15px"><b>This step is optional. It's only for Michael Moses.</b></p><p class="why"><b>What it is:</b> you feed the BDA a known tone, read what comes out, and gain = out − in. It's the proof that the gain you set in the GUI is what the BDA really does.</p><p class="why"><b>Why:</b> the AHJ report has a Measured System Gain table, and this fills it. If measured is way off the gain you set, something's wrong: a bad pad, a wrong setting, a dead amp, or the BDA compressing because the tone was too hot.</p>`;
+    const intro = `<p class="note optnote" style="font-size:15px"><b>This step is optional. It's only for Michael Moses.</b></p><p class="why"><b>What it is:</b> you feed the BDA a known tone, read what comes out, and gain = out − in. It's the proof that the gain you set in the GUI is what the BDA really does.</p><p class="why"><b>Why:</b> the AHJ report has a Measured System Gain table, and this fills it. If measured is way off the gain you set, something's wrong: a bad pad, a wrong setting, a dead amp, or the BDA compressing because the tone was too hot.</p>`;
     const steps = box('Step by step on the Anritsu', ol([
       `<b>Make it safe.</b> BDA on, RF on. Take <b>${split ? 'all four cables' : 'both cables'} off the BDA</b> so the tone never reaches an antenna. These are real channel frequencies.`,
       `<b>Pad on.</b> ${padOn} Put the <b>30 dB pad</b> on ${P('RF In')}. Amplitude → External Loss <b>30 dB</b>. Ref Level <b>+20 dBm</b>, Atten <b>10 dB</b>.`,
@@ -173,6 +173,10 @@
   // fill the site code into every SITE_ file name on the page
   const codeInput = () => document.querySelector('input[data-k$="site.code"]');
   const fill = () => {
+    // optional steps / parts get a one-line flag at the top
+    const optTag = (el, t) => { if (!el || el.querySelector(':scope > .optnote')) return; const p = document.createElement('p'); p.className = 'note optnote'; p.style.fontSize = '15px'; p.innerHTML = '<b>' + t + '</b>'; const h = el.querySelector(':scope > h2'); h ? h.after(p) : el.prepend(p); };
+    optTag(document.getElementById('step-0B'), 'This step is optional.');
+    document.querySelectorAll('.opt-tp, .opt-xp').forEach(el => optTag(el, 'This part is optional.'));
     const v = ((codeInput() || {}).value || '').trim().toUpperCase().replace(/[^A-Z0-9-]+/g, '') || 'SITE';
     // plain-text file names (like a "Save: SITE_ISO_DL" note) become code chips too
     const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: n => /SITE_[A-Z0-9]/.test(n.nodeValue) && !n.parentElement.closest('code,script,style,textarea,input,select') ? 1 : 2 });
