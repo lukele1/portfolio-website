@@ -595,7 +595,7 @@ function render(){
 
   H.push(card(8,'DOWNLINK: what the radio inside hears',
     `<p class="use"><b>Use:</b> floor plan. Pick the weakest spot on the heat map, then the antenna closest to it. Measure straight across (air), not cable.</p>`+
-    `<div class="fields">${fld('gs','Service antenna gain (dBd)','0')}${fld('dr','Air distance to nearest antenna (ft)','40')}${fld('N','Building N','3.4',`<select data-k="s.N" id="i-s-N">${[['','Pick…'],['2.8','2.8 open warehouse'],['3.1','3.1 garage, mall'],['3.4','3.4 office, hotel'],['3.7','3.7 hospital, school'],['4.0','4.0 prison, heavy concrete']].map(([v,t])=>`<option value="${v}" ${String(S.s.N??'')===v?'selected':''}>${t}</option>`).join('')}</select>`)}</div>`+
+    `<div class="fields">${fld('gs','Service antenna gain (dBd)','0')}${fld('dr','Air distance to nearest antenna (ft)','40')}${fld('N','Building N','3.4',`<select data-k="s.N" id="i-s-N">${[['','Pick…'],['2.8','2.8 open warehouse'],['3.1','3.1 garage, mall'],['3.4','3.4 office, hotel, data center'],['3.7','3.7 hospital, school'],['4.0','4.0 prison, heavy concrete']].map(([v,t])=>`<option value="${v}" ${String(S.s.N??'')===v?'selected':''}>${t}</option>`).join('')}</select>`)}</div>`+
     eq('Indoor path loss = 32.5 + 20·log(GHz) + 10 × N × log(ft ÷ 3.28)',[['','Fixed','fixed','32.5'],['+','20·log(GHz)','calc','ghz'],['+','10 × N × log(ft ÷ 3.28)','calc','wall']],'Indoor PL (dB)','pl')+
     eq('Radio inside = Weakest out − DAS loss + Antenna gain − Indoor PL',[['','Weakest out (step 6)','calc','weakOut'],['−','DAS loss (step 7)','calc','das'],['+','Antenna gain','calc','gs'],['−','Indoor PL','calc','pl']],'Radio inside, estimate (dBm)','rxEst')+verdictBox('rx')+MEAS()));
 

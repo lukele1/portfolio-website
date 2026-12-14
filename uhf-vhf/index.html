@@ -579,7 +579,7 @@ function render(){
 
   H.push(card(8,'DOWNLINK: what the radio inside hears',
     `<p class="use"><b>Use:</b> floor plan. Pick the weakest spot on the heat map, then the antenna closest to it. Measure straight across (air), not cable.</p>`+
-    `<div class="fields">${fld('gs','Service antenna gain (dBd)','0')}${fld('dr','Air distance to nearest antenna (ft)','40')}${fld('N','Building N','3.4',0,sel('N',0,[['','Pick…'],['2.8','2.8 open warehouse'],['3.1','3.1 garage, mall'],['3.4','3.4 office, hotel'],['3.7','3.7 hospital, school'],['4.0','4.0 prison, heavy concrete']]))}</div>`+
+    `<div class="fields">${fld('gs','Service antenna gain (dBd)','0')}${fld('dr','Air distance to nearest antenna (ft)','40')}${fld('N','Building N','3.4',0,sel('N',0,[['','Pick…'],['2.8','2.8 open warehouse'],['3.1','3.1 garage, mall'],['3.4','3.4 office, hotel, data center'],['3.7','3.7 hospital, school'],['4.0','4.0 prison, heavy concrete']]))}</div>`+
     duo(i=>eq('Indoor PL = 32.5 + 20·log(GHz) + 10 × N × log(ft ÷ 3.28)',[['','Fixed','fixed','32.5'],['+','20·log(GHz)','calc','ghz'],['+','Walls / distance','calc','wall']],'Indoor PL (dB)','pl',i)+
       eq('Radio inside = Weakest out − DAS loss + Ant gain − Indoor PL',[['','Weakest out','calc','weakOut'],['−','DAS loss','calc','das'],['+','Ant gain','calc','gs'],['−','Indoor PL','calc','pl']],'Radio inside, estimate (dBm)','rxEst',i)+vbox('rx',i)+MEAS(i))));
 
