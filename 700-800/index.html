@@ -565,10 +565,10 @@ function render(){
     duo(i=>eq('DL gain needed = Target − Strongest',[['','Target out','calc','tgt'],['−','Strongest','calc','strong']],'Needed (dB)','need',i)+
       eq('DL gain to set = lowest of these',[['','Needed','calc','need'],[',','AHJ cap','calc','cap'],[',','Max gain','calc','mg']],'Set DL (dB)','dlsug',i)+
       eq('Output with that gain = Strongest + DL gain',[['','Strongest','calc','strong'],['+','DL gain','calc','dlset']],'Strongest out (dBm)','strongOut',i)+`<p class="note">Company rule of thumb: <b>+5 to +10 dBm</b> out per channel.</p>`+vbox('rt',i)+
-      `<div class="fields">${fld('dlatt','DL attenuation in GUI (dB)','0',i)}${fld('dlset','DL gain number in the GUI (optional)','blank = suggested',i)}</div>`+
-      `<p class="note">Real gain = GUI gain − GUI attenuation. Type into gain: <b data-o="${i}:dlgui">—</b> dB.</p>`+
+      `<div class="fields">${fld('dlset','DL gain number in the GUI (optional)','blank = suggested',i)}</div>`+`<details class="how"${(num(S.b[i].dlatt))?' open':''}><summary>Attenuation (most jobs: none, leave closed)</summary><div class="b"><div class="fields">${fld('dlatt','DL attenuation in GUI (dB)','0',i)}</div><p class="note">Only attenuate if the signal is too strong (the gain can't go low enough), or if there's a physical attenuator on the BDA. A pad on the donor cable is already counted in step 2, so don't add it twice. Real gain = GUI gain minus attenuation.</p></div></details>`+
+      `<p class="note">Type into gain: <b data-o="${i}:dlgui">—</b> dB.</p>`+
       eq('Weakest out = Weakest + DL gain (capped at ceiling)',[['','Weakest','calc','weak'],['+','DL gain set','calc','dlset']],'Weakest out (dBm)','weakOut',i)+vbox('dl',i))+
-    `<ul class="ins"><li>Set the DL gain for each band in the GUI, <b>then</b> turn RF on.</li><li><b>Attenuation:</b> leave it at 0. Only attenuate if the signal is too strong (the gain can't go low enough), or if there's a physical attenuator on the BDA. A pad on the donor cable is already counted in step 2, so don't add it twice.</li></ul>`));
+    `<ul class="ins"><li>Set the DL gain for each band in the GUI, <b>then</b> turn RF on.</li></ul>`));
 
   H.push(card(7,'DAS loss to the worst antenna',
     `<p class="use"><b>Use:</b> riser diagram. Follow the longest run from the BDA to the farthest antenna. The run is the same for both bands; only the cable loss per foot changes.</p>`+
@@ -593,7 +593,7 @@ function render(){
       eq('Min UL = Tower target − UL input + Loss − Donor gain + FSPL',[['','Tower target','calc','ttgt'],['−','UL input','calc','ulin'],['+','Loss','calc','loss'],['−','Donor gain','calc','gd'],['+','FSPL','calc','fspl']],'Min UL (dB)','mn',i)+
       eq('Max UL = FSPL + Loss − Donor gain − NF − 20',[['','FSPL','calc','fspl'],['+','Loss','calc','loss'],['−','Donor gain','calc','gd'],['−','NF','calc','nf'],['−','Margin','fixed','20']],'Max UL (dB)','mx',i)+
       eq('UL limit = lowest of these',[['','AHJ cap','calc','cap'],[',','Max gain','calc','mg'],[',','Max UL','calc','mx']],'Limit (dB)','lim',i)+vbox('win',i)+
-      `<div class="fields">${fld('ulatt','UL attenuation in GUI (dB)','0',i)}${fld('ulset','UL gain number in the GUI (optional)','blank = suggested',i)}</div>`+
+      `<div class="fields">${fld('ulset','UL gain number in the GUI (optional)','blank = suggested',i)}</div>`+`<details class="how"${(num(S.b[i].ulatt))?' open':''}><summary>Attenuation (most jobs: none, leave closed)</summary><div class="b"><div class="fields">${fld('ulatt','UL attenuation in GUI (dB)','0',i)}</div><p class="note">Only attenuate if the signal is too strong (the gain can't go low enough), or if there's a physical attenuator on the BDA. A pad on the donor cable is already counted in step 2, so don't add it twice. Real gain = GUI gain minus attenuation.</p></div></details>`+
       `<p class="note">Suggested real gain: <b data-o="${i}:ulsug">—</b> dB (at least 2 over min and 3 under max when it fits). Type into the GUI: <b data-o="${i}:ulgui">—</b> dB.</p>`)));
 
   H.push(card(10,'UPLINK: what the tower hears',

@@ -582,8 +582,8 @@ function render(){
     eq('DL gain needed = Target out − Strongest Power IN',[['','Target out (dBm)','in','tgt'],['−','Strongest (step 4)','calc','strong']],'Needed (dB)','need')+
     eq('DL gain to set = lowest of these three',[['','Needed','calc','need'],[',','AHJ cap','calc','cap'],[',','Max DL gain (step 1)','calc','mg']],'Set DL (dB)','dlsug')+
     eq('Output with that gain = Strongest Power IN + DL gain',[['','Strongest (step 4)','calc','strong'],['+','DL gain','calc','dlset']],'Strongest out (dBm)','strongOut')+`<p class="note">Company rule of thumb: <b>+5 to +10 dBm</b> out per channel. This shows where the gain above puts you.</p>`+verdictBox('rt')+
-    `<div class="fields">${fld('dlatt','DL attenuation in the GUI (dB)','0')}${fld('dlset','DL gain number in the GUI (optional)','blank = suggested')}</div>`+
-    `<p class="note">Type into gain: <b data-o="dlgui">—</b> dB.</p><p class="note"><b>Attenuation:</b> leave it at 0. Only attenuate if the signal is too strong (the gain can't go low enough), or if there's a physical attenuator on the BDA. A pad on the donor cable is already counted in step 2, so don't add it twice.</p>`+
+    `<div class="fields">${fld('dlset','DL gain number in the GUI (optional)','blank = suggested')}</div>`+`<details class="how"${(num(S.s.dlatt))?' open':''}><summary>Attenuation (most jobs: none, leave closed)</summary><div class="b"><div class="fields">${fld('dlatt','DL attenuation in the GUI (dB)','0')}</div><p class="note">Only attenuate if the signal is too strong (the gain can't go low enough), or if there's a physical attenuator on the BDA. A pad on the donor cable is already counted in step 2, so don't add it twice. Real gain = GUI gain minus attenuation.</p></div></details>`+
+    `<p class="note">Type into gain: <b data-o="dlgui">—</b> dB.</p>`+
     eq('Weakest channel output = Weakest Power IN + DL gain set (capped at the ceiling)',[['','Weakest (step 4)','calc','weak'],['+','DL gain set','calc','dlset']],'Weakest out (dBm)','weakOut')+
     verdictBox('dl')+`<ul class="ins"><li>Set the DL gain in the GUI, <b>then</b> turn RF on.</li></ul>`));
 
@@ -610,7 +610,7 @@ function render(){
     eq('Min UL = Tower target − UL input + Loss − Donor gain + FSPL',[['','Tower target','calc','ttgt'],['−','UL input','calc','ulin'],['+','Loss (step 2)','calc','loss'],['−','Donor gain','calc','gd'],['+','FSPL','calc','fspl']],'Min UL (dB)','mn')+
     eq('Max UL = FSPL + Loss − Donor gain − Noise figure − 20',[['','FSPL','calc','fspl'],['+','Loss','calc','loss'],['−','Donor gain','calc','gd'],['−','Noise figure','calc','nf'],['−','Margin','fixed','20']],'Max UL (dB)','mx')+
     eq('UL limit = lowest of these three',[['','AHJ cap','calc','cap'],[',','Max UL gain (step 1)','calc','mgU'],[',','Max UL','calc','mx']],'Limit (dB)','lim')+verdictBox('win')+
-    `<div class="fields">${fld('ulatt','UL attenuation in the GUI (dB)','0')}${fld('ulset','UL gain number in the GUI (optional)','blank = suggested')}</div>`+
+    `<div class="fields">${fld('ulset','UL gain number in the GUI (optional)','blank = suggested')}</div>`+`<details class="how"${(num(S.s.ulatt))?' open':''}><summary>Attenuation (most jobs: none, leave closed)</summary><div class="b"><div class="fields">${fld('ulatt','UL attenuation in the GUI (dB)','0')}</div><p class="note">Only attenuate if the signal is too strong (the gain can't go low enough), or if there's a physical attenuator on the BDA. A pad on the donor cable is already counted in step 2, so don't add it twice. Real gain = GUI gain minus attenuation.</p></div></details>`+
     `<p class="note">Suggested real gain: <b data-o="ulsug">—</b> dB (at least 2 over min and 3 under max when it fits). With your UL attenuation, type <b data-o="ulgui">—</b> into the GUI.</p>`));
 
   H.push(card(10,'UPLINK: what the tower hears',
