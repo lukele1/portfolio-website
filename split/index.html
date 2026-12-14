@@ -252,7 +252,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <div class="wrap">
 <header>
   <h1>BDA Setting Gain · Split antennas</h1>
-  <p class="sheettype">Worksheet: <b>Split antennas, one band</b> <a href="../commission/">Change type</a></p>
+  <p class="sheettype">Worksheet: <b>700 MHz, shared antennas</b> <a href="../commission/">Change type</a></p>
                                             <p><b>For a 4-port BDA</b> (or a filter box) with separate DL and UL antennas: a DL donor, a UL donor, and DL and UL antennas inside. Pick your band in the Site box. Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
@@ -583,7 +583,7 @@ function render(){
     eq('DL gain to set = lowest of these three',[['','Needed','calc','need'],[',','AHJ cap','calc','cap'],[',','Max DL gain (step 1)','calc','mg']],'Set DL (dB)','dlsug')+
     eq('Output with that gain = Strongest Power IN + DL gain',[['','Strongest (step 4)','calc','strong'],['+','DL gain','calc','dlset']],'Strongest out (dBm)','strongOut')+`<p class="note">Company rule of thumb: <b>+5 to +10 dBm</b> out per channel. This shows where the gain above puts you.</p>`+verdictBox('rt')+
     `<div class="fields">${fld('dlatt','DL attenuation in the GUI (dB)','0')}${fld('dlset','DL gain number in the GUI (optional)','blank = suggested')}</div>`+
-    `<p class="note"><b>GUI attenuation:</b> some BDAs (Comba especially) have software attenuation on top of the gain setting, sometimes on the input and the output. Add them up and put the total above. The <b>real</b> gain is the GUI gain minus that attenuation, and that's what all the math uses. So with 10 dB of attenuation, dial in <b>10 more</b> in the GUI. Type into gain: <b data-o="dlgui">—</b> dB.</p>`+
+    `<p class="note">Type into gain: <b data-o="dlgui">—</b> dB.</p>`+
     eq('Weakest channel output = Weakest Power IN + DL gain set (capped at the ceiling)',[['','Weakest (step 4)','calc','weak'],['+','DL gain set','calc','dlset']],'Weakest out (dBm)','weakOut')+
     verdictBox('dl')+`<ul class="ins"><li>Set the DL gain in the GUI, <b>then</b> turn RF on.</li></ul>`));
 
