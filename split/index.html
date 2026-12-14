@@ -311,7 +311,7 @@ function calc(s,chans,ants,band){
   o.strongOut=(isN(o.strong)&&isN(o.dlset))?o.strong+o.dlset:null;
   o.rtLo=isN(o.strong)?5-o.strong:null; o.rtHi=isN(o.strong)?10-o.strong:null;
   o.weakOut=(isN(o.weak)&&isN(o.dlset))?(isN(o.ceil)?Math.min(o.weak+o.dlset,o.ceil):o.weak+o.dlset):null;
-  o.dasq=(isN(v('dft'))&&isN(v('dl')))?v('dft')/100*v('dl')+(v('taps')||0)+(v('th')||0)*1+(v('sp')||0)*3.3+(v('jmp')||0):null;
+  o.dasq=(isN(v('dft'))&&isN(v('dl')))?v('dft')/100*v('dl')+(v('taps')||0)+(v('th')||0)*1+(v('sp')||0)*3.3+(v('jmp')||0)*0.6:null;
   o.das=isN(v('dasOv'))?v('dasOv'):o.dasq;
   o.gs=v('gs'); o.N=v('N'); o.dr=v('dr');
   o.ghz=20*L(o.fdl/1000);
@@ -589,7 +589,7 @@ function render(){
 
   H.push(card(7,'DAS loss to the worst DL antenna',
     `<p class="use"><b>Use:</b> riser diagram. Follow the longest run from ${P('Server DL out')} to the farthest <b>DL</b> antenna. Or use the worst DL antenna from step 0B. The UL network gets its own number in step 9.</p>`+
-    eq('DAS loss = cable + last tap + taps passed × 1 + splitters × 3.3 + jumpers',[['','Cable (ft)','in','dft'],['×','Loss per 100 ft','in','dl'],['÷','','fixed','100'],['+','Last tap, feeding the antenna (DC20 = 20)','in','taps'],['+','Taps passed on the way (count)','in','th'],['+','2-way splitters (count)','in','sp'],['+','Jumpers (dB)','in','jmp']],'Quick count (dB)','dasq')+
+    eq('DAS loss = cable + last tap + taps passed × 1 + splitters × 3.3 + jumpers × 0.6',[['','Cable (ft)','in','dft'],['×','Loss per 100 ft','in','dl'],['÷','','fixed','100'],['+','Last tap, feeding the antenna (DC20 = 20)','in','taps'],['+','Taps passed on the way (count)','in','th'],['+','2-way splitters (count)','in','sp'],['+','Jumpers (count, 0.6 dB each)','in','jmp']],'Quick count (dB)','dasq')+
     `<p class="note"><b>How to count:</b> follow the worst run from the BDA out to the farthest antenna. Each tap the signal goes <b>straight through</b> counts as 1 in <b>Taps passed</b>. The tap that feeds the antenna goes in <b>Last tap</b> with its number (DC20 = 20). Splitters go in their own box, not as taps.</p>`+`<div class="fields">${fld('dasOv','Or type DAS loss from the design / step 0B (optional)','overrides the count')}</div>`+
     `<p class="note">Normal is about 25–40 dB. Using for the math: <b data-o="das">—</b> dB.</p>`));
 

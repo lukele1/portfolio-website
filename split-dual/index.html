@@ -327,7 +327,7 @@ function calc(s,chans,ants,band){
   o.strongOut=(isN(o.strong)&&isN(o.dlset))?o.strong+o.dlset:null;
   o.rtLo=isN(o.strong)?5-o.strong:null; o.rtHi=isN(o.strong)?10-o.strong:null;
   o.weakOut=(isN(o.weak)&&isN(o.dlset))?(isN(o.ceil)?Math.min(o.weak+o.dlset,o.ceil):o.weak+o.dlset):null;
-  o.dasq=(isN(v('dft'))&&isN(v('dl')))?v('dft')/100*v('dl')+(v('taps')||0)+(v('th')||0)*1+(v('sp')||0)*3.3+(v('jmp')||0):null;
+  o.dasq=(isN(v('dft'))&&isN(v('dl')))?v('dft')/100*v('dl')+(v('taps')||0)+(v('th')||0)*1+(v('sp')||0)*3.3+(v('jmp')||0)*0.6:null;
   o.das=isN(v('dasOv'))?v('dasOv'):o.dasq;
   o.gs=v('gs'); o.N=v('N'); o.dr=v('dr');
   o.ghz=20*L(o.fdl/1000);
@@ -616,8 +616,8 @@ function render(){
 
   H.push(card(7,'DAS loss to the worst DL antenna',
     `<p class="use"><b>Use:</b> riser diagram. Follow the longest run from ${P('Server DL out')} to the farthest <b>DL</b> antenna. The run is the same for both bands; only the cable loss per foot changes. The UL network gets its own number in step 9.</p>`+
-    `<div class="fields">${fld('dft','Cable (ft)','480')}${fld('taps','Last tap, feeding the antenna (DC20 = 20)','10')}${fld('th','Taps passed on the way (count)','4')}${fld('sp','2-way splitters (count)','1')}${fld('jmp','Jumpers (dB)','1')}</div>`+`<p class="note"><b>How to count:</b> follow the worst run from the BDA out to the farthest antenna. Each tap the signal goes <b>straight through</b> counts as 1 in <b>Taps passed</b>. The tap that feeds the antenna goes in <b>Last tap</b> with its number (DC20 = 20). Splitters go in their own box, not as taps.</p>`+
-    duo(i=>eq('DAS loss = cable + last tap + taps passed × 1 + splitters × 3.3 + jumpers',[['','Cable (ft)','calc','__dft'],['×','Loss / 100 ft','in','dl'],['+','Fixed parts','calc','__fixed']],'Quick count (dB)','dasq',i)+
+    `<div class="fields">${fld('dft','Cable (ft)','480')}${fld('taps','Last tap, feeding the antenna (DC20 = 20)','10')}${fld('th','Taps passed on the way (count)','4')}${fld('sp','2-way splitters (count)','1')}${fld('jmp','Jumpers (count, 0.6 dB each)','2')}</div>`+`<p class="note"><b>How to count:</b> follow the worst run from the BDA out to the farthest antenna. Each tap the signal goes <b>straight through</b> counts as 1 in <b>Taps passed</b>. The tap that feeds the antenna goes in <b>Last tap</b> with its number (DC20 = 20). Splitters go in their own box, not as taps.</p>`+
+    duo(i=>eq('DAS loss = cable + last tap + taps passed × 1 + splitters × 3.3 + jumpers × 0.6',[['','Cable (ft)','calc','__dft'],['×','Loss / 100 ft','in','dl'],['+','Fixed parts','calc','__fixed']],'Quick count (dB)','dasq',i)+
       `<div class="fields">${fld('dasOv','Or DAS loss from the design / step 0B (optional)','overrides the count',i)}</div>`+
       `<p class="note">Using for the math: <b data-o="${i}:das">—</b> dB.</p>`)));
 
@@ -685,7 +685,7 @@ function setV(i,id,cls,txt){const e=$('v-'+i+'-'+id);if(!e)return;e.className='v
 function update(){
   const O=PAIR.bands.map((B,i)=>calc(Object.assign({},S.sh,S.b[i]),S.b[i].chans,S.sh.ants,B));GUIDE.sgUpd&&GUIDE.sgUpd(PAIR.bands.map((B,i)=>({s:S.b[i],chans:S.b[i].chans,o:O[i],B})));try{const r=JSON.parse(localStorage.getItem('report-src')||'null');const n=RSRC();if(r&&r.page===n.page)localStorage.setItem('report-src',JSON.stringify(Object.assign(n,{when:r.when})))}catch(e){}
   const fixed=['taps','th','sp','jmp'].map(k=>num(S.sh[k]));
-  const extra={inj:num(S.sh.inj),__dft:num(S.sh.dft),__fixed:(fixed[0]||0)+(fixed[1]||0)*1+(fixed[2]||0)*3.3+(fixed[3]||0)};
+  const extra={inj:num(S.sh.inj),__dft:num(S.sh.dft),__fixed:(fixed[0]||0)+(fixed[1]||0)*1+(fixed[2]||0)*3.3+(fixed[3]||0)*0.6};
   document.querySelectorAll('[data-o]').forEach(e=>{const [i,k]=e.dataset.o.split(':');const o=O[+i];const v=k.startsWith('b_')?num(S.b[+i][k.slice(2)]):k in extra?extra[k]:(k==='nch'?(o.nch||null):o[k]);e.textContent=isN(v)?(k==='nch'?String(v):f1(v)):'—'});
   document.querySelectorAll('[data-ant]').forEach(e=>{const A=S.sh.ants[+e.dataset.ant];const r=num(A.r);if(!isN(r)){e.textContent='—';e.style.color='';return}const ij=num(S.sh.antinj)??0;const a=GUIDE.air(A.h,S.sh.pcth,num(S.sh.antf)??+GUIDE.TESTF[PAIR.bands[0].key].dl);const d=ij-r-a;const bad=d>60;e.textContent=f1(d)+' dB'+(String(A.h??'').trim()?' (air '+f1(a)+')':'')+(bad?' ✗ check this run':' ✓');e.style.color=bad?'var(--bad)':'var(--ok)'});
   O.forEach((o,i)=>{

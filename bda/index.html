@@ -243,7 +243,7 @@ const ICONS = {"anritsu": "<rect x=\"4\" y=\"8\" width=\"40\" height=\"32\" rx=\
 const L = Math.log10;
 const SITE_DEF = {cap:null,N:null,dr:null,gs:null,radin:null,act:2,tgt:10,cov:-95,don:-95,req:20,bw:12.5,bldg:-134};
 const BAND_DEF = () => ({chans:[{f:null,p:null},{f:null,p:null},{f:null,p:null}],mi:null,gdv:null,gdu:'dBi',parts:null,pad:0,pmax:null,pmaxu:null,nf:null,
-  inj:null,rdl:null,rul:null,dlo:null,ulo:null,das:{ft:null,l:null,taps:0,th:null,sp:null,j:1},dasin:null,tp_rd:null,tp_ls:null,gv_in:null,gv_out:null,ulf:null,sx:'Duplex (normal)',sx_dd:null,sx_ss:null,sx_dn:null,sx_up:null,sx_dd_i:null,sx_dd_r:null,sx_ss_i:null,sx_ss_r:null,sx_dn_i:null,sx_dn_r:null,sx_up_i:null,sx_up_r:null,sx_sq:-70,sx_dsq:-70,checks:{}});
+  inj:null,rdl:null,rul:null,dlo:null,ulo:null,das:{ft:null,l:null,taps:0,th:null,sp:null,j:2},dasin:null,tp_rd:null,tp_ls:null,gv_in:null,gv_out:null,ulf:null,sx:'Duplex (normal)',sx_dd:null,sx_ss:null,sx_dn:null,sx_up:null,sx_dd_i:null,sx_dd_r:null,sx_ss_i:null,sx_ss_r:null,sx_dn_i:null,sx_dn_r:null,sx_up_i:null,sx_up_r:null,sx_sq:-70,sx_dsq:-70,checks:{}});
 const EXAMPLE = () => fillEx({site:{cap:null,N:3.4,dr:50,gs:3,radin:33,act:2,tgt:10,cov:-95,don:-95,req:20,bw:12.5,bldg:-134},
   bands:{'700':{chans:[769.50625,770.03125,770.55625,771.08125,771.60625,772.13125,772.65625,773.18125].map((f,i)=>({f,p:i===0?-58.4:(i===3?-62.1:null)})),
     mi:6.2,gdv:12,gdu:'dBi',parts:4.5,pad:0,pmax:33,pmaxu:27,nf:5,inj:0,rdl:-95,rul:-93,dlo:null,ulo:null,das:{ft:480,l:2.0,taps:10,th:4,sp:1,j:1},dasin:null,tp_rd:null,tp_ls:null,gv_in:null,gv_out:null,ulf:null,checks:{}},
@@ -262,7 +262,7 @@ function calc(site,b,bandName){
   const o={}; const s=site;
   const fr=b.chans.map(c=>c.f).filter(num), pr=b.chans.map(c=>c.p).filter(num);
   o.nch=fr.length; o.bin_s=pr.length?Math.max(...pr):null; o.bin_w=pr.length?Math.min(...pr):null; o.fdl=fr.length?Math.max(...fr):null;
-  const d=b.das; o.dasq=all(d.ft,d.l,d.taps,d.th,d.sp,d.j)?d.ft/100*d.l+d.taps+d.th*1+d.sp*3.3+d.j:null;
+  const d=b.das; o.dasq=all(d.ft,d.l,d.taps,d.th,d.sp,d.j)?d.ft/100*d.l+d.taps+d.th*1+d.sp*3.3+d.j*0.6:null;
   o.das=num(b.dasin)?b.dasin:o.dasq;
   o.tlog=o.nch?10*L(o.nch):null;
   o.ceil=all(b.pmax,o.tlog)?b.pmax-o.tlog:null;
@@ -411,8 +411,8 @@ ${row('b.sx_dsq','DL squelch (dBm)','BDA GUI setting. Comba example: −70','UL 
     [{icon:'bda',name:'For target',out:'need'},{icon:'shield',name:'AHJ cap',out:'capx',sign:','},{icon:'iso',name:'Max gain',out:'isomax',sign:','}],{name:'Suggested DL gain',out:'dlsug'},
     `<div class="eq" style="margin-top:8px"><div class="tile n">${ic('knob')}<div class="nm">DL gain you actually set (optional)</div><input type="number" step="any" id="in-b-dlo" data-path="b.dlo" value="${num(b.dlo)?b.dlo:''}" placeholder="blank = suggested" aria-label="DL gain you set"></div></div><div style="margin-top:8px">${chk([['dlg','DL gain set in the GUI, then RF output turned on']])}</div>`));
   h.push(`<h2><span class="n">6</span>DAS loss (worst antenna)</h2><details class="where" open><summary>Where to get it</summary><ul><li><b>Cable feet:</b> riser / floor plan drawings: add the CBL lengths from the BDA to the worst antenna</li><li><b>Loss per 100 ft:</b> cable spec sheet at your frequency, or the design report</li><li><b>Taps and splitters:</b> labels on the drawing (DC6 = 6 dB tap, PS2 = 2-way splitter). Follow the worst run out from the BDA: each tap the signal goes straight through is a <b>tap passed</b>, and the tap feeding the antenna is the <b>last tap</b></li><li><b>Antenna walk (optional):</b> inject 0 dBm at the head end, stand under the antenna, read with the Anritsu + whip</li></ul></details>`);
-  h.push(step('Quick count from the drawing','DAS loss = Cable ft ÷ 100 × loss + Last tap + Taps passed × 1 + Splitters × 3.3 + Jumpers',
-    [{icon:'cable',name:'Cable on path (ft)',in:B('das.ft'),hint:'inside the cable'},{icon:'cable',name:'Loss per 100 ft',in:B('das.l'),sign:'×',hint:'÷ 100'},{icon:'read',name:'Last tap, feeding the antenna (DC20 = 20)',in:B('das.taps'),kind:'g',sign:'+'},{icon:'das',name:'Taps passed on the way (count)',in:B('das.th'),kind:'g',sign:'+',hint:'× 1 dB'},{icon:'das',name:'2-way splitters',in:B('das.sp'),kind:'g',sign:'+',hint:'× 3.3 dB'},{icon:'fixed',name:'Jumpers',in:B('das.j'),kind:'g',sign:'+'}],{name:'DAS loss (count)',out:'dasq'},
+  h.push(step('Quick count from the drawing','DAS loss = Cable ft ÷ 100 × loss + Last tap + Taps passed × 1 + Splitters × 3.3 + Jumpers × 0.6',
+    [{icon:'cable',name:'Cable on path (ft)',in:B('das.ft'),hint:'inside the cable'},{icon:'cable',name:'Loss per 100 ft',in:B('das.l'),sign:'×',hint:'÷ 100'},{icon:'read',name:'Last tap, feeding the antenna (DC20 = 20)',in:B('das.taps'),kind:'g',sign:'+'},{icon:'das',name:'Taps passed on the way (count)',in:B('das.th'),kind:'g',sign:'+',hint:'× 1 dB'},{icon:'das',name:'2-way splitters',in:B('das.sp'),kind:'g',sign:'+',hint:'× 3.3 dB'},{icon:'fixed',name:'Jumpers (count)',in:B('das.j'),kind:'g',sign:'+',hint:'× 0.6 dB'}],{name:'DAS loss (count)',out:'dasq'},
     `<div class="eq" style="margin-top:8px"><div class="tile n">${ic('das')}<div class="nm">Or type a DAS loss (iBwave / walk)</div><input type="number" step="any" id="in-b-dasin" data-path="b.dasin" value="${num(b.dasin)?b.dasin:''}" placeholder="optional" aria-label="DAS loss override"></div></div>`));
   h.push(`<h2><span class="n">7</span>Coverage inside (weakest channel)</h2><details class="where" open><summary>Where to get it</summary><ul><li><b>Nothing new to measure:</b> pulls from steps 1, 4, 5 and 6</li></ul></details>`);
   h.push(step('DL output, weakest channel','DL output = Power IN (weakest) + DL gain   (never over the ceiling)',
