@@ -572,8 +572,8 @@ function render(){
 
   H.push(card(7,'DAS loss to the worst antenna',
     `<p class="use"><b>Use:</b> riser diagram. Follow the longest run from the BDA to the farthest antenna. The run is the same for both bands; only the cable loss per foot changes.</p>`+
-    `<div class="fields">${fld('dft','Cable (ft)','480')}${fld('taps','Tap at antenna (DC6 = 6)','10')}${fld('th','Throughs (count)','4')}${fld('sp','2-way splitters (count)','1')}${fld('jmp','Jumpers (dB)','1')}</div>`+
-    duo(i=>eq('DAS loss = cable + taps + throughs × 1 + splitters × 3.3 + jumpers',[['','Cable (ft)','calc','__dft'],['×','Loss / 100 ft','in','dl'],['+','Fixed parts','calc','__fixed']],'Quick count (dB)','dasq',i)+
+    `<div class="fields">${fld('dft','Cable (ft)','480')}${fld('taps','Last tap, feeding the antenna (DC20 = 20)','10')}${fld('th','Taps passed on the way (count)','4')}${fld('sp','2-way splitters (count)','1')}${fld('jmp','Jumpers (dB)','1')}</div>`+`<p class="note"><b>How to count:</b> follow the worst run from the BDA out to the farthest antenna. Each tap the signal goes <b>straight through</b> counts as 1 in <b>Taps passed</b>. The tap that feeds the antenna goes in <b>Last tap</b> with its number (DC20 = 20). Splitters go in their own box, not as taps.</p>`+
+    duo(i=>eq('DAS loss = cable + last tap + taps passed × 1 + splitters × 3.3 + jumpers',[['','Cable (ft)','calc','__dft'],['×','Loss / 100 ft','in','dl'],['+','Fixed parts','calc','__fixed']],'Quick count (dB)','dasq',i)+
       `<div class="fields">${fld('dasOv','Or DAS loss from the design / step 0B (optional)','overrides the count',i)}</div>`+
       `<p class="note">Using for the math: <b data-o="${i}:das">—</b> dB.</p>`)));
 

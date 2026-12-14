@@ -249,8 +249,8 @@ function questions(x,o){
     w:`Needed = 10 − ${p(o.strong)} = ${f1(o.need)}\nLowest of: needed ${f1(o.need)}, cap ${x.cap==null?'none':x.cap}, max gain ${f1(o.mg)}\nSet = ${f1(o.dlset)} dB`});
   Q.push({t:'What does the weakest channel put out?',h:'Weakest Power IN + DL gain set. If that is over the ceiling, use the ceiling.',a:[['Weakest out (dBm)',o.weakOut]],
     w:`${p(o.weak)} + ${f1(o.dlset)} = ${f1(o.weak+o.dlset)}${o.weak+o.dlset>o.ceil?`\nOver the ${f1(o.ceil)} ceiling, so use ${f1(o.ceil)}`:''}\n= ${f1(o.weakOut)} dBm`});
-  Q.push({t:'What is the DAS loss to the worst antenna?',h:'Cable (ft ÷ 100 × loss) + tap + throughs × 1 + 2-way splitters × 3.3 + jumpers.',a:[['DAS loss (dB)',o.das]],
-    w:`Cable ${x.das.dft} ÷ 100 × ${x.das.dl} = ${f1(x.das.dft/100*x.das.dl)}\n+ tap ${x.das.taps}\n+ throughs ${x.das.th} × 1 = ${x.das.th}\n+ splitters ${x.das.sp} × 3.3 = ${f1(x.das.sp*3.3)}\n+ jumpers ${x.das.jmp}\n= ${f1(o.das)} dB`});
+  Q.push({t:'What is the DAS loss to the worst antenna?',h:'Cable (ft ÷ 100 × loss) + last tap + taps passed × 1 + 2-way splitters × 3.3 + jumpers.',a:[['DAS loss (dB)',o.das]],
+    w:`Cable ${x.das.dft} ÷ 100 × ${x.das.dl} = ${f1(x.das.dft/100*x.das.dl)}\n+ tap ${x.das.taps}\n+ taps passed ${x.das.th} × 1 = ${x.das.th}\n+ splitters ${x.das.sp} × 3.3 = ${f1(x.das.sp*3.3)}\n+ jumpers ${x.das.jmp}\n= ${f1(o.das)} dB`});
   Q.push({t:'What is the indoor path loss?',h:'32.5 + 20·log(GHz) + 10 × N × log(ft ÷ 3.28). Use the highest DL frequency.',a:[['Indoor PL (dB)',o.pl]],
     w:`Highest DL = ${o.fdl} MHz = ${(o.fdl/1000).toFixed(5).replace(/0+$/,'')} GHz\n20·log(${(o.fdl/1000).toFixed(4)}) = ${f1(o.ghz)}\n10 × ${x.N} × log(${x.dr} ÷ 3.28) = ${f1(o.wall)}\n32.5 + ${p(o.ghz)} + ${f1(o.wall)} = ${f1(o.pl)} dB`});
   Q.push({t:'DOWNLINK: what does the radio inside hear? Pass or fail?',h:'Weakest out − DAS loss + antenna gain − indoor PL. Need −95 or stronger.',a:[['Radio inside (dBm)',o.rx]],
