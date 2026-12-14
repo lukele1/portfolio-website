@@ -612,7 +612,7 @@ function render(){
       `<div class="fields">${fld('dlatt','DL attenuation in GUI (dB)','0',i)}${fld('dlset','DL gain number in the GUI (optional)','blank = suggested',i)}</div>`+
       `<p class="note">Real gain = GUI gain − GUI attenuation. Type into gain: <b data-o="${i}:dlgui">—</b> dB.</p>`+
       eq('Weakest out = Weakest + DL gain (capped at ceiling)',[['','Weakest','calc','weak'],['+','DL gain set','calc','dlset']],'Weakest out (dBm)','weakOut',i)+vbox('dl',i))+
-    `<ul class="ins"><li>Set the DL gain for each band in the GUI, <b>then</b> turn RF on.</li></ul>`));
+    `<ul class="ins"><li>Set the DL gain for each band in the GUI, <b>then</b> turn RF on.</li><li><b>Attenuation:</b> leave it at 0. Only attenuate if the signal is too strong (the gain can't go low enough), or if there's a physical attenuator on the BDA. A pad on the donor cable is already counted in step 2, so don't add it twice.</li></ul>`));
 
   H.push(card(7,'DAS loss to the worst DL antenna',
     `<p class="use"><b>Use:</b> riser diagram. Follow the longest run from ${P('Server DL out')} to the farthest <b>DL</b> antenna. The run is the same for both bands; only the cable loss per foot changes. The UL network gets its own number in step 9.</p>`+
