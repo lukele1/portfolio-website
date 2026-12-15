@@ -102,11 +102,11 @@
     const band = (x, i) => {
       const off = OFF[x.B.key], s = x.s || {};
       const inp = (k, v, ph, cls) => `<input data-k="${k}" value="${v ?? ''}" inputmode="decimal" placeholder="${ph}"${cls ? ` class="${cls}"` : ''}>`;
-      const rows = dir => x.chans.map((c, j) => `<tr><td data-sgf="${i}.${dir}.${j}">${dir === 'ul' && off == null ? inp(`${x.ch}.${j}.fu`, c.fu, 'UL MHz') : '—'}</td><td>${inp(`${x.ch}.${j}.${dir === 'dl' ? 'gd' : 'gu'}`, c[dir === 'dl' ? 'gd' : 'gu'], 'out')}</td><td data-sgg="${i}.${dir}.${j}">—</td><td data-sgd="${i}.${dir}.${j}">—</td></tr>`).join('');
-      const tbl = (dir, t) => `<p class="sgh">${t}</p><div class="tw"><table class="grid sgt"><tr><th>${dir === 'dl' ? 'DL' : 'UL'} freq (MHz)</th><th>Measured out (dBm)</th><th>Gain (dB)</th><th>vs set</th></tr>${rows(dir)}</table></div>`;
+      const rows = dir => x.chans.map((c, j) => `<tr><td data-sgf="${i}.${dir}.${j}">${dir === 'ul' && off == null ? inp(`${x.ch}.${j}.fu`, c.fu, 'UL MHz') : '—'}</td><td>${inp(`${x.ch}.${j}.${dir === 'dl' ? 'gd' : 'gu'}`, c[dir === 'dl' ? 'gd' : 'gu'], 'out')}</td><td data-sgg="${i}.${dir}.${j}">—</td></tr>`).join('');
+      const tbl = (dir, t) => `<p class="sgh">${t}</p><div class="tw"><table class="grid sgt"><tr><th>${dir === 'dl' ? 'DL' : 'UL'} freq (MHz)</th><th>Measured out (dBm)</th><th>Gain (dB)</th></tr>${rows(dir)}</table></div>`;
       return (list.length > 1 ? `<h3 class="sgb">${x.B.name}</h3>` : '') +
         `<div class="fields"><div class="fld"><label>DL generator level (dBm)</label>${inp(x.key + '.sgIn', s.sgIn, 'auto')}</div><div class="fld"><label>UL generator level (dBm)</label>${inp(x.key + '.sgInU', s.sgInU, 'auto')}</div></div>` +
-        `<p class="note" data-sgn="${i}">—</p>` + tbl('dl', 'Downlink') + tbl('ul', 'Uplink') + `<div class="verdict na" data-sgv="${i}">Type a measured output to check it.</div>`;
+        `<p class="note" data-sgn="${i}">—</p>` + tbl('dl', 'Downlink') + tbl('ul', 'Uplink');
     };
     return intro + steps + list.map(band).join('') + `<p class="note">Everything you type here goes into the report's Measured System Gain table.</p>`;
   };
