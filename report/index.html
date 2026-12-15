@@ -281,7 +281,7 @@ try{C=JSON.parse(localStorage.getItem('report2-company')||'{}')}catch(e){C={}}
 {const D={co:'Amplified Wireless Solutions',coAddr:'6000 NE 88th St, Unit C107, Vancouver, WA 98665',coPhone:'503-686-0670',coEmail:'jmuzynoski@a-w-s-inc.com'};for(const k in D)if(C[k]==null)C[k]=D[k];}
 const noGain=()=>J.noGain!=null?!!J.noGain:!!(SRC&&SRC.opt&&SRC.opt.sg===0);
 const BANDS=()=>SRC&&SRC.bands?SRC.bands:[];
-const PHOTOS=['ERRCS Equipment Overview','BDA','BDA Internal','BDA Model','BDA Donor Connections','BDA Service Connections','Battery Backup Unit','BBU Internal','BBU Model','BBU Connections','Electrical Breaker','AC Disconnect','EPO Switch','Annunciator','Fire Alarm Modules','ERRCS Headend Splitters','ERRCS Headend Grounding','Headend Room','Headend Room Door','Service Antenna','Donor Antenna Overview','Donor Antenna Model','Polyphaser & Donor Grounding','Donor Grounding','Floor Photo','Floor Photo'];
+const PHOTOS=['ERRCS Equipment Overview','BDA','BDA Internal','BDA Model','BDA Donor Connections','BDA Service Connections','BBU','BBU Internal','BBU Model','BBU Connections','Electrical Breaker','AC Disconnect','EPO Switch','Annunciator','Fire Alarm Modules','ERRCS Headend Splitters','ERRCS Headend Grounding','Headend Room','Headend Room Door','Service Antenna','Donor Antenna Overview','Donor Antenna Model','Polyphaser & Donor Grounding','Donor Grounding','Floor Photo','Floor Photo'];
 function defaults(){
   J.ov=J.ov||{};J.cap=J.cap||{};J.lists=J.lists||{};J.gain=J.gain||[];J.alarms=J.alarms||[];C.cap=C.cap||{};C.lists=C.lists||{};
   if(!J.eq)J.eq=[['Signal Booster',''],['Battery Backup Unit',''],['Donor Antenna',''],['Service Antenna','']];
@@ -713,7 +713,7 @@ const capFrom=name=>{let t=name.replace(/\.[^.]+$/,'').split(/[_\s-]+/).filter(B
   if(t.length>1&&/^[A-Za-z]{2,}\d+[A-Za-z0-9]*$/.test(t[0]))t.shift();if(t.length>1&&/^(photo|pic|picture)$/i.test(t[0]))t.shift();
   const c=t.join(' ');return /^(IMG|DSC|DSCN|PXL|MVIMG|Photo|Screenshot)?\s?[\d ]+$/i.test(c)||/^(IMG|DSC|PXL)\s\d/i.test(c)?'':c};
 function freeIn(name){return (J.lists[name]=J.lists[name]||[]).find(id=>!IMG[id])}
-const norm=t=>String(t||'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
+const norm=t=>{const n=String(t||'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'');return n==='batterybackupunit'?'bbu':n};
 async function bulkAdd(files){let m=0,x=0,g=0,ph=0,sp=0,pm=0;
   files=files.filter(f=>/\.(png|jpe?g)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
   for(const f of files){const n=f.name.toUpperCase().replace(/\.[A-Z]+$/,'').replace(/[\s-]+/g,'_');let id=null;
