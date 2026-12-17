@@ -205,7 +205,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
   #step-4 table.grid tr:first-child,#step-0B table.grid tr:first-child{display:none}
   #step-4 table.grid tr,#step-0B table.grid tr{display:grid;gap:6px 8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:end}
   #step-4 table.grid tr{grid-template-columns:1fr 76px 36px;grid-template-areas:"f c x" "p s s"}
-  #step-0B table.grid tr{grid-template-columns:1fr 1fr 36px;grid-template-areas:"a l x" "r o o"}
+  #step-0B table.grid tr{grid-template-columns:1fr 1fr 36px;grid-template-areas:"a l x" "r h h" "o o o"}
   #step-4 table.grid td,#step-0B table.grid td{border:0;padding:0;display:flex;flex-direction:column;gap:3px;min-width:0}
   #step-4 table.grid td::before,#step-0B table.grid td::before{font-size:12px;color:var(--muted)}
   #step-4 td:nth-child(1){grid-area:f}#step-4 td:nth-child(1)::before{content:"DL freq (MHz)"}
@@ -216,8 +216,9 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
   #step-0B td:nth-child(1){grid-area:a}#step-0B td:nth-child(1)::before{content:"Antenna"}
   #step-0B td:nth-child(2){grid-area:l}#step-0B td:nth-child(2)::before{content:"Floor / area"}
   #step-0B td:nth-child(3){grid-area:r}#step-0B td:nth-child(3)::before{content:"PCTEL read (dBm)"}
-  #step-0B td:nth-child(4){grid-area:o;justify-content:flex-end}#step-0B td:nth-child(4)::before{content:"DAS loss"}
-  #step-0B td:nth-child(5){grid-area:x;align-self:center}
+  #step-0B td:nth-child(4){grid-area:h}#step-0B td:nth-child(4)::before{content:"Ceiling (ft)"}
+  #step-0B td:nth-child(5){grid-area:o;justify-content:flex-end}#step-0B td:nth-child(5)::before{content:"DAS loss"}
+  #step-0B td:nth-child(6){grid-area:x;align-self:center}
 }
 
 .why{font-size:13.5px;color:var(--muted);margin:-2px 0 10px;border-left:3px solid var(--accent);padding:2px 0 2px 10px}
@@ -291,6 +292,14 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
     <p class="explain"><b>Simplex (split antennas):</b> two donor cables (one DL, one UL), and/or two DAS feeds (one DL, one UL). Labels usually say DL / UL or TX / RX. The design's riser shows it too. Only one side split? Still pick Simplex.</p>
   </div></details>
 </section>
+<section class="card">
+  <h2><span class="n">3</span>What are you testing with?</h2>
+  <div class="pick c2" role="group" aria-label="Test gear">
+    <button type="button" data-d="anr">Anritsu<small>With the spectrum analyzer. Sweeps, isolation, donor, output, all on one box.</small></button>
+    <button type="button" data-d="sh">Signal Hound<small>Analyzer and generator on USB to a laptop, run in Spike.</small></button>
+  </div>
+  <p class="sub" style="font-weight:400;opacity:.8">This only changes the step-by-step guides. File names and the report are the same either way. You can switch it at the top of any sheet.</p>
+</section>
 <button type="button" id="go" disabled>Pick a band and an antenna setup</button>
 <footer>Every sheet has a "Change type" link at the top if you picked wrong. Check against your AHJ rules, the design and your BDA manual.</footer>
 </div>
@@ -300,13 +309,14 @@ const NAMES={'700':'700 MHz','800':'800 MHz','UHF':'UHF','VHF':'VHF','700-800':'
 const two=b=>b.includes('-');
 const route=(b,a)=>a==='shared'?'../'+b.toLowerCase()+'/':two(b)?'../split-dual/?pair='+b:'../split/?band='+b;
 const label=(b,a)=>NAMES[b]+', '+(a==='split'?'Simplex (split antennas)':'Duplex (shared antennas)');
-let sel={b:null,a:null};
+let sel={b:null,a:null};let dv='anr';try{dv=localStorage.getItem('ws-dev')==='sh'?'sh':'anr'}catch(e){}
 function paint(){
   document.querySelectorAll('[data-b]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.b===sel.b));
   document.querySelectorAll('[data-a]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.a===sel.a));
+  document.querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.d===dv));
   const g=$('go');g.disabled=!(sel.b&&sel.a);g.textContent=g.disabled?(sel.b?'Now pick the antenna setup':sel.a?'Now pick the band':'Pick a band and an antenna setup'):'Open the '+label(sel.b,sel.a)+' worksheet';
 }
-document.addEventListener('click',e=>{const t=e.target.closest('[data-b],[data-a]');if(!t)return;if(t.dataset.b)sel.b=t.dataset.b;if(t.dataset.a)sel.a=t.dataset.a;paint()});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-b],[data-a],[data-d]');if(!t)return;if(t.dataset.d){dv=t.dataset.d;try{localStorage.setItem('ws-dev',dv)}catch(e){}}if(t.dataset.b)sel.b=t.dataset.b;if(t.dataset.a)sel.a=t.dataset.a;paint()});
 $('go').onclick=()=>{if(!(sel.b&&sel.a))return;try{localStorage.setItem('commission-last',JSON.stringify(sel))}catch(e){}location.href=route(sel.b,sel.a)};
 try{const l=JSON.parse(localStorage.getItem('commission-last'));if(l&&NAMES[l.b]&&(l.a==='shared'||l.a==='split')){$('last').style.display='block';$('last').innerHTML='<a href="'+route(l.b,l.a)+'">Pick up where you left off: <b>'+label(l.b,l.a)+'</b></a>'}}catch(e){}
 paint();
