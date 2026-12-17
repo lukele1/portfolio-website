@@ -172,9 +172,62 @@
   css.textContent = '.gpad{display:inline-block;font:700 11px/1 var(--mono,monospace);padding:3px 6px;border-radius:4px;margin-right:4px;color:#fff}.gpad.on{background:#b42318}.gpad.off{background:#1e7d3a}code.fnx{white-space:nowrap}.gtab{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}.gtab tr{display:block;border-top:1px solid var(--line,#2a3a4a);padding:7px 0}.gtab td{display:block;padding:1px 0}.gtab td:first-child{font-weight:600}.gtab small{opacity:.75}.port[data-p=rf]{color:#1d4ed8;background:#dbeafe;border-color:#1d4ed8}.port[data-p=gen]{color:#c2410c;background:#ffedd5;border-color:#c2410c}.port[data-p=vna]{color:#7e22ce;background:#f3e8ff;border-color:#7e22ce}code.fn,code.fname,code.fnx{color:#047857;background:#d1fae5;border:1px solid #34d399;border-radius:4px;padding:1px 6px;font-weight:700}@media (prefers-color-scheme:dark){.port[data-p=rf]{color:#93c5fd;background:rgba(59,130,246,.18);border-color:#60a5fa}.port[data-p=gen]{color:#fdba74;background:rgba(249,115,22,.18);border-color:#fb923c}.port[data-p=vna]{color:#d8b4fe;background:rgba(168,85,247,.18);border-color:#c084fc}code.fn,code.fname,code.fnx{color:#6ee7b7;background:rgba(16,185,129,.16);border-color:#34d399}}.sgt td,.sgt th{text-align:center}.sgt input{width:100%;text-align:center}.sgh{font-weight:700;margin:12px 0 4px}h3.sgb{margin:16px 0 6px}html.off-ant #step-0B,html.off-sg #step-11B,html.off-tp .opt-tp,html.off-xp .opt-xp{display:none!important}#stepopts summary{cursor:pointer;font-size:16px}#stepopts .optsum{font-weight:400;opacity:.75;font-size:14px}.optrow{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid rgba(127,127,127,.25);cursor:pointer}.optrow input{width:22px;height:22px;margin-top:2px;flex:none}.optrow small{opacity:.8}';
   document.head.appendChild(css);
 
+  // two views: the commissioning steps, and every Anritsu screenshot the report needs
+  const VK = 'ws-view';
+  const isGuide = d => /^(Step by step|Before you start: Anritsu)/.test(((d.querySelector(':scope > summary') || {}).textContent || '').trim());
+  const RPT = /^(RL|DTF|ISO|DL_DONOR|DL_OUT|UL_MAX|UL_SPUR|UL_NOISE|GAIN_DL|GAIN_UL)/;
+  const view = () => { try { return localStorage.getItem(VK) === 's' ? 's' : 'c' } catch (e) { return 'c' } };
+  const setView = (m, to) => {
+    try { localStorage.setItem(VK, m) } catch (e) {}
+    const h = document.documentElement; h.classList.toggle('view-s', m === 's'); h.classList.toggle('view-c', m !== 's');
+    document.querySelectorAll('#wsview [data-view]').forEach(b => { b.classList.toggle('on', b.dataset.view === m); b.setAttribute('aria-pressed', b.dataset.view === m) });
+    if (m === 's') document.querySelectorAll('details.shotg').forEach(d => d.open = true);
+    const el = to && document.getElementById(to);
+    if (el) el.scrollIntoView({ block: 'start' }); else { const w = document.getElementById('wsview'); if (w) scrollTo(0, w.getBoundingClientRect().top + scrollY - 70); }
+  };
+  document.documentElement.classList.add(view() === 's' ? 'view-s' : 'view-c');
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-view],[data-goshot],[data-gostep]'); if (!b) return;
+    if (b.dataset.view) setView(b.dataset.view);
+    else if (b.dataset.goshot) setView('s', b.dataset.goshot);
+    else setView('c', b.dataset.gostep);
+  });
+  const shots = () => {
+    const app = document.getElementById('app'); if (!app) return;
+    if (!document.getElementById('wsview')) {
+      const w = document.createElement('div'); w.id = 'wsview';
+      w.innerHTML = '<div class="seg" role="group" aria-label="Worksheet view"><button type="button" data-view="c">Commission steps</button><button type="button" data-view="s">Anritsu screenshots</button></div>' +
+        '<p class="vnote vs">Every Anritsu screenshot the report needs, in the order you take them. Each one says what to hook up, the settings, and the file name to save. Your numbers stay in the commission steps.</p>' +
+        '<p class="vnote vc">These are the steps to get your gains. Where the report needs an Anritsu screenshot, the step says so at the top, with the file name. How to take each one is under <b>Anritsu screenshots</b>.</p>';
+      app.before(w);
+      const m = view(); w.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === m));
+    }
+    document.querySelectorAll('details').forEach(d => { if (!d.classList.contains('shotg') && isGuide(d)) { d.classList.add('shotg'); if (view() === 's') d.open = true; } });
+    document.querySelectorAll('.card').forEach(card => {
+      const gs = [...card.querySelectorAll('details.shotg')];
+      card.classList.toggle('has-shots', gs.length > 0);
+      if (!gs.length) return;
+      gs.forEach(g => { let n = g; while (n && n !== card) { n.classList.add('shot-keep'); n = n.parentElement; } });
+      const steps = gs.filter(g => /^Step by step/.test((g.querySelector(':scope > summary') || {}).textContent.trim()));
+      const names = [...new Set(steps.flatMap(g => [...g.querySelectorAll('code')].map(c => c.dataset.fn || (c.textContent.match(/^SITE_(.+)$/) || [])[1]).filter(f => f && RPT.test(f))))];
+      if (!names.length) return;
+      let note = card.querySelector(':scope > .shotnote');
+      if (!note) { note = document.createElement('div'); note.className = 'shotnote'; const h = card.querySelector(':scope > h2'); h ? h.after(note) : card.prepend(note); }
+      const html = '<b>Report screenshot' + (names.length > 1 ? 's' : '') + ' at this step:</b> ' + names.map(f => '<code>SITE_' + f + '</code>').join(' ') +
+        ' <button type="button" class="goshot" data-goshot="' + card.id + '">How to take ' + (names.length > 1 ? 'them' : 'it') + '</button><button type="button" class="gostep" data-gostep="' + card.id + '">Back to this step</button>';
+      if (note.dataset.h !== html) { note.dataset.h = html; note.innerHTML = html; }
+    });
+  };
+  const vcss = document.createElement('style');
+  vcss.textContent = '#wsview{margin:10px 0 14px}#wsview .seg{display:flex;gap:0;border:1px solid var(--line,#2a3a52);border-radius:10px;overflow:hidden;width:max-content;max-width:100%}#wsview .seg button{font:600 15px/1.2 inherit;padding:10px 16px;border:0;background:transparent;color:inherit;cursor:pointer}#wsview .seg button+button{border-left:1px solid var(--line,#2a3a52)}#wsview .seg button.on{background:var(--accent,#2f6fb5);color:#fff}#wsview .vnote{font-size:14px;color:var(--muted,#8a9bb3);margin:8px 0 0}html.view-s #wsview .vc,html.view-c #wsview .vs{display:none}' +
+    '.shotnote{margin:6px 0 10px;padding:8px 12px;border-left:3px solid #34d399;background:rgba(16,185,129,.08);border-radius:6px;font-size:14.5px;line-height:1.6}.shotnote code{margin-right:4px}.shotnote button{margin-left:6px;font:600 13px inherit;padding:4px 10px;border-radius:6px;border:1px solid #34d399;background:transparent;color:inherit;cursor:pointer}html.view-c .shotnote .gostep,html.view-s .shotnote .goshot{display:none}' +
+    '#app .card{scroll-margin-top:72px}html.view-c details.shotg{display:none}html.view-s #app .card:not(.has-shots){display:none}html.view-s .card.has-shots>:not(h2):not(.shotnote):not(.shot-keep){display:none}html.view-s .shot-keep:not(details)>:not(.shot-keep){display:none}html.view-s #step- h2{display:none}';
+  document.head.appendChild(vcss);
+
   // fill the site code into every SITE_ file name on the page
   const codeInput = () => document.querySelector('input[data-k$="site.code"]');
   const fill = () => {
+    shots();
     // optional steps / parts get a one-line flag at the top
     const optTag = (el, t) => { if (!el || el.querySelector(':scope > .optnote')) return; const p = document.createElement('p'); p.className = 'note optnote'; p.style.fontSize = '15px'; p.innerHTML = '<b>' + t + '</b>'; const h = el.querySelector(':scope > h2'); h ? h.after(p) : el.prepend(p); };
     optTag(document.getElementById('step-0B'), 'This step is optional.');
