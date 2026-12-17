@@ -200,6 +200,7 @@
         '<p class="vnote vs">Every Anritsu screenshot the report needs, in the order you take them. Each one says what to hook up, the settings, and the file name to save. Your numbers stay in the commission steps.</p>' +
         '<p class="vnote vc">These are the steps to get your gains. Where the report needs an Anritsu screenshot, the step says so at the top, with the file name. How to take each one is under <b>Anritsu screenshots</b>.</p>';
       app.before(w);
+      const cl = document.createElement('div'); cl.id = 'shotlist'; cl.className = 'vs'; w.appendChild(cl);
       const m = view(); w.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === m));
     }
     document.querySelectorAll('details').forEach(d => { if (!d.classList.contains('shotg') && isGuide(d)) { d.classList.add('shotg'); if (view() === 's') d.open = true; } });
@@ -217,11 +218,42 @@
         ' <button type="button" class="goshot" data-goshot="' + card.id + '">How to take ' + (names.length > 1 ? 'them' : 'it') + '</button><button type="button" class="gostep" data-gostep="' + card.id + '">Back to this step</button>';
       if (note.dataset.h !== html) { note.dataset.h = html; note.innerHTML = html; }
     });
+    shotList();
   };
+  const SK = 'ws-shots:' + location.pathname;
+  const shotState = () => { try { return JSON.parse(localStorage.getItem(SK) || '{}') } catch (e) { return {} } };
+  const REQ = [['ISO_DL', 'Isolation, downlink', 'step-1'], ['ISO_UL', 'Isolation, uplink', 'step-1'], ['DL_DONOR', 'Donor signal', 'step-4'], ['DL_OUT', 'Downlink output', 'step-11'],
+    ['UL_NOISE_ON', 'Uplink noise, RF on', 'step-11'], ['UL_NOISE_OFF', 'Uplink noise, RF off', 'step-11'], ['UL_MAX', 'Uplink max output', 'step-11'], ['UL_SPUR', 'Uplink spurious', 'step-11']];
+  const shotList = () => {
+    const el = document.getElementById('shotlist'); if (!el) return;
+    let bands = []; try { if (typeof PAIR !== 'undefined' && PAIR.bands) bands = PAIR.bands; else if (typeof BAND !== 'undefined') bands = [BAND]; } catch (e) {}
+    if (!bands.length) bands = [{ name: '' }];
+    const extra = [];
+    ['step-0A', 'step-11B'].forEach(id => { const n = document.querySelector('#' + id + ' > .shotnote'); if (n) n.querySelectorAll('code').forEach(c => { const f = c.dataset.fn || (c.textContent.match(/^SITE_(.+)$/) || [])[1]; if (f && !extra.some(x => x[0] === f)) extra.push([f, id === 'step-0A' ? 'Sweep' : 'Measured gain', id]); }); });
+    extra.filter(x => /^RL_/.test(x[0])).forEach(x => { const d = 'DTF_' + x[0].slice(3); if (!extra.some(y => y[0] === d)) extra.splice(extra.findIndex(y => y[2] !== 'step-0A') < 0 ? extra.length : extra.findIndex(y => y[2] !== 'step-0A'), 0, [d, 'Sweep', 'step-0A']); });
+    const st = shotState();
+    const row = ([f, t, id]) => `<li><label><input type="checkbox" data-shot="${f}"${st[f] ? ' checked' : ''}><code>SITE_${f}</code><span>${t}</span></label><button type="button" class="sgo" data-goshot="${id}">How</button></li>`;
+    const sets = bands.map((B, i) => ({ name: B.name, items: REQ.map(([f, t, id]) => [i ? f + '_' + String(B.key).toUpperCase() : f, t, id]) }));
+    const all = sets.flatMap(x => x.items), done = all.filter(x => st[x[0]]).length;
+    const html = `<div class="slhead"><b>Report screenshots</b> <span class="slcount">${done} of ${all.length} done</span><button type="button" class="slclear" data-shotclear="1">Clear checks</button></div>` +
+      sets.map(x => (sets.length > 1 ? `<div class="slband">${x.name}</div>` : '') + `<ol class="sl">${x.items.map(row).join('')}</ol>`).join('') +
+      (extra.length ? `<details class="slx"><summary>Backup shots, not in the report (${extra.filter(x => st[x[0]]).length} of ${extra.length})</summary><ol class="sl">${extra.map(row).join('')}</ol></details>` : '');
+    if (el.dataset.h !== html) { const open = (el.querySelector('details.slx') || {}).open; el.dataset.h = html; el.innerHTML = html; if (open) el.querySelector('details.slx').open = true; }
+  };
+  document.addEventListener('change', e => {
+    const f = e.target && e.target.dataset && e.target.dataset.shot; if (!f) return;
+    const st = shotState(); if (e.target.checked) st[f] = 1; else delete st[f];
+    try { localStorage.setItem(SK, JSON.stringify(st)) } catch (e) {} shotList();
+  });
+  document.addEventListener('click', e => {
+    if (!(e.target.dataset && e.target.dataset.shotclear)) return;
+    if (!confirm('Clear all the screenshot checks?')) return;
+    try { localStorage.removeItem(SK) } catch (e) {} shotList();
+  });
   const vcss = document.createElement('style');
   vcss.textContent = '#wsview{margin:10px 0 14px}#wsview .seg{display:flex;gap:0;border:1px solid var(--line,#2a3a52);border-radius:10px;overflow:hidden;width:max-content;max-width:100%}#wsview .seg button{font:600 15px/1.2 inherit;padding:10px 16px;border:0;background:transparent;color:inherit;cursor:pointer}#wsview .seg button+button{border-left:1px solid var(--line,#2a3a52)}#wsview .seg button.on{background:var(--accent,#2f6fb5);color:#fff}#wsview .vnote{font-size:14px;color:var(--muted,#8a9bb3);margin:8px 0 0}html.view-s #wsview .vc,html.view-c #wsview .vs{display:none}' +
     '.shotnote{margin:6px 0 10px;padding:8px 12px;border-left:3px solid #34d399;background:rgba(16,185,129,.08);border-radius:6px;font-size:14.5px;line-height:1.6}.shotnote code{margin-right:4px}.shotnote button{margin-left:6px;font:600 13px inherit;padding:4px 10px;border-radius:6px;border:1px solid #34d399;background:transparent;color:inherit;cursor:pointer}html.view-c .shotnote .gostep,html.view-s .shotnote .goshot{display:none}' +
-    '#app .card{scroll-margin-top:72px}html.view-c details.shotg{display:none}html.view-s #app .card:not(.has-shots){display:none}html.view-s .card.has-shots>:not(h2):not(.shotnote):not(.shot-keep){display:none}html.view-s .shot-keep:not(details)>:not(.shot-keep){display:none}html.view-s #step- h2{display:none}';
+    '#shotlist{margin:12px 0 0;padding:12px 14px;border:1px solid var(--line,#2a3a52);border-radius:10px;background:var(--card,transparent)}#shotlist .slhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}#shotlist .slcount{color:var(--muted,#8a9bb3);font-size:14px}#shotlist .slclear{margin-left:auto;font:600 13px inherit;padding:4px 10px;border-radius:6px;border:1px solid var(--line,#2a3a52);background:transparent;color:inherit;cursor:pointer}#shotlist .slband{font-weight:700;margin:8px 0 2px}#shotlist ol.sl{list-style:none;margin:0;padding:0}#shotlist ol.sl li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line,rgba(127,127,127,.2))}#shotlist ol.sl label{display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;flex-wrap:wrap}#shotlist input[type=checkbox]{width:20px;height:20px;accent-color:#10b981;flex:none}#shotlist li:has(input:checked) span,#shotlist li:has(input:checked) code{opacity:.55;text-decoration:line-through}#shotlist .sgo{font:600 13px inherit;padding:3px 10px;border-radius:6px;border:1px solid #34d399;background:transparent;color:inherit;cursor:pointer}#shotlist details.slx{margin-top:8px}#shotlist details.slx summary{cursor:pointer;font-size:14px;color:var(--muted,#8a9bb3)}html.view-c #shotlist{display:none}'+'#app .card{scroll-margin-top:72px}html.view-c details.shotg{display:none}html.view-s #app .card:not(.has-shots){display:none}html.view-s .card.has-shots>:not(h2):not(.shotnote):not(.shot-keep){display:none}html.view-s .shot-keep:not(details)>:not(.shot-keep){display:none}html.view-s #step- h2{display:none}';
   document.head.appendChild(vcss);
 
   // fill the site code into every SITE_ file name on the page
