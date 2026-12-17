@@ -563,7 +563,7 @@ function measBox(id,bs){
       '<div class="gap"></div>'+kv('Donor Gain – Cable Loss',A(id+'_ng',isN(ng)?f2(ng)+' dB':''))+kv('Donor Antenna ERP',A(id+'_erp',isN(erp)?f2(erp)+' dBm':''))+
       it(A(id+'_txt',isN(erp)?(erp<=-43?'The uplink quiescent noise is within the acceptable parameters and is FCC compliant.':'Donor ERP is over the -43 dBm limit. Check the UL gain and noise.'):'',{block:1}));
   }else if(kind==='list'){
-    const mk=J.mkr[id]||[];const auto=mk.map(x=>`${x.f} MHz: ${x.p} dBm`).join('\n');
+    const mk=J.mkr[id]||[];const auto=mk.map(x=>x.f?`${x.f} MHz: ${x.p} dBm`:`${x.p} dBm`).join('\n');
     side=A(id+'_list',auto,{block:1,ph:k==='donor'?'Channel readings (filled in from the screenshot)':'Output readings (filled in from the screenshot)'})+(k==='dlout'&&B&&isN(B.dlgui)?kv('DL Gain Set',A(id+'_g',fd(B.dlgui)+' dB')):'');
   }
   const c=J.cap[id]??'';
@@ -573,7 +573,7 @@ function measBox(id,bs){
     ${!PRINT&&MHOW[k]?`<details class="noprint mhow"><summary>How to get this screenshot</summary>${MHOW[k]}</details>`:''}
     <div class="slotbar noprint">${im?`<button data-rm="${id}">Remove picture</button>`:''}<button data-del="J|meas|${id}">Delete box</button></div></figure>`;
 }
-// ---------- read numbers off an Anritsu screenshot ----------
+// ---------- read numbers off an analyzer screenshot (Anritsu or Signal Hound) ----------
 const OCRST={};let OCRW=null;
 async function ocrWorker(){if(OCRW)return OCRW;if(!window.Tesseract){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='ocr/tesseract.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
   OCRW=await Tesseract.createWorker('eng',1,{workerPath:'ocr/worker.min.js',corePath:'ocr/',langPath:'ocr/',gzip:true});return OCRW}
@@ -591,11 +591,45 @@ function parseOCR(top,bot){
   else if(tp){out.mk=[{f:tp[2].replace(' ',''),p:tp[1]}];out.val=tp[1]}
   return out;
 }
+function prepFull(img){const sc=Math.min(3,Math.max(1,1800/img.naturalWidth));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.drawImage(img,0,0,c.width,c.height);
+  const d=x.getImageData(0,0,c.width,c.height),a=d.data;let sum=0;for(let i=0;i<a.length;i+=16)sum+=a[i]+a[i+1]+a[i+2];const dark=sum/(a.length/16)/3<128;
+  for(let i=0;i<a.length;i+=4){const m=Math.max(a[i],a[i+1],a[i+2]),v=dark?(m>110?0:255):(m<120?0:255);a[i]=a[i+1]=a[i+2]=v;a[i+3]=255}x.putImageData(d,0,0);return c}
+// any analyzer (Signal Hound Spike, other brands): marker lines with a frequency and a dBm level
+function parseAny(t){
+  t=t.replace(/[–—]/g,'-').replace(/,(\d{3})/g,'$1');const out={mk:[],val:null};
+  const lines=t.split(/\n/);
+  for(const L of lines){if(/ref|rlo|offset|atten|rbw|vbw|span|center|start|stop/i.test(L)&&!/mkr|marker|m\d/i.test(L))continue;
+    const f=/(\d{2,4}\.\d{2,9})\s*(MHz|M\b)/i.exec(L),pw=/([+-]?\d{1,3}\.\d{1,3})\s*dBm/i.exec(L);
+    if(f&&pw)out.mk.push({f:f[1],p:pw[1]})}
+  if(!out.mk.length){const m=/(?:mkr|marker|m)\s*\d?[\s\S]{0,40}?([+-]?\d{1,3}\.\d{1,3})\s*dBm/i.exec(t);if(m)out.mk=[{f:'',p:m[1]}]}
+  if(out.mk.length)out.val=out.mk[0].p;return out}
+// Signal Hound Spike: "Mkr 1: 453.194407791 MHz, -74.54 dBm", one line per marker, top right of the plot.
+// The read is often a bit off (Mkr as Mir, 8 as B, dBm as oBm), so go by the shape of the line, not exact letters.
+function parseSpike(t){
+  const fixd=s=>s.replace(/[oOQD]/g,'0').replace(/B/g,'8').replace(/[lI|]/g,'1').replace(/[sS]/g,'5');
+  const out={mk:[],val:null},seen={};let k=0;
+  for(let L of t.replace(/[–—~]/g,'-').split(/\n/)){
+    const pre=/^\W{0,2}M\s*\S{0,2}?\s*r\b|^\W{0,2}M[a-z]{1,2}r/i.exec(L),i=L.search(/M\s*H/);if(!pre||i<0)continue;
+    let head=L.slice(pre[0].length,i);const tail=fixd(L.slice(i+2));
+    const lv=/([+-]?)\s*(\d{1,3})\s*[., ]\s*(\d{2})(?!\d)/.exec(tail);if(!lv)continue;
+    const nm=/^\s*(\d)(?=\D)/.exec(head);let n=nm?+nm[1]:0;if(nm)head=head.slice(nm[0].length);head=head.replace(/^\s*\W+/,'');
+    const fd=fixd(head).replace(/[\s.,]/g,'');const f=/^\d{6,12}$/.test(fd)?(+(fd.slice(0,3)+'.'+fd.slice(3))).toFixed(4):'';
+    let v=+(lv[2]+'.'+lv[3]);
+    // the analyzer can't take more than +20 dBm, so a big number with no sign lost its minus in the read
+    if(lv[1]==='-'||v>30)v=-v;
+    if(!n||seen[n])n=100+k;seen[n]=1;k++;out.mk.push({n,f,p:v.toFixed(2)})}
+  out.mk.sort((a,b)=>a.n-b.n);out.mk.forEach(x=>delete x.n);if(out.mk.length)out.val=out.mk[0].p;return out}
+function prepBox(img,fx0,fy0,fx1,fy1){const W=img.naturalWidth,H=img.naturalHeight,w=Math.round((fx1-fx0)*W),h=Math.round((fy1-fy0)*H),sc=Math.min(4,Math.max(2,1600/w));
+  const c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.drawImage(img,fx0*W,fy0*H,w,h,0,0,c.width,c.height);
+  const d=x.getImageData(0,0,c.width,c.height),a=d.data;for(let i=0;i<a.length;i+=4){const v=Math.max(a[i],a[i+1],a[i+2])<150?0:255;a[i]=a[i+1]=a[i+2]=v;a[i+3]=255}x.putImageData(d,0,0);return c}
 async function readShot(id){
   if(!IMG[id]||!MKIND[KIND(id).k])return;OCRST[id]='busy';render();
   try{const w=await ocrWorker();const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=IMG[id].url});
-    const top=(await w.recognize(prepCrop(img,[108,47,560,66],3))).data.text;const bot=(await w.recognize(prepCrop(img,[108,440,668,575],2))).data.text;
-    const r=parseOCR(top,bot);J.mval=J.mval||{};J.mkr=J.mkr||{};
+    const ar=img.naturalWidth/img.naturalHeight,anr=Math.abs(ar-801/601)<.02;let r={mk:[],val:null};
+    if(anr){const top=(await w.recognize(prepCrop(img,[108,47,560,66],3))).data.text;const bot=(await w.recognize(prepCrop(img,[108,440,668,575],2))).data.text;r=parseOCR(top,bot)}
+    // Signal Hound Spike and others: markers sit in the top right box, read that part up close first
+    if(r.val==null){const tr=(await w.recognize(prepBox(img,.5,0,1,.4))).data.text;r=parseSpike(tr)}
+    if(r.val==null){const all=(await w.recognize(prepFull(img))).data.text;r=parseSpike(all);if(r.val==null)r=parseAny(all)}J.mval=J.mval||{};J.mkr=J.mkr||{};
     if(r.val!=null){J.mval[id]=r.val;J.mkr[id]=r.mk;OCRST[id]='ok'}else OCRST[id]='fail';save()}
   catch(e){console.error(e);OCRST[id]='fail'}
   render();
@@ -739,7 +773,7 @@ async function bulkAdd(files){let m=0,x=0,g=0,ph=0,sp=0,pm=0;
       if(hit){id=hit;pm++}else{id='photos_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);J.lists.photos.push(id);J.cap[id]=c;ph++}}
     await setImg(id,f)}
   save();render();for(const id of J.lists.meas)if(IMG[id]&&MKIND[KIND(id).k]&&!(J.mval||{})[id])await readShot(id);
-  const parts=[];if(m)parts.push(`${m} Anritsu screenshot${m===1?'':'s'} matched`);if(x)parts.push(`${x} more added to BDA Measurements`);if(g)parts.push(`${g} GUI screenshot${g===1?'':'s'}`);if(sp)parts.push(`${sp} into named boxes (headend, map, cover)`);if(pm)parts.push(`${pm} site photo${pm===1?'':'s'} matched to their box`);if(ph)parts.push(PRE?`${ph} site photo${ph===1?'':'s'}`:`${ph} new site photo${ph===1?'':'s'} added at the end`);
+  const parts=[];if(m)parts.push(`${m} analyzer screenshot${m===1?'':'s'} matched`);if(x)parts.push(`${x} more added to BDA Measurements`);if(g)parts.push(`${g} GUI screenshot${g===1?'':'s'}`);if(sp)parts.push(`${sp} into named boxes (headend, map, cover)`);if(pm)parts.push(`${pm} site photo${pm===1?'':'s'} matched to their box`);if(ph)parts.push(PRE?`${ph} site photo${ph===1?'':'s'}`:`${ph} new site photo${ph===1?'':'s'} added at the end`);
   toast(parts.length?parts.join(', ')+'.':'No pictures found. Use .jpg or .png files.')}
 $('bulkbtn').onclick=()=>$('bulkin').click();$('bulkin').onchange=async()=>{await bulkAdd([...$('bulkin').files]);$('bulkin').value=''};
 $('bannerbtn').onclick=()=>{target='keep_banner';picker.click()};
