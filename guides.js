@@ -67,11 +67,13 @@
       `<b>Turn the tone up</b> a few dB at a time. The output climbs with it, then stops. Where it stops is the <b>max uplink output</b>. Don't keep pushing past that.`,
       `<b>Save:</b> ${fn('UL_MAX')}. The number goes in the report's Max Uplink Output box.`]) +
     ex('Good:', `it tops out near the UL limit set in the GUI (example: 14.1 dBm).`) +
-    `<p class="explain"><b>B. Uplink spurious emissions</b> (same hookup, tone still on)</p>` +
-    ol([`Pad on, External Loss 30. Ref Level +20 dBm, Atten 20, RBW 10 kHz, VBW 3 kHz, Average.`,
-      `<b>Wide span</b> so you see past both band edges: ${each(bands, B => big(B) ? 'about 70 MHz around the band' : 'about 10 MHz around the band')}.`,
-      `<b>Markers</b> on the band edges, and on anything sticking up outside the band.`,
-      `<b>Save:</b> ${fn('UL_SPUR')}.`]) +
+    `<p class="explain"><b>B. Uplink spurious emissions</b> (the report's Uplink Spurious Emissions screenshot). Same hookup, tone still on at the level where the output stopped climbing in A.</p>` +
+    ol([`<b>Amplitude:</b> Ref Level <b>+20 dBm</b>, Input Atten <b>20 dB</b>, External Loss <b>30 dB</b> still on.`,
+      `<b>Freq / Span:</b> Center = the middle of the UL band. ${each(bands, B => big(B) ? 'Span about 70 MHz' : 'Span about 10 MHz')}, so you see past both band edges.`,
+      `<b>BW:</b> RBW <b>10 kHz</b>, VBW <b>3 kHz</b>. <b>Trace:</b> Max Hold, let it run about 10 sweeps.`,
+      `<b>Markers:</b> Marker 1 → Peak Search (your tone). Marker 2 → Next Peak on the highest thing <b>outside</b> the band. Marker Table On.`,
+      `<b>Save:</b> Shift → File (7) → Save, type JPEG, ${fn('UL_SPUR')}.`,
+      `<b>Put it back:</b> generator off, cables back on the BDA, torqued.`]) +
     ex('Good:', `your tone and the band's hump, then it drops off at the edges with nothing poking up outside. A spike outside the band = a spur or the start of oscillation, find it before you leave. The FCC limit for signal booster spurious emissions is generally −13 dBm, check with your lead.`) +
     ex('Done:', 'generator off before you unhook anything.'));
 

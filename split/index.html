@@ -467,14 +467,18 @@ const OG=bands=>`<details class="how guide"><summary>Step by step: output power,
 <li>Read it again. It should go up <b>about 10 dB</b> (example: +4.6 → +14.1, that's 9.5, good).</li>
 <li>Went up a lot less than 10 (like 5 or 6)? The amp is squashing (AGC or compression). Back the gain off until the step is clean again. Put the gain back where step 6 says when you're done.</li>
 </ol>
-<p class="explain"><b>C. Noise check</b> (BDA ${P('Donor UL out')} → 30 dB pad → ${P('RF In')} for UL noise, no radios keyed)</p>
+<p class="explain"><b>C. UL noise, RF on and RF off</b> (the report's two Uplink Quiescent Noise screenshots). Needs a spectrum analyzer: an Anritsu with the Spectrum Analyzer icon, or the Signal Hound. The S331E can't do it.</p>
+<p class="explain"><b>Hook up:</b> BDA on. Donor UL cable off the BDA ${P('Donor UL out')} port. BDA ${P('Donor UL out')} → <b>30 dB pad</b> → Anritsu ${P('RF In')}. DAS cable stays on, no generator, no radios keyed.</p>
 <ol class="gl">
-<li><b>Amplitude:</b> Ref Level <b>−20 dBm</b>, Atten 0, <b>External Loss 30 dB still on</b> (forget it and your reading is 30 dB too good).</li>
-<li><b>Freq / Span:</b> wide, ${bands.map(B=>B.key==='700'||B.key==='800'?`${B.name}: about 40 MHz around the band`:`${B.name}: 50 MHz centered on the band`).join(', ')}. You want to see past both edges.</li>
-<li><b>BW:</b> RBW <b>10 kHz</b>, VBW 3 kHz. <b>Trace:</b> Average.</li>
-<li>Screenshot with the BDA <b>on</b>, then turn RF off and take another. Name them <code>SITE_UL_NOISE_ON</code> and <code>_OFF</code>.</li>
+<li><b>Mode:</b> Shift → Mode (9) → <b>Spectrum Analyzer</b>.</li>
+<li><b>Amplitude:</b> Ref Level <b>−20 dBm</b>, Input Atten <b>0 dB</b>, External Loss <b>30 dB</b>. The screen shows "30.0 dB Ext Loss" under Ref Lvl. Forget it and your reading is 30 dB too good.</li>
+<li><b>Freq / Span:</b> ${bands.map(B=>B.uloff?`<b>${B.name}:</b> Center <b>${(B.dlStart+B.dlStop)/2+B.uloff} MHz</b>, Span <b>${B.dlStop-B.dlStart+20} MHz</b>`:`<b>${B.name}:</b> Center = middle of your UL channels, Span <b>10 MHz</b>`).join('<br>')}. That's the whole UL band plus both edges.</li>
+<li><b>BW:</b> RBW <b>10 kHz</b>, VBW <b>3 kHz</b>. <b>Trace:</b> Average, let it run about 10 sweeps.</li>
+<li><b>RF on:</b> UL RF switch <b>ON</b> in the GUI. Marker → <b>Peak Search</b> on the top of the noise hump. Save (Shift → File (7) → Save, type JPEG) as <code>SITE_UL_NOISE_ON</code>.</li>
+<li><b>RF off:</b> GUI → UL RF switch <b>OFF</b>. Leave the Anritsu alone. Let the average settle, put the marker on the same frequency, save <code>SITE_UL_NOISE_OFF</code>.</li>
+<li><b>Put it back:</b> UL RF switch <b>ON</b>, donor cable back on, torqued.</li>
 </ol>
-<p class="explain"><b>What good looks like:</b> BDA on, you'll see a wide flat hump across the band that drops off at the edges. That's the amp's own noise, normal. BDA off, it goes flat. The top of the hump has to stay under <b>−43 dBm</b> (FCC) with the pad entered. Thin spikes poking out of the hump, or anything outside the band edges = spurs or the start of oscillation. Stop and find out why before you leave it on.</p>
+<p class="explain"><b>What good looks like:</b> RF on, a wide flat hump across the UL band that drops off at the edges, its top under <b>−43 dBm</b> (FCC). RF off, it goes flat: that's the floor. The gap between the two is the BDA's own noise. Spikes sticking out of the hump, or anything past the band edges = spurs or the start of oscillation. Find out why before you leave it on.</p>
 </div></details>`;
 const DG=bands=>{const sp=B=>(B.key==='700'||B.key==='800')?`Start ${B.dlStart} MHz, Stop ${B.dlStop} MHz (the whole DL band fits)`:`Center = middle of your channels, Span 2–3 MHz (the full ${B.dl} band is too wide to see narrow channels)`;
 return `<details class="how guide"><summary>Step by step: reading the donor on the Anritsu</summary><div class="b">
