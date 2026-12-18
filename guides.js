@@ -339,24 +339,22 @@
     const el = to && document.getElementById(to);
     if (el) el.scrollIntoView({ block: 'start' }); else { const w = document.getElementById('wsview'); if (w) scrollTo(0, w.getBoundingClientRect().top + scrollY - 70); }
   };
-  document.documentElement.classList.add(view() === 's' ? 'view-s' : 'view-c');
+  try { localStorage.removeItem(VK) } catch (e) {}
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-view],[data-goshot],[data-gostep]'); if (!b) return;
-    if (b.dataset.view) setView(b.dataset.view);
-    else if (b.dataset.goshot) setView('s', b.dataset.goshot);
-    else setView('c', b.dataset.gostep);
+    // checklist "How": jump to that step and open its step-by-step
+    const c = document.getElementById(b.dataset.goshot || b.dataset.gostep || ''); if (!c) return;
+    c.querySelectorAll('details.shotg').forEach(d => { d.open = true; let p = d.parentElement; while (p && p !== c) { if (p.tagName === 'DETAILS') p.open = true; p = p.parentElement; } });
+    c.scrollIntoView({ block: 'start' });
   });
   const shots = () => {
     const app = document.getElementById('app'); if (!app) return;
     if (!document.getElementById('wsview')) {
       const w = document.createElement('div'); w.id = 'wsview';
-      w.innerHTML = '<div class="seg" role="group" aria-label="Worksheet view"><button type="button" data-view="c">Commission steps</button><button type="button" data-view="s">Screenshots</button></div>' +
-        '<div class="devrow"><span>Testing with:</span><div class="seg dseg" role="group" aria-label="Test gear"><button type="button" data-dev="anr">Anritsu</button><button type="button" data-dev="sh">Signal Hound</button></div></div>' +
-        '<p class="vnote vs">Every screenshot the report needs, in the order you take them. Each one says what to hook up, the settings, and the file name to save. Your numbers stay in the commission steps.</p>' +
-        '<p class="vnote vc">These are the steps to get your gains. Where the report needs a screenshot, the step says so at the top, with the file name. How to take each one is under <b>Screenshots</b>.</p>';
+      w.innerHTML = '<div class="devrow"><span>Testing with:</span><div class="seg dseg" role="group" aria-label="Test gear"><button type="button" data-dev="anr">Anritsu</button><button type="button" data-dev="sh">Signal Hound</button></div></div>' +
+        '<p class="vnote">Changes every step by step on this sheet to that gear. File names stay the same.</p>' +
+        '<details id="shotwrap"><summary>Screenshot checklist</summary><div id="shotlist"></div></details>';
       app.before(w);
-      const cl = document.createElement('div'); cl.id = 'shotlist'; cl.className = 'vs'; w.appendChild(cl);
-      const m = view(); w.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === m));
       const d = dev(); w.querySelectorAll('[data-dev]').forEach(b => { b.classList.toggle('on', b.dataset.dev === d); b.setAttribute('aria-pressed', b.dataset.dev === d); });
     }
     document.querySelectorAll('details').forEach(d => { if (!d.classList.contains('shotg') && isGuide(d)) { d.classList.add('shotg'); if (view() === 's') d.open = true; } });
@@ -365,14 +363,7 @@
       card.classList.toggle('has-shots', gs.length > 0);
       if (!gs.length) return;
       gs.forEach(g => { let n = g; while (n && n !== card) { n.classList.add('shot-keep'); n = n.parentElement; } });
-      const steps = gs.filter(g => /^Step by step/.test((g.querySelector(':scope > summary') || {}).textContent.trim()));
-      const names = [...new Set(steps.flatMap(g => [...g.querySelectorAll('code')].map(c => c.dataset.fn || (c.textContent.match(/^SITE_(.+)$/) || [])[1]).filter(f => f && RPT.test(f))))];
-      if (!names.length) return;
-      let note = card.querySelector(':scope > .shotnote');
-      if (!note) { note = document.createElement('div'); note.className = 'shotnote'; const h = card.querySelector(':scope > h2'); h ? h.after(note) : card.prepend(note); }
-      const html = '<b>Report screenshot' + (names.length > 1 ? 's' : '') + ' at this step:</b> ' + names.map(f => '<code>SITE_' + f + '</code>').join(' ') +
-        ' <button type="button" class="goshot" data-goshot="' + card.id + '">How to take ' + (names.length > 1 ? 'them' : 'it') + '</button><button type="button" class="gostep" data-gostep="' + card.id + '">Back to this step</button>';
-      if (note.dataset.h !== html) { note.dataset.h = html; note.innerHTML = html; }
+      card.querySelectorAll(':scope > .shotnote').forEach(n => n.remove());
     });
     shotList();
   };
@@ -385,7 +376,7 @@
     let bands = []; try { if (typeof PAIR !== 'undefined' && PAIR.bands) bands = PAIR.bands; else if (typeof BAND !== 'undefined') bands = [BAND]; } catch (e) {}
     if (!bands.length) bands = [{ name: '' }];
     const extra = [];
-    ['step-0A', 'step-11B'].forEach(id => { const n = document.querySelector('#' + id + ' > .shotnote'); if (n) n.querySelectorAll('code').forEach(c => { const f = c.dataset.fn || (c.textContent.match(/^SITE_(.+)$/) || [])[1]; if (f && !extra.some(x => x[0] === f)) extra.push([f, id === 'step-0A' ? 'Sweep' : 'Measured gain', id]); }); });
+    ['step-0A', 'step-11B'].forEach(id => { const n = document.querySelector('#' + id); if (n) n.querySelectorAll('details.shotg code').forEach(c => { const f = c.dataset.fn || (c.textContent.match(/^SITE_(.+)$/) || [])[1]; if (f && RPT.test(f) && !extra.some(x => x[0] === f)) extra.push([f, id === 'step-0A' ? 'Sweep' : 'Measured gain', id]); }); });
     extra.filter(x => /^RL_/.test(x[0])).forEach(x => { const d = 'DTF_' + x[0].slice(3); if (!extra.some(y => y[0] === d)) extra.splice(extra.findIndex(y => y[2] !== 'step-0A') < 0 ? extra.length : extra.findIndex(y => y[2] !== 'step-0A'), 0, [d, 'Sweep', 'step-0A']); });
     const st = shotState();
     const row = ([f, t, id]) => `<li><label><input type="checkbox" data-shot="${f}"${st[f] ? ' checked' : ''}><code>SITE_${f}</code><span>${t}</span></label><button type="button" class="cp" data-copy="${(((codeInput() || {}).value || '').trim().toUpperCase().replace(/[^A-Z0-9-]+/g, '') || 'SITE') + '_' + f}">Copy</button><button type="button" class="sgo" data-goshot="${id}">How</button></li>`;
@@ -407,7 +398,7 @@
     try { localStorage.removeItem(SK) } catch (e) {} shotList();
   });
   const vcss = document.createElement('style');
-  vcss.textContent = '#wsview{margin:10px 0 14px}#wsview .seg{display:flex;gap:0;border:1px solid var(--line,#2a3a52);border-radius:10px;overflow:hidden;width:max-content;max-width:100%}#wsview .seg button{font:600 15px/1.2 inherit;padding:10px 16px;border:0;background:transparent;color:inherit;cursor:pointer}#wsview .seg button+button{border-left:1px solid var(--line,#2a3a52)}#wsview .seg button.on{background:var(--accent,#2f6fb5);color:#fff}#wsview .vnote{font-size:14px;color:var(--muted,#8a9bb3);margin:8px 0 0}html.view-s #wsview .vc,html.view-c #wsview .vs{display:none}' +
+  vcss.textContent = '#wsview{margin:10px 0 14px}#wsview .seg{display:flex;gap:0;border:1px solid var(--line,#2a3a52);border-radius:10px;overflow:hidden;width:max-content;max-width:100%}#wsview .seg button{font:600 15px/1.2 inherit;padding:10px 16px;border:0;background:transparent;color:inherit;cursor:pointer}#wsview .seg button+button{border-left:1px solid var(--line,#2a3a52)}#wsview .seg button.on{background:var(--accent,#2f6fb5);color:#fff}#wsview .vnote{font-size:14px;color:var(--muted,#8a9bb3);margin:6px 0 0}#shotwrap{margin-top:10px}#shotwrap>summary{cursor:pointer;font-weight:600;font-size:15px}html.view-s #wsview .vc,html.view-c #wsview .vs{display:none}' +
     '.shotnote{margin:6px 0 10px;padding:8px 12px;border-left:3px solid #34d399;background:rgba(16,185,129,.08);border-radius:6px;font-size:14.5px;line-height:1.6}.shotnote code{margin-right:4px}.shotnote button{margin-left:6px;font:600 13px inherit;padding:4px 10px;border-radius:6px;border:1px solid #34d399;background:transparent;color:inherit;cursor:pointer}html.view-c .shotnote .gostep,html.view-s .shotnote .goshot{display:none}' +
     '#shotlist{margin:12px 0 0;padding:12px 14px;border:1px solid var(--line,#2a3a52);border-radius:10px;background:var(--card,transparent)}#shotlist .slhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}#shotlist .slcount{color:var(--muted,#8a9bb3);font-size:14px}#shotlist .slclear{margin-left:auto;font:600 13px inherit;padding:4px 10px;border-radius:6px;border:1px solid var(--line,#2a3a52);background:transparent;color:inherit;cursor:pointer}#shotlist .slband{font-weight:700;margin:8px 0 2px}#shotlist ol.sl{list-style:none;margin:0;padding:0}#shotlist ol.sl li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line,rgba(127,127,127,.2))}#shotlist ol.sl label{display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;flex-wrap:wrap}#shotlist input[type=checkbox]{width:20px;height:20px;accent-color:#10b981;flex:none}#shotlist li:has(input:checked) span,#shotlist li:has(input:checked) code{opacity:.55;text-decoration:line-through}#shotlist .sgo{font:600 13px inherit;padding:3px 10px;border-radius:6px;border:1px solid #34d399;background:transparent;color:inherit;cursor:pointer}#shotlist details.slx{margin-top:8px}#shotlist details.slx summary{cursor:pointer;font-size:14px;color:var(--muted,#8a9bb3)}html.view-c #shotlist{display:none}'+'#app .card{scroll-margin-top:72px}html.view-c details.shotg{display:none}html.view-s #app .card:not(.has-shots){display:none}html.view-s .card.has-shots>:not(h2):not(.shotnote):not(.shot-keep){display:none}html.view-s .shot-keep:not(details)>:not(.shot-keep){display:none}html.view-s #step- h2{display:none}' +
     'html.dev-sh details.g-anr,html:not(.dev-sh) details.g-sh{display:none!important}#wsview .devrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:15px}#wsview .dseg button{padding:8px 14px;font-size:14px}button.cp{font:600 12px inherit;padding:2px 8px;margin:0 4px;border-radius:6px;border:1px solid #34d399;background:transparent;color:inherit;cursor:pointer;vertical-align:middle}';
