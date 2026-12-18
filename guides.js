@@ -311,6 +311,14 @@
     const c = e.target.closest && e.target.closest('[data-copy]'); if (c) { const t = c.dataset.copy; const done = () => { c.textContent = 'Copied'; setTimeout(() => c.textContent = 'Copy', 1200); }; if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => {}); } });
   addEventListener('storage', e => { if (e.key === DEVK) setDev(dev()); });
 
+  // Keep the gain bar on the bottom of what you can see. On phones the keyboard shrinks the visible
+  // screen but not the page, so a fixed bar drifts and scrolls with the page while you type.
+  (() => { const vv = window.visualViewport; if (!vv) return;
+    const pin = () => { const bar = document.getElementById('bar'); if (!bar) return;
+      const off = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      bar.style.transform = off > 1 ? `translateY(${-off}px)` : ''; };
+    vv.addEventListener('resize', pin); vv.addEventListener('scroll', pin); addEventListener('scroll', pin, { passive: true }); })();
+
   window.GUIDE = { air, opts, start, sweep, testDL, ulmax, gain, sg, sgUpd, sgSug, TESTF, dev, SH, SPLIT: { split: true } };
 
   // styles for the bits the worksheets don't already have
