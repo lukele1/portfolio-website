@@ -47,7 +47,7 @@
       `<b>Mode:</b> Shift → Mode (9) → <b>Cable &amp; Antenna Analyzer</b> (VNA).`,
       `<b>Freq:</b> Start / Stop ${range || each(bands, B => B.sweep)}.`,
       `<b>Calibrate:</b> Shift → Calibrate (2) → Start Cal. Put open, short and load on the <b>end of the test jumper</b> (not on the Anritsu), one at a time when it asks. Cal again any time you change frequency or jumper.`,
-      `<b>Measurement:</b> Return Loss. Limit line on at <b>−12 dB</b> (or your company's number), pass/fail on.`,
+      `<b>Measurement:</b> Return Loss. Limit line on at <b>10 dB</b> (or your company's number), pass/fail on.`,
       `<b>Connect the cable</b> and read the worst point across the band. Save: ${o && o.split ? `${fn('RL_DONOR_DL')}, ${fn('RL_DONOR_UL')}, ${fn('RL_DAS_DL')} or ${fn('RL_DAS_UL')}` : `${fn('RL_DONOR')} or ${fn('RL_DAS')}`}.`,
       `<b>Now DTF:</b> Measurement → DTF Return Loss. Distance 0 to just past the end of the run (last antenna, or the donor). Enter the cable type so distance and loss come out right.`,
       `<b>Read the peaks:</b> Marker → Peak Search. Write down the biggest peak and how far out it is. Save: ${o && o.split ? `${fn('DTF_DONOR_DL')} and so on, same endings as Return Loss` : `${fn('DTF_DONOR')} or ${fn('DTF_DAS')}`}.`,
@@ -285,6 +285,156 @@
       ex('Good:', 'every row within about <b>2 dB</b> of the gain you set.') +
       ex('Only the strongest channels low?', 'the tone is too hot and the BDA is limiting. Drop the generator 10 dB.')); }
   };
+
+  // ---------- Full setup from a fresh preset: every click, start to saved screenshot ----------
+  // Folded inside each step-by-step. Anritsu = S412E (sweeps: S412E VNA, or the S331E on a Signal Hound job).
+  const fullBox = (title, steps, pre) => `<details class="full"><summary>${title}</summary><div class="fb">${pre || ''}${ol(steps)}</div></details>`;
+  const neg = '(use the <b>+/−</b> key for the minus)';
+  const AR = {  // S412E spectrum analyzer
+    mode: `<b>Mode:</b> Shift → <b>Mode (9)</b> → <b>Spectrum Analyzer</b> → Enter.`,
+    preset: `<b>Preset:</b> Shift → <b>Preset (1)</b> → <b>Preset</b>. Everything goes back to factory, so nothing from the last reading sneaks in.`,
+    cs: (c, sp) => `<b>Freq:</b> <b>Freq</b> → <b>Center Freq</b> → type ${c} → <b>MHz</b>. Then <b>Span</b> → type ${sp} → <b>MHz</b>.`,
+    ss: (a, b) => `<b>Freq:</b> <b>Freq</b> → <b>Start Freq</b> → type ${a} → <b>MHz</b>. <b>Stop Freq</b> → type ${b} → <b>MHz</b>.`,
+    amp: (ref, att, ext) => `<b>Amplitude:</b> <b>Amplitude</b> → <b>Reference Level</b> → type ${ref} → <b>dBm</b>${/−/.test(ref) ? ' ' + neg : ''}. <b>Auto Atten</b> → Off → <b>Atten Lvl</b> → type ${att} → <b>dB</b>.` +
+      (ext ? ` Then <b>RL Offset</b> → type <b>30</b> → <b>dB External Loss</b>. Check the left side of the screen says <b>30.0 dB Ext Loss</b>.` : ` Leave <b>RL Offset</b> at 0 (the preset cleared it).`),
+    bw: (r, v) => `<b>Bandwidth:</b> <b>BW</b> → <b>Auto RBW</b> Off → <b>RBW</b> → type ${r} → <b>kHz</b>. <b>Auto VBW</b> Off → <b>VBW</b> → type ${v} → <b>kHz</b>.`,
+    tr: t => `<b>Trace:</b> Shift → <b>Trace (5)</b> → <b>Trace A</b> → <b>${t}</b>.`,
+    mkf: (f, n) => `<b>Marker:</b> <b>Marker</b> → <b>Marker ${n || 1}</b> → On → type ${f} → <b>MHz</b>.`,
+    pk: n => `<b>Marker:</b> <b>Marker</b> → <b>Marker ${n || 1}</b> → On → <b>Peak Search</b>.`,
+    save: n => `<b>Save:</b> Shift → <b>File (7)</b> → <b>Save</b> → <b>Change Type</b> → <b>JPEG</b> → type ${fn(n)} → <b>Enter</b>. The name flashes at the bottom when it's saved.`,
+    gen: (f, l) => `<b>Tone:</b> the S412E's generator shuts off when you leave its mode, so the tone comes from a <b>second unit</b>. Second Anritsu: <b>Menu</b> → <b>CW Signal Generator</b> → Shift → <b>Preset (1)</b> → <b>Preset</b> → <b>Freq</b> → type ${f} → <b>MHz</b> → <b>Amplitude</b> → <b>Power Level</b> → type ${l} → <b>dBm</b>. The button at the bottom right says <b>Turn Sig-Gen OFF</b> when it's on. (The Anritsu generator tops out at 0 dBm.) Any other signal generator: CW, ${mhz(f)}, ${l} dBm, RF on.`,
+    rf: 'RF In'
+  };
+  const SR = {  // Signal Hound: Spike + the generator app
+    mode: `<b>Mode:</b> in Spike, <b>Analysis Mode</b> → <b>Sweep</b>.`,
+    preset: `<b>Preset:</b> Spike toolbar → <b>Preset</b>. Then Settings → <b>Reference Level Offset</b> → <b>0</b>, so an old offset can't sneak in.`,
+    cs: (c, sp) => `<b>Freq:</b> Sweep Settings panel → <b>Center</b> → type ${c} MHz, <b>Span</b> → type ${sp} MHz.`,
+    ss: (a, b) => `<b>Freq:</b> Sweep Settings panel → <b>Start</b> → ${a} MHz, <b>Stop</b> → ${b} MHz.`,
+    amp: (ref, att, ext) => `<b>Amplitude:</b> Sweep Settings panel → <b>Ref Level</b> → type ${ref} dBm, <b>Atten</b> → Auto.` + (ext ? ` Then Settings → <b>Reference Level Offset</b> → <b>30</b>. Check that <b>RLO</b> shows on the screen.` : ` Reference Level Offset stays 0.`),
+    bw: (r, v) => `<b>Bandwidth:</b> Sweep Settings panel → <b>Auto RBW</b> off → <b>RBW</b> → ${r} kHz. <b>Auto VBW</b> off → <b>VBW</b> → ${v} kHz.`,
+    tr: t => `<b>Trace:</b> Measurements panel → <b>Type</b> → <b>${t === 'Normal' ? 'Clear &amp; Write' : t === 'Average' ? 'Average</b>, <b>Avg Count</b> 10' : t}</b>.`,
+    mkf: (f, n) => `<b>Marker:</b> Measurements panel → <b>Marker ${n || 1}</b> → <b>Active</b> on → <b>Set Freq</b> → ${isNum(f) ? 'type ' + f + ' MHz' : f}.`,
+    pk: n => `<b>Marker:</b> Measurements panel → <b>Marker ${n || 1}</b> → <b>Active</b> on → <b>Peak Search</b>.`,
+    save: n => `<b>Save:</b> File → <b>Save as Image</b> → JPG or PNG → name it ${fn(n)} → Save. Don't crop it, the report reads the marker lines in the top right.`,
+    gen: (f, l) => `<b>Tone:</b> in the generator app, <b>Freq</b> → ${mhz(f)}, <b>Level</b> → ${l} dBm, <b>Mod</b> off, <b>RF</b> on.`,
+    rf: 'the Signal Hound input'
+  };
+  const bv = (bands, f) => bands.length > 1 ? bands.map(B => `<b>${B.name}:</b> ${f(B)}`).join(', ') : f(bands[0]);
+  const isNum = f => /^[−+-]?[\d.]+$/.test(String(f));
+  const mhz = f => isNum(f) ? `${f} MHz` : f;
+  const tf = (bands, k) => bands.length === 1 ? TESTF[bands[0].key][k] : `the ${k.toUpperCase()} test frequency`;
+  const dlCS = B => big(B) && B.dlStart != null ? null : true;
+  const freqDL = (D, bands) => bands.length === 1 ? (dlCS(bands[0]) ? D.cs('the middle of your channels', '3') : D.ss(bands[0].dlStart, bands[0].dlStop))
+    : `<b>Freq:</b> one band at a time. ` + bands.map(B => `<b>${B.name}:</b> ` + (dlCS(B) ? 'Center = middle of your channels, Span 3 MHz' : `Start ${B.dlStart}, Stop ${B.dlStop} MHz`)).join('. ') + `. (${D === AR ? '<b>Freq</b> → Center Freq / Start Freq / Stop Freq, <b>Span</b>' : 'Sweep Settings panel → Center / Span or Start / Stop'}.)`;
+  const freqUL = (D, bands) => bands.length === 1 ? D.cs(shMid(bands[0]) != null ? shMid(bands[0]) : 'the middle of your UL channels', shMid(bands[0]) != null ? shSpan(bands[0]) : '10')
+    : `<b>Freq:</b> one band at a time. ` + bands.map(B => `<b>${B.name}:</b> Center ${shMid(B) != null ? shMid(B) : 'middle of UL'}, Span ${shMid(B) != null ? shSpan(B) : 10} MHz`).join('. ') + '.';
+  const ANTK = 'ws-antr:' + location.pathname;
+  const antR = () => { try { return JSON.parse(localStorage.getItem(ANTK) || '{}') } catch (e) { return {} } };
+  const antBox = () => { const a = antR(); const i = (k, ph) => `<input class="antr" data-antr="${k}" inputmode="decimal" placeholder="${ph}" value="${a[k] || ''}">`;
+    return `<div class="antrow"><b>Antenna ranges</b> <small>(off the antenna label or spec sheet, sweeps use these)</small><div>Donor: ${i('d1', '746')} to ${i('d2', '896')} MHz</div><div>Service: ${i('s1', '698')} to ${i('s2', '960')} MHz</div></div>`; };
+  const rng = (k, bands) => `<span class="antv" data-antv="${k}" data-def="${esc(bands.map(B => B.sweep).join(', '))}"></span>`;
+  const rngP = (k, bands) => `<span class="antp" data-antp="${k}" data-def="${esc(bands.map(B => B.sweep).join(', '))}"></span>`;
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const sweepFull = (dev, bands, o) => { const s331 = dev === 'sh';
+    const steps = [
+      `<b>Mode:</b> Shift → <b>Mode (9)</b> → <b>${s331 ? 'Cable &amp; Antenna Analyzer' : 'Vector Network Analyzer'}</b> → Enter.${s331 ? '' : ' If the bottom menus don\'t say Freq/Dist, Measurements and Marker: Shift → System (8) → Application Options → Meas Menu, and switch it to the field menus.'}`,
+      `<b>Preset:</b> Shift → <b>Preset (1)</b> → <b>Preset</b>.`,
+      `<b>Points:</b> <b>Sweep/Setup</b> → <b>Data Points</b> → 1102 or more. <b>Run/Hold</b> → <b>Run</b>, so it's not frozen on HOLD.`,
+      `<b>Measurement first:</b> <b>Measurements</b> → <b>Return Loss</b>. Changing frequency is easiest from here.`,
+      `<b>Freq (donor line):</b> the donor antenna's range, ${rngP('d', bands)}. <b>Freq/Dist</b> → <b>Start Freq</b> → type the low number → <b>MHz</b> (hit MHz, not Enter). <b>Stop Freq</b> → type the high number → <b>MHz</b>.`,
+      `<b>Cal:</b> Shift → <b>Calibrate (2)</b> → <b>Start Cal</b>. On the <b>end of your test jumper</b>, not the ${s331 ? 'S331E' : 'S412E'} port: <b>Open</b> → Enter, <b>Short</b> → Enter, <b>Load</b> → Enter. Check the left side says <b>Cal Status: ON</b>. Redo it any time you change frequency or jumper.`,
+      `<b>Limit:</b> Shift → <b>Limit (6)</b> → <b>Limit</b> On → <b>Single Limit</b> → type <b>10</b> → Enter → <b>Pass Fail Message</b> On.`,
+      `<b>Hook up:</b> BDA <b>off</b>. ${o && o.split ? 'One donor line at a time, unhooked at the BDA.' : 'Donor cable off the BDA.'} Test jumper → the donor cable. The donor antenna stays on the far end.`,
+      `<b>Read:</b> <b>Marker</b> → <b>M1</b> → <b>Peak Search</b>. Wants <b>PASS</b>, the whole trace under the line.`,
+      `<b>Save RL:</b> Shift → <b>File (7)</b> → <b>Save</b> → JPEG → ${o && o.split ? fn('RL_DONOR_DL') + ' (then _UL)' : fn('RL_DONOR')} → Enter.`,
+      `<b>Switch to DTF:</b> <b>Measurements</b> → <b>DTF Return Loss</b>. Same cal, no new one.`,
+      `<b>Cable:</b> <b>Freq/Dist</b> → <b>Cable</b> list, or type <b>Prop Velocity</b> and <b>Cable Loss (dB/ft)</b> off the spec sheet (DragonSkin ½": 0.85 and 0.022 at 700/800). <b>Units</b> → ft.`,
+      `<b>Distance:</b> <b>Start Distance</b> → 0. <b>Stop Distance</b> → the run length plus about 20%.`,
+      `<b>Limit again:</b> Shift → <b>Limit (6)</b>. It's set per measurement, so check Limit On at 10 and Pass Fail Message On.`,
+      `<b>Read:</b> <b>Marker</b> → <b>M1</b> → <b>Peak Search</b>. Note the dB and the distance.`,
+      `<b>Save DTF:</b> Shift → <b>File (7)</b> → <b>Save</b> → JPEG → ${o && o.split ? fn('DTF_DONOR_DL') + ' (then _UL)' : fn('DTF_DONOR')} → Enter.`,
+      `<b>DAS line:</b> <b>Measurements</b> → <b>Return Loss</b>. Start / Stop → the service antenna range, ${rngP('s', bands)} → <b>recal</b> (Open, Short, Load). DAS cable off the BDA ${P(pt(o).sOut)} port → test jumper. Same limit, Peak Search, save ${o && o.split ? fn('RL_DAS_DL') : fn('RL_DAS')}. Then DTF: Stop Distance = run to the farthest antenna + 20%, save ${o && o.split ? fn('DTF_DAS_DL') : fn('DTF_DAS')}.`,
+      `<b>Put it back:</b> cables back on the BDA, torqued.`];
+    return fullBox(`Full setup from a fresh preset, every click (${s331 ? 'S331E' : 'S412E'})`, steps, antBox()); };
+  const FULLS = {
+    sweep: (dev, bands, o) => sweepFull(dev, bands, o),
+    iso: (dev, bands, o) => { const D = dev === 'sh' ? SR : AR, inj = dev === 'sh' ? '+10' : '0';
+      return fullBox('Full setup from a fresh preset, every click', [D.mode, D.preset,
+        D.amp('−30', '0', 0), `<b>Freq:</b> ${dev === 'sh' ? 'Sweep Settings panel → <b>Center</b>' : '<b>Freq</b> → <b>Center Freq</b>'} → the DL test frequency (${bv(bands, B => TESTF[B.key].dl)} MHz). <b>Span</b> → <b>1 MHz</b>.`,
+        D.bw('3', '1'), D.tr('Normal'),
+        `<b>Hook up DL:</b> BDA RF off, ${o && o.split ? 'all four' : 'both'} cables off the BDA. ${D === AR ? 'S412E ' + P('RF In') : 'Signal Hound'} → the <b>${o && o.split ? 'DL donor' : 'donor'}</b> cable. Tone → the <b>DAS${o && o.split ? ' DL' : ''}</b> cable.`,
+        `<b>Check it's empty:</b> tone off, look at the test frequency. Flat floor = good. Something there? Pick another frequency.`,
+        D.gen(tf(bands, 'dl'), inj), D.mkf(tf(bands, 'dl')),
+        `<b>Read:</b> the marker dBm goes in the DL reading box. Injected = <b>${inj}</b>.`, D.save(o && o.split ? 'ISO_DL' : 'ISO_DL'),
+        `<b>UL:</b> tone off. Swap: tone → the <b>${o && o.split ? 'UL donor' : 'donor'}</b> cable, ${D === AR ? 'S412E' : 'Signal Hound'} → the <b>DAS${o && o.split ? ' UL' : ''}</b> cable. Center and the tone → the UL test frequency (${bv(bands, B => TESTF[B.key].ul)} MHz). Marker 1 → that frequency. Read, then save ${fn('ISO_UL')}.`,
+        bands.length > 1 ? '<b>Second band:</b> same thing on its test frequencies, saved with the band on the end, like ' + fn('ISO_DL_' + String(bands[1].key).toUpperCase()) + '.' : '',
+        `<b>Put it back:</b> tone off before you unhook anything.`].filter(Boolean)); },
+    cross: (dev, bands, o) => { const D = dev === 'sh' ? SR : AR, inj = dev === 'sh' ? '+10' : '0';
+      return fullBox('Full setup from a fresh preset, every click', [D.mode, D.preset, D.amp('−30', '0', 0), D.bw('3', '1'), D.tr('Normal'),
+        `<b>Donor side:</b> ${D.gen(tf(bands, 'ul'), inj).replace('<b>Tone:</b> ', '')} Tone → <b>UL donor</b> cable. Reader → <b>DL donor</b> cable. Center = the UL test frequency (${bv(bands, B => TESTF[B.key].ul)} MHz), Span 1 MHz, Marker 1 on it. ${D.save('ISO_XD').replace('<b>Save:</b> ', 'Save: ')}`,
+        `<b>DAS side:</b> tone → <b>DAS DL</b> cable on the DL test frequency (${bv(bands, B => TESTF[B.key].dl)} MHz). Reader → <b>DAS UL</b> cable. Center and Marker 1 on it. Save ${fn('ISO_XS')}.`,
+        `<b>Put it back:</b> tone off before you unhook anything.`]); },
+    donor: (dev, bands, o) => { const D = dev === 'sh' ? SR : AR;
+      return fullBox('Full setup from a fresh preset, every click', [D.mode, D.preset, D.amp('−20', '0', 0), freqDL(D, bands), D.bw('3', '1'), D.tr('Max Hold'),
+        `<b>Hook up:</b> BDA off. ${o && o.split ? 'DL donor' : 'Donor'} jumper off the BDA ${P(pt(o).dIn)} port → ${D === AR ? 'S412E ' + P('RF In') : 'the Signal Hound'}. No pad.`,
+        `<b>Wait:</b> let Max Hold run <b>5 to 15 minutes</b>. Voice channels only show up when someone talks.`,
+        D.mkf('your first channel', 1), `<b>More markers:</b> same thing with Marker 2, 3 and on, one per channel${D === AR ? ', then <b>Marker</b> → <b>Marker Table</b> On so every reading shows' : ' (Spike prints them all in the top right)'}.`,
+        `<b>Read:</b> each marker's dBm goes in the Power IN table.`, D.save('DL_DONOR'), `<b>Put it back:</b> donor jumper back on the BDA, torqued.`]); },
+    out: (dev, bands, o) => { const D = dev === 'sh' ? SR : AR, q = pt(o);
+      return fullBox('Full setup from a fresh preset: DL output', [D.mode, D.preset, D.amp('+20', '10', 1), freqDL(D, bands), D.bw('10', '3'), D.tr('Max Hold'),
+        `<b>Hook up:</b> BDA on. BDA ${P(q.sOut)} → <b>30 dB pad</b> → ${D === AR ? 'S412E ' + P('RF In') : 'the Signal Hound'}. The pad goes on <b>before</b> you connect, every time.`,
+        D.pk(1), `<b>More markers:</b> Marker 2, 3 and on, one per channel.`, D.save('DL_OUT'), `<b>Put it back:</b> pad off, cable back on the BDA, torqued.`]) +
+      fullBox('Full setup from a fresh preset: UL noise, RF on and RF off', [D.mode, D.preset, D.amp('−20', '0', 1), freqUL(D, bands), D.bw('10', '3'), D.tr('Average'),
+        `<b>Hook up:</b> BDA on. Donor${o && o.split ? ' UL' : ''} cable off the BDA ${P(q.dOut)} port. BDA ${P(q.dOut)} → <b>30 dB pad</b> → ${D === AR ? 'S412E ' + P('RF In') : 'the Signal Hound'}. DAS cable stays on. No tone, no radios keyed.`,
+        `<b>RF on:</b> GUI → UL RF <b>ON</b>. Let the average settle.`, D.pk(1), D.save('UL_NOISE_ON'),
+        `<b>RF off:</b> GUI → UL RF <b>OFF</b>. Don't touch the settings, no new preset. Let it settle, Marker 1 → the same frequency.`, D.save('UL_NOISE_OFF'),
+        `<b>Put it back:</b> UL RF <b>ON</b>, pad off, donor cable back on, torqued.`]); },
+    ulmax: (dev, bands, o) => { const D = dev === 'sh' ? SR : AR, q = pt(o);
+      return fullBox('Full setup from a fresh preset, every click', [D.mode, D.preset, D.amp(dev === 'sh' ? '+30' : '+30', '20', 1),
+        `<b>Freq:</b> Center = the UL test frequency (${bv(bands, B => TESTF[B.key].ul)} MHz), Span <b>1 MHz</b>.`, D.bw('3', '1'), D.tr('Max Hold'),
+        `<b>Hook up:</b> both cables off the BDA. Tone → BDA ${P(q.sIn)}. BDA ${P(q.dOut)} → <b>30 dB pad</b> → ${D === AR ? 'S412E ' + P('RF In') : 'the Signal Hound'}.`,
+        D.gen(tf(bands, 'ul'), '−50'), D.pk(1),
+        `<b>Turn the tone up</b> a few dB at a time until the output stops climbing. That's the max. Don't push past it.`, D.save('UL_MAX'),
+        `<b>Spurious, no new preset:</b> tone stays on. Reference Level → <b>+20</b>. Center = middle of the UL band, Span ${bv(bands, B => big(B) ? '70 MHz' : '10 MHz')}. RBW 10 kHz, VBW 3 kHz, Max Hold about 10 sweeps.`,
+        `${D.pk(1)} Then Marker 2 → On → ${D === AR ? '<b>Next Peak Right</b> / <b>Next Peak Left</b>' : '<b>Next Peak</b>'} until it's on the highest thing <b>outside</b> the band.`,
+        D.save('UL_SPUR'), `<b>Put it back:</b> tone off, pad off, cables back on the BDA, torqued.`]); },
+    desense: (dev, bands, o) => { const D = dev === 'sh' ? SR : AR;
+      return fullBox('Full setup from a fresh preset, every click', [D.mode, D.preset, D.amp('−20', '0', 1), freqUL(D, bands), D.bw('10', '3'), D.tr('Average'),
+        `<b>Hook up:</b> BDA ${P('Donor UL out')} → <b>30 dB pad</b> → ${D === AR ? 'S412E ' + P('RF In') : 'the Signal Hound'}. Nobody keys a radio.`,
+        D.mkf('an empty spot in the middle of the UL band'), `<b>Read 1, DL on:</b> read the marker.`, D.save('DESENSE_ON'),
+        `<b>Read 2:</b> GUI → <b>DL RF off</b>. No new preset. Let it settle, read the marker again.`, D.save('DESENSE_OFF'), `<b>Put it back:</b> DL RF back on, pad off, cable back on.`]); },
+    sg: (dev, bands, o) => { const D = dev === 'sh' ? SR : AR, q = pt(o);
+      return fullBox('Full setup from a fresh preset, every click', [D.mode, D.preset, D.amp('+20', '20', 1),
+        `<b>Freq:</b> Center = your first DL channel, Span <b>1 MHz</b>.`, D.bw('3', '1'), D.tr('Normal'),
+        `<b>Hook up DL:</b> ${o && o.split ? 'all four cables' : 'both cables'} off the BDA, BDA on. Tone → BDA ${P(q.dIn)}. BDA ${P(q.sOut)} → <b>30 dB pad</b> → ${D === AR ? 'S412E ' + P('RF In') : 'the Signal Hound'}.`,
+        D.gen('the first DL channel', 'the generator level in the table below (never above −30)'), D.pk(1),
+        `<b>Read:</b> type the marker into the DL table. Next channel: move the tone and the Center, Peak Search, type.`, D.save('GAIN_DL'),
+        `<b>Uplink:</b> tone → BDA ${P(q.sIn)} on a UL channel, at the UL generator level. BDA ${P(q.dOut)} → pad → reader. Same reads, UL table. Save ${fn('GAIN_UL')}.`,
+        `<b>Put it back:</b> tone off, pad off, cables back on, torqued.`]); }
+  };
+  const fullSwap = () => {
+    const bands = devBands(); if (!bands.length) return;
+    const o = /\/split/.test(location.pathname) ? { split: true } : {};
+    document.querySelectorAll('details.g-anr, details.g-sh').forEach(d => {
+      const k = d.classList.contains('g-sh') ? (d.dataset.sig || '').split('|')[0] : (SHMAP.find(([re]) => re.test(((d.querySelector(':scope > summary') || {}).textContent || '').trim())) || [])[1];
+      if (!k || !FULLS[k]) return;
+      const dv = d.classList.contains('g-sh') ? 'sh' : 'anr', sig = dv + '|' + k + '|' + bands.map(B => B.key).join(',');
+      const body = d.querySelector(':scope > .b') || d; let w = body.querySelector(':scope > .fullw');
+      if (w && w.dataset.sig === sig) return;
+      if (!w) { w = document.createElement('div'); w.className = 'fullw'; body.appendChild(w); }
+      const keep = [...w.querySelectorAll('details.full')].map(x => x.open);
+      w.dataset.sig = sig; w.innerHTML = FULLS[k](dv, bands, o);
+      w.querySelectorAll('details.full').forEach((x, i) => { if (keep[i]) x.open = true; });
+      antFill();
+    });
+  };
+  const antFill = () => { const a = antR(); document.querySelectorAll('[data-antp]').forEach(sp => { const k = sp.dataset.antp, lo = a[k + '1'], hi = a[k + '2'];
+    const t = lo && hi ? `${lo} to ${hi} MHz` : `not typed yet, so use the band: ${sp.dataset.def}`; if (sp.textContent !== t) sp.textContent = t; });
+    document.querySelectorAll('[data-antv]').forEach(sp => { const k = sp.dataset.antv, v = a[k];
+    const t = v ? v : (k === 'd1' || k === 's1' ? 'the antenna\'s low end' : 'the antenna\'s high end') + ' (no range typed: use ' + sp.dataset.def + ')'; if (sp.textContent !== t) sp.textContent = t; });
+    document.querySelectorAll('input.antr').forEach(i => { if (document.activeElement !== i && i.value !== (a[i.dataset.antr] || '')) i.value = a[i.dataset.antr] || ''; }); };
+  document.addEventListener('input', e => { const i = e.target; if (!i.dataset || !i.dataset.antr) return; const a = antR(); a[i.dataset.antr] = i.value.trim(); try { localStorage.setItem(ANTK, JSON.stringify(a)) } catch (x) {} antFill(); });
+
   // which Signal Hound guide goes next to which Anritsu guide
   const SHMAP = [[/^Before you start: Anritsu/, 'start'], [/sweeping on the Anritsu/, 'sweep'], [/isolation on the Anritsu/, 'iso'], [/cross paths on the Anritsu/, 'cross'],
     [/reading the donor on the Anritsu/, 'donor'], [/output power, gain step and noise on the Anritsu/, 'out'], [/max uplink output and spurious emissions on the Anritsu/, 'ulmax'],
@@ -401,13 +551,14 @@
   vcss.textContent = '#wsview{margin:10px 0 14px}#wsview .seg{display:flex;gap:0;border:1px solid var(--line,#2a3a52);border-radius:10px;overflow:hidden;width:max-content;max-width:100%}#wsview .seg button{font:600 15px/1.2 inherit;padding:10px 16px;border:0;background:transparent;color:inherit;cursor:pointer}#wsview .seg button+button{border-left:1px solid var(--line,#2a3a52)}#wsview .seg button.on{background:var(--accent,#2f6fb5);color:#fff}#wsview .vnote{font-size:14px;color:var(--muted,#8a9bb3);margin:6px 0 0}#shotwrap{margin-top:10px}#shotwrap>summary{cursor:pointer;font-weight:600;font-size:15px}html.view-s #wsview .vc,html.view-c #wsview .vs{display:none}' +
     '.shotnote{margin:6px 0 10px;padding:8px 12px;border-left:3px solid #34d399;background:rgba(16,185,129,.08);border-radius:6px;font-size:14.5px;line-height:1.6}.shotnote code{margin-right:4px}.shotnote button{margin-left:6px;font:600 13px inherit;padding:4px 10px;border-radius:6px;border:1px solid #34d399;background:transparent;color:inherit;cursor:pointer}html.view-c .shotnote .gostep,html.view-s .shotnote .goshot{display:none}' +
     '#shotlist{margin:12px 0 0;padding:12px 14px;border:1px solid var(--line,#2a3a52);border-radius:10px;background:var(--card,transparent)}#shotlist .slhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}#shotlist .slcount{color:var(--muted,#8a9bb3);font-size:14px}#shotlist .slclear{margin-left:auto;font:600 13px inherit;padding:4px 10px;border-radius:6px;border:1px solid var(--line,#2a3a52);background:transparent;color:inherit;cursor:pointer}#shotlist .slband{font-weight:700;margin:8px 0 2px}#shotlist ol.sl{list-style:none;margin:0;padding:0}#shotlist ol.sl li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line,rgba(127,127,127,.2))}#shotlist ol.sl label{display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;flex-wrap:wrap}#shotlist input[type=checkbox]{width:20px;height:20px;accent-color:#10b981;flex:none}#shotlist li:has(input:checked) span,#shotlist li:has(input:checked) code{opacity:.55;text-decoration:line-through}#shotlist .sgo{font:600 13px inherit;padding:3px 10px;border-radius:6px;border:1px solid #34d399;background:transparent;color:inherit;cursor:pointer}#shotlist details.slx{margin-top:8px}#shotlist details.slx summary{cursor:pointer;font-size:14px;color:var(--muted,#8a9bb3)}html.view-c #shotlist{display:none}'+'#app .card{scroll-margin-top:72px}html.view-c details.shotg{display:none}html.view-s #app .card:not(.has-shots){display:none}html.view-s .card.has-shots>:not(h2):not(.shotnote):not(.shot-keep){display:none}html.view-s .shot-keep:not(details)>:not(.shot-keep){display:none}html.view-s #step- h2{display:none}' +
-    'html.dev-sh details.g-anr,html:not(.dev-sh) details.g-sh{display:none!important}#wsview .devrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:15px}#wsview .dseg button{padding:8px 14px;font-size:14px}button.cp{font:600 12px inherit;padding:2px 8px;margin:0 4px;border-radius:6px;border:1px solid #34d399;background:transparent;color:inherit;cursor:pointer;vertical-align:middle}';
+    'html.dev-sh details.g-anr,html:not(.dev-sh) details.g-sh{display:none!important}#wsview .devrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:15px}#wsview .dseg button{padding:8px 14px;font-size:14px}details.full{margin:12px 0 4px;border:1px solid var(--line,rgba(127,127,127,.35));border-radius:8px;padding:0 10px}details.full>summary{cursor:pointer;font-weight:700;padding:9px 0;color:var(--accent,#2f6fb5)}details.full .fb{padding-bottom:8px}.antrow{margin:6px 0 10px;padding:8px 10px;border-radius:6px;background:rgba(127,127,127,.08);font-size:14px;line-height:1.9}.antrow input{width:70px;padding:4px 6px;font:inherit;border:1px solid #d4a017;border-radius:5px;background:#fff8dc;color:#222}button.cp{font:600 12px inherit;padding:2px 8px;margin:0 4px;border-radius:6px;border:1px solid #34d399;background:transparent;color:inherit;cursor:pointer;vertical-align:middle}';
   document.head.appendChild(vcss);
 
   // fill the site code into every SITE_ file name on the page
   const codeInput = () => document.querySelector('input[data-k$="site.code"]');
   const fill = () => {
     shSwap();
+    fullSwap();
     shots();
     // optional steps / parts get a one-line flag at the top
     const optTag = (el, t) => { if (!el || el.querySelector(':scope > .optnote')) return; const p = document.createElement('p'); p.className = 'note optnote'; p.style.fontSize = '15px'; p.innerHTML = '<b>' + t + '</b>'; const h = el.querySelector(':scope > h2'); h ? h.after(p) : el.prepend(p); };
