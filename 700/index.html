@@ -252,7 +252,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <header>
   <h1>BDA Setting Gain · 700 MHz</h1>
   <p class="sheettype">Worksheet: <b>700 MHz, shared antennas</b> <a href="../commission/">Change type</a></p>
-                                                  <p>Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
+                                                    <p>Go top to bottom. Type your readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in from earlier steps. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
   <button type="button" id="mkreport" class="primary">Make report</button>
@@ -626,7 +626,7 @@ function update(){
   if(isN(o.gchk)&&isN(o.dlset)) setV('gchk','na',`GUI gain ${f1(o.gchk)} dB. Gain set ${f1(o.dlset)} dB.`); else setV('gchk','na','Read Power OUT and IN on the same channel.');
   const gg=g('gridGen'),gc=g('gridCrit'); if(isN(gg)||isN(gc)){const ok=(!isN(gg)||gg>=95)&&(!isN(gc)||gc>=99);setV('grid',ok?'ok':'bad',ok?'Grid walk passes.':'Grid walk short: general needs 95%, critical needs 99%.')} else setV('grid','na','Enter the grid results.');
   const bx=(k,val,pass)=>`<div class="${pass===true?'ok':pass===false?'bad':pass==='warn'?'warn':''}"><b>${isN(val)?f1(val):'—'}</b>${k}</div>`;
-  $('barin').innerHTML=bx('Max gain',o.mg)+bx('DL gain',o.dlset,isN(o.dlset)&&(isN(o.mg)||isN(o.cap))?!((isN(o.mg)&&o.dlset>o.mg+0.05)||(isN(o.cap)&&o.dlset>o.cap+0.05)):null)+bx('Out<span class="rg"> (+5 to +10)</span>',o.strongOut,isN(o.strongOut)?((isN(o.ceil)&&o.strongOut>o.ceil+0.05)||(isN(o.mg)&&o.dlset>o.mg+0.05)?false:(o.strongOut>=4.95&&o.strongOut<=10.05?true:'warn')):null)+bx('UL min',o.mn)+bx('UL gain',o.ulset,isN(o.ulset)&&(isN(o.mg)||isN(o.cap)||isN(o.mx))?!((isN(o.mg)&&o.ulset>o.mg+0.05)||(isN(o.cap)&&o.ulset>o.cap+0.05)||(isN(o.mx)&&o.ulset>o.mx+0.05)):null)+bx('UL max',o.lim)+bx('Inside',o.rx,isN(o.rx)?o.rx>=-95:null)+bx('Tower',o.tower,isN(o.tower)?o.tower>=o.ttgt:null);
+  $('barin').innerHTML=bx('Max gain',o.mg)+bx('DL gain',o.dlset,isN(o.dlset)&&(isN(o.mg)||isN(o.cap))?!((isN(o.mg)&&o.dlset>o.mg+0.05)||(isN(o.cap)&&o.dlset>o.cap+0.05)):null)+bx('Out<span class="rg"> (+5 to +10)</span>',o.strongOut,isN(o.strongOut)?((isN(o.ceil)&&o.strongOut>o.ceil+0.05)||(isN(o.mg)&&o.dlset>o.mg+0.05)?false:(o.strongOut>=4.95&&o.strongOut<=10.05?true:'warn')):null)+bx('UL min',o.mn)+bx('UL gain',o.ulset,isN(o.ulset)&&(isN(o.mg)||isN(o.cap)||isN(o.mx))?!((isN(o.mg)&&o.ulset>o.mg+0.05)||(isN(o.cap)&&o.ulset>o.cap+0.05)||(isN(o.mx)&&o.ulset>o.mx+0.05)):null)+bx('UL max',o.lim)+bx('Inside',o.rx,isN(o.rx)?(o.rx>=-95.05?true:o.rx>=-100.05?'warn':false):null)+bx('Tower',o.tower,isN(o.tower)?(o.tower>=o.ttgt-0.05?true:o.tower>=o.ttgt-10.05?'warn':false):null);
 }
 // ---------- events ----------
 function setPath(path,val){const p=path.split('.');let t=S;for(let i=0;i<p.length-1;i++)t=t[p[i]];t[p[p.length-1]]=val}
