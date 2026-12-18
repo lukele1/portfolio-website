@@ -462,7 +462,7 @@ function pages(){
   const chTable=(fl,fi)=>`<table class="t cv"><tr><th>Freq (MHz)</th><th>Tech</th><th>Band</th><th>Ant Gain</th><th>Cable Loss</th><th>Ph.</th><th>Type</th><th>Mod</th><th>NAC</th><th>Area Points passed (%)</th><th>Critical Points passed (%)</th></tr>
     <tr><td>${A(`cvf${fi}_freq`,allCh.join('\n'),{block:1})}</td><td>${cell('tech','P25')}</td><td>${cell('band','Channels')}</td><td>${cell('antg','0.00')}</td><td>${cell('cabl','0.00')}</td><td>${A(`cvf${fi}_ph`,allCh.map(()=>'1').join('\n'),{block:1})}</td><td>${A(`cvf${fi}_ty`,allCh.map(()=>'TC').join('\n'),{block:1})}</td><td>${A(`cvf${fi}_mod`,allCh.map(()=>'CQPSK').join('\n'),{block:1})}</td><td>${A(`cvf${fi}_nac`,'',{block:1,ph:'NAC'})}</td><td>${A(`cvf${fi}_ap`,pct(fl.ap,fl.at))}</td><td>${A(`cvf${fi}_cp`,pct(fl.cp,fl.ct))}</td></tr></table>`;
   // summary page
-  pg(covT,`${PRINT?'':`<div class="noprint cvimp"><button class="bigbtn" data-pctel="1">Import PCTEL report (.docx)</button><p class="tip">Export the coverage report from SeeHawk as Word (.docx) and pick it here. It fills in this whole coverage section: summary, thresholds, every floor, the floor plans, every critical and area point. You can still edit any box after.</p></div>`}<div class="cvh"><div class="h1">Emergency Responder Radio System</div><div class="h1">Coverage Report Test Results</div></div>
+  pg(covT,`${PRINT?'':`<div class="noprint cvimp"><button class="bigbtn" data-pctel="1">Import PCTEL report (.docx)</button><p class="tip">Export the coverage report from SeeHawk as Word (.docx) and pick it here. Two bands (700 and 800 grids)? Pick both files at once, or import one and then the other, and they\'re added together. It fills in this whole coverage section: summary, thresholds, every floor, the floor plans, every critical and area point. You can still edit any box after.</p></div>`}<div class="cvh"><div class="h1">Emergency Responder Radio System</div><div class="h1">Coverage Report Test Results</div></div>
     <table class="t kv"><tr><td class="k">Date Prepared:</td><td>${cell('prepared','Date')}</td></tr><tr><td class="k">Test File:</td><td>${cell('file','Test file')}</td></tr><tr><td class="k">Test Location:</td><td>${cell('loc','Building')}</td></tr><tr><td class="k">Technician:</td><td>${cell('techn','Name')}</td></tr><tr><td class="k">FCC#:</td><td>${cell('fcc','FCC#')}</td></tr></table>
     <p class="cvs">The test results set forth in this report reflect conditions at the time of testing</p>
     <div class="cvh"><div class="h2">Building: ${cell('bldg',J.site||'Building')}</div><div class="h2">Result: ${RS('cvres',R.result)}</div></div>
@@ -873,13 +873,22 @@ async function readPctel(file){
   if(!cv.floors.length)throw new Error("Couldn't find any floors in that file. Is it the SeeHawk coverage report?");
   return {cv,ov,z,pctelResult};
 }
-async function importPctel(file){
+// mode: 'add' keeps the report already in and adds this one (a second band, like 700 + 800 grids); 'replace' starts over; empty = ask
+async function importPctel(file,mode){
   try{
     const {cv,ov,z,pctelResult}=await readPctel(file);
     const had=J.cv&&J.cv.floors&&J.cv.floors.some(f=>(f.area||[]).some(r=>r.dl)||(f.crit||[]).some(r=>r.dl));
-    if(had&&!confirm('Replace the coverage section with this PCTEL report? The readings already in it will be overwritten.'))return;
+    if(had&&!mode){if(confirm('A PCTEL report is already in. Add this one too? (For a second band, like 700 and 800 grids.)\n\nOK = add it.  Cancel = more options.'))mode='add';
+      else if(confirm('Replace the PCTEL report that\'s in now with this one? Its readings will be overwritten.'))mode='replace';else return}
+    const add=had&&mode==='add',base=add?J.cv.floors.length:0;
+    // label each floor with its band so the 700 and 800 grids can be told apart
+    const bandOf=t=>{const m=String(t||'').match(/\d{3}(\.\d+)?/);if(!m)return '';const f=+m[0];
+      return f>=746&&f<806?'700 MHz':f>=806&&f<900?'800 MHz':f>=400&&f<520?'UHF':f>=136&&f<175?'VHF':''};
+    const tag=bandOf(ov.cvs_freq)||bandOf(cv.floors[0]&&cv.floors[0]._ch&&cv.floors[0]._ch.freq)||(cv.band||'').trim();
+    if(add&&tag){cv.floors.forEach(f=>{if(!f.name.includes(tag))f.name=`${f.name} (${tag})`});
+      const old=J.cv,otag=bandOf(J.ov.cvs_freq)||(old.band||'').trim();if(otag)old.floors.forEach(f=>{if(!/\((700 MHz|800 MHz|UHF|VHF|[^)]*)\)$/.test(f.name))f.name=`${f.name} (${otag})`})}
     let imgs=0;
-    for(const [i,f] of cv.floors.entries()){
+    for(const [j,f] of cv.floors.entries()){const i=j+base;
       if(f._ch){ov[`cvf${i}_freq`]=f._ch.freq;ov[`cvf${i}_ph`]=f._ch.ph;ov[`cvf${i}_ty`]=f._ch.ty;ov[`cvf${i}_mod`]=f._ch.mod;ov[`cvf${i}_nac`]=f._ch.nac}
       if(f._grp)ov['cvgrp'+i]=f._grp;
       if(f._img){const path=('word/'+f._img).replace(/\/\.\//g,'/');const bytes=await z.get(path);if(bytes){const ext=(path.split('.').pop()||'jpg').toLowerCase();const type=ext==='png'?'image/png':'image/jpeg';
@@ -887,15 +896,26 @@ async function importPctel(file){
       if(!f.grids.length)f.grids=[{g:'1',n:String(f.area.length),sz:'',w:'',h:'',col:'Black',cm:''}];
       delete f._ch;delete f._grp;delete f._img;
     }
-    // clear the old per-floor overrides, then apply the new ones
-    for(const k of Object.keys(J.ov))if(/^cv(f\d+_|grp\d|s_freq)/.test(k))delete J.ov[k];
-    Object.assign(J.ov,ov);J.cv=cv;J.floorsN=cv.floors.length;if(PRE)preFill(cv);save();render();
+    if(add){
+      // keep the first report, add this one's floors and readings after it
+      const o=J.cv,j2=(a,b)=>[a,b].filter(Boolean).filter((v,k,arr)=>arr.indexOf(v)===k).join(', ');
+      if(ov.cvs_freq)ov.cvs_freq=j2(J.ov.cvs_freq,ov.cvs_freq);
+      o.group=j2(o.group,cv.group);o.band=j2(o.band,cv.band);o.tech=j2(o.tech,cv.tech);o.file=j2(o.file,cv.file);
+      ['prepared','loc','techn','fcc','calc','adj','vendor','app','device','calexp','anti','bldg','antg','cabl'].forEach(k=>{if(!o[k]&&cv[k])o[k]=cv[k]});
+      ['pw','sn','fb','dq'].forEach(k=>{if(!o.th[k]&&cv.th[k])o.th[k]=cv.th[k]});
+      o.floors=o.floors.concat(cv.floors);Object.assign(J.ov,ov);J.floorsN=o.floors.length;if(PRE)preFill(o)}
+    else{
+      // clear the old per-floor overrides, then apply the new ones
+      for(const k of Object.keys(J.ov))if(/^cv(f\d+_|grp\d|s_freq)/.test(k))delete J.ov[k];
+      Object.assign(J.ov,ov);J.cv=cv;J.floorsN=cv.floors.length;if(PRE)preFill(cv)}
+    save();render();
     const R=covResults(covData());const A_=cv.floors.reduce((s,f)=>s+f.area.length,0),C_=cv.floors.reduce((s,f)=>s+f.crit.length,0);
-    toast(`PCTEL report imported: ${cv.floors.length} floor${cv.floors.length===1?'':'s'}, ${A_} area points, ${C_} critical points, ${imgs} floor plan${imgs===1?'':'s'}.`+(pctelResult&&R.result&&pctelResult.toLowerCase()!==R.result.toLowerCase()?` Heads up: PCTEL says ${pctelResult}, but the thresholds here give ${R.result}. Check the threshold settings.`:''));
+    toast(`PCTEL report ${add?'added':'imported'}: ${cv.floors.length} floor${cv.floors.length===1?'':'s'}, ${A_} area points, ${C_} critical points, ${imgs} floor plan${imgs===1?'':'s'}.`+(pctelResult&&R.result&&pctelResult.toLowerCase()!==R.result.toLowerCase()?` Heads up: PCTEL says ${pctelResult}, but the thresholds here give ${R.result}. Check the threshold settings.`:''));
   }catch(err){toast("Couldn't import that file: "+(err&&err.message||err))}
 }
-{const inp=document.createElement('input');inp.type='file';inp.id='pctelFile';inp.accept='.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document';inp.hidden=true;document.body.appendChild(inp);
-  inp.addEventListener('change',()=>{const f=inp.files[0];inp.value='';if(f)importPctel(f)})}
+{const inp=document.createElement('input');inp.type='file';inp.id='pctelFile';inp.accept='.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document';inp.multiple=true;inp.hidden=true;document.body.appendChild(inp);
+  // pick one report, or both bands at once: the first one goes in (or asks), the rest are added after it
+  inp.addEventListener('change',async()=>{const fs=[...inp.files];inp.value='';for(const [k,f] of fs.entries())await importPctel(f,k?'add':'')})}
 (async()=>{await dbOpen();await preKeep();for(const [k,v] of await dbAll())IMG[k]={url:URL.createObjectURL(v.blob),name:v.name};save();render()})();
 
 
