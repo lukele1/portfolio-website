@@ -112,7 +112,7 @@ button.add{font:600 13.5px var(--sans);border:1px dashed var(--line);background:
 .chk input{width:20px;height:20px;min-height:0;flex:none;margin-top:2px;accent-color:var(--ok)}
 /* result bar */
 #bar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.1)}
-#bar .in{max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:7px max(12px,env(safe-area-inset-left,0px)) calc(7px + env(safe-area-inset-bottom,0px))}
+#bar .in{max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;padding:7px max(12px,env(safe-area-inset-left,0px)) calc(7px + env(safe-area-inset-bottom,0px))}
 #bar div{text-align:center;font-size:11px;color:var(--muted);line-height:1.2}
 #bar b{display:block;font:600 15px var(--mono);color:var(--ink)}
 #bar .ok b{color:var(--ok)} #bar .bad b{color:var(--bad)}#bar .warn b{color:#B7791F}@media (max-width:640px){#bar .rg{display:none}}@media (max-width:420px){#bar b{font-size:13px}#bar div{font-size:10px}#bar .in{gap:2px;padding-left:6px;padding-right:6px}}
@@ -195,7 +195,7 @@ footer{font-size:13px;color:var(--muted);margin-top:20px}
 .slot:not(.has) .drop{background:repeating-linear-gradient(45deg,#fafafa 0 10px,#f1f4f7 10px 20px);border:2px dashed #b8c4cf;margin:6px}
 .hint{color:#6b7785;font-size:13px}.hint small{font-size:11px}
 .drop.over{outline:3px solid var(--blue)}
-.slot.big .drop img{max-height:3.3in}.slot.pg{border:0}.slot.pg .drop{min-height:3in}.slot.pg .drop img{max-height:8.4in}
+.slot.big .drop img{max-height:3.3in}.slot.pg{border:0}.slot.pg .drop{min-height:3in}.slot.pg .drop img{max-height:8.4in}.planpg{text-align:center}.planpg img{display:block;margin:0 auto;max-width:100%;max-height:8.6in;object-fit:contain}.plandrop{border:2px dashed #9bb3cc;border-radius:10px;padding:48px 20px;margin:30px 0;text-align:center;cursor:pointer;color:#2f4a66;font-size:15px}.plandrop:hover,.plandrop:focus{background:#f1f6fb;outline:none}.planctl{text-align:center;margin-top:10px}
 .slot:not(.has).pg .drop{min-height:6in}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:.18in}
 .g2.phg .drop img{max-height:3.6in}
@@ -255,7 +255,7 @@ html{scroll-behavior:smooth}.page{scroll-margin-top:70px}
   <header style="text-align:left"><h1>Pretest report</h1><p>Ambient coverage test, no BDA. Fill in the cover, hit <b>Import PCTEL report</b> on the Signal Coverage page, and the readings, result and summary fill in. Click any text to change it, then <b>Print / Save PDF</b>. Everything stays in this browser on this device.</p></header>
   <div class="rp-row"><button type="button" class="bigbtn" id="print">Print / Save PDF</button><button type="button" class="rbtn danger" id="newjob">Start a new report</button></div>
     <div class="box"><span id="bannerst"></span> <button type="button" class="rbtn" id="bannerbtn">Use a different banner</button> <button type="button" class="rbtn" id="bannerreset">Back to AWS banner</button></div>
-  <div class="box" id="bulk"><b>Drop your site photos here</b><p>Name a file <code>COVER</code> and it goes on the cover. Everything else fills the empty photo squares in name order, then adds more squares if needed.</p><button type="button" class="rbtn" id="bulkbtn">Pick pictures</button><input type="file" id="bulkin" accept="image/png,image/jpeg" multiple hidden></div>
+  <div class="box" id="bulk"><b>Drop your site photos here</b><p>Name a file <code>COVER</code> and it goes on the cover. Everything else fills the empty photo squares in name order, then adds more squares if needed.</p><button type="button" class="rbtn" id="bulkbtn">Pick pictures</button><input type="file" id="bulkin" accept="image/png,image/jpeg,application/pdf,.pdf" multiple hidden></div>
 </div>
 <div id="pages"></div>
 </div>
@@ -506,6 +506,7 @@ function pages(){
   }
   // photos 4/page
   chunk(listIds('photos').filter(id=>!PRINT||IMG[id]),4,!PRINT).forEach((ids,k,arr)=>pg(k===0?(PRE?'Site Photos':'Site Photo'):'',`<div class="g2 phg${PRE?' sq':''}">${ids.map(id=>id?slot(id,'',{list:'J|photos',nocap:PRE}):'').join('')}</div>${k===arr.length-1?addBtn('photos','Add photo'):''}`,{title:k===0?(PRE?'SITE PHOTOS':'SITE PHOTO'):''}));
+  if(!PRE)planPages(pg);
   if(!PRINT||IMG.keep_fcc)pg('FCC License',slot('keep_fcc','',{nocap:1,page:1})+(PRINT?'':'<p class="tip noprint">Your FCC license. Add it once, it stays for every report.</p>'),{title:'FCC LICENSE'});
   const certs=listIds('certs',1);(certs.length?certs:(PRINT?[]:[null])).forEach((id,k,arr)=>pg(k===0?(PRE?'Certifications':'Manufacturer Certifications'):'',(id?slot(id,'',{nocap:1,page:1,list:'C|certs'}):'<p class="tip noprint">Your manufacturer training certificates (Fiplex, Comba, ADRF…). Add them once, they stay for every report.</p>')+(k===arr.length-1?addBtn('certs','Add certificate',1):''),{title:k===0?(PRE?'CERTIFICATIONS':'MANUFACTURER CERTIFICATIONS'):''}));
   return P;
@@ -708,6 +709,26 @@ function status(){
 }
 
 // ---------- events ----------
+// ---------- ERRCS plan set: drop the plan PDF, every page becomes a report page ----------
+function planPages(pg){const ids=(J.lists.plan||[]).filter(id=>IMG[id]);
+  if(J.noPlan){if(!PRINT)pg('',`<div class="cvctl noprint"><p class="tip">The ERRCS Plan Set is left out of this report.</p><button class="addslot" data-plan="back">Add it back</button></div>`,{title:'',cls:'ctl'});return}
+  if(!ids.length){if(PRINT)return;pg('ERRCS Plan Set',`<div class="plandrop" tabindex="0" role="button" data-plan="pick"><b>Drop the ERRCS plan PDF here</b><br><small>Every page of the plan gets added, one per report page. Or click to pick the file.</small></div><p class="noprint planctl"><button class="addslot" data-plan="off">Leave out this section</button></p>`,{title:'ERRCS PLAN SET'});return}
+  ids.forEach((id,k)=>pg(k===0?'ERRCS Plan Set':'',`<div class="planpg"><img src="${IMG[id].url}" alt="Plan page ${k+1}"></div>`+(k===0&&!PRINT?`<p class="noprint planctl"><button class="addslot" data-plan="pick">Replace the plan</button> <button class="addslot" data-plan="clear">Remove the plan</button> <button class="addslot" data-plan="off">Leave out this section</button></p>`:''),{title:k===0?'ERRCS PLAN SET':''}))}
+async function addPlan(file){
+  let lib;try{lib=await import(new URL('pdf/pdf.min.mjs',location.href).href);lib.GlobalWorkerOptions.workerSrc=new URL('pdf/pdf.worker.min.mjs',location.href).href}catch(e){toast("Couldn't load the PDF reader. Reload the page and try again.");return}
+  let doc;try{doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),standardFontDataUrl:new URL('pdf/standard_fonts/',location.href).href}).promise}catch(e){toast(file.name+": couldn't open this PDF. Is it password protected?");return}
+  for(const id of (J.lists.plan||[])){await dbDel(id);if(IMG[id]){URL.revokeObjectURL(IMG[id].url);delete IMG[id]}}
+  J.lists.plan=[];J.noPlan=false;const stamp=Date.now().toString(36),N=doc.numPages;
+  for(let p=1;p<=N;p++){toast(`Adding plan page ${p} of ${N}…`);
+    const page=await doc.getPage(p),v1=page.getViewport({scale:1});
+    // plan sheets are landscape; turn them so they fill the portrait report page
+    const rot=(page.rotate+(v1.width>v1.height?90:0))%360,v0=page.getViewport({scale:1,rotation:rot}),vp=page.getViewport({scale:Math.min(4,2400/Math.max(v0.width,v0.height)),rotation:rot});
+    const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+    await page.render({canvasContext:x,viewport:vp}).promise;const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.88));c.width=c.height=0;page.cleanup();
+    const id='plan_'+stamp+'_'+p;await dbPut(id,{blob,name:'ERRCS plan page '+p+'.jpg'});IMG[id]={url:URL.createObjectURL(blob),name:'ERRCS plan page '+p};J.lists.plan.push(id)}
+  doc.destroy();save();render();toast(`ERRCS plan added: ${N} page${N>1?'s':''}.`)}
+const planPick=document.createElement('input');planPick.type='file';planPick.accept='application/pdf,.pdf';planPick.hidden=true;document.body.appendChild(planPick);
+planPick.onchange=async()=>{const f=planPick.files[0];planPick.value='';if(f)await addPlan(f)};
 const picker=document.createElement('input');picker.type='file';picker.accept='image/png,image/jpeg';picker.hidden=true;document.body.appendChild(picker);let target=null;
 picker.onchange=async()=>{if(picker.files[0]&&target){await setImg(target,picker.files[0]);if(target==='keep_banner')C.bannerOn=true;save();render();if(MKIND[KIND(target).k]){J.mval&&delete J.mval[target];readShot(target)}}picker.value=''};
 document.addEventListener('focusin',e=>{const t=e.target;if(t.classList&&t.classList.contains('ed'))t.classList.remove('empty')});
@@ -738,6 +759,7 @@ document.addEventListener('click',async e=>{const t=e.target;
   if(t.dataset.add){const [sc,name]=t.dataset.add.split('|');const id=(sc==='C'?'keep_':'')+name+'_'+Date.now().toString(36);const L2=(sc==='C'?C.lists:J.lists);(L2[name]=L2[name]||[]).push(id);save();render();return}
   if(t.dataset.cyc){const [b,r,k]=t.dataset.cyc.split('.');const cur=J.alarms[b][r][k];J.alarms[b][r][k]=cur===''?'PASS':cur==='PASS'?'FAIL':cur==='FAIL'?'N/A':'';save();render();return}
   if(t.dataset.allpass){J.alarms[t.dataset.allpass].forEach(a=>{a.an='PASS';a.fa='PASS'});save();render();return}
+  if(t.dataset.plan){const a=t.dataset.plan;if(a==='pick')planPick.click();else if(a==='off'){J.noPlan=true;save();render()}else if(a==='back'){J.noPlan=false;save();render()}else if(a==='clear'&&confirm('Remove the whole plan from this report?')){for(const id of (J.lists.plan||[])){await dbDel(id);delete IMG[id]}J.lists.plan=[];save();render()}return}
   if(t.dataset.gaintoggle){J.noGain=!noGain();save();render();return}
   if(t.dataset.ocr){readShot(t.dataset.ocr);return}
   if(t.dataset.gdel){const [b,d,r]=t.dataset.gdel.split('.');const dd=d==='Downlink'?'dl':'ul';const gone=J.gain[b][dd].splice(+r,1)[0];if(gone&&gone.f){J.gainX=J.gainX||{};(J.gainX[b+dd]=J.gainX[b+dd]||[]).push(gone.f)}save();render();return}
@@ -760,7 +782,8 @@ document.addEventListener('paste',e=>{const t=e.target.closest&&e.target.closest
   save();render();toast('Pasted into the table.')});
 document.addEventListener('dragover',e=>{const z=e.target.closest&&(e.target.closest('.drop')||e.target.closest('#bulk'));if(z){e.preventDefault();z.classList.add('over')}});
 document.addEventListener('dragleave',e=>{const z=e.target.closest&&(e.target.closest('.drop')||e.target.closest('#bulk'));if(z)z.classList.remove('over')});
-document.addEventListener('drop',async e=>{const d=e.target.closest('.drop'),bulk=e.target.closest('#bulk');if(!d&&!bulk)return;e.preventDefault();const f=[...e.dataTransfer.files];if(!f.length)return;
+document.addEventListener('drop',async e=>{const pd=e.target.closest('.plandrop');if(pd){e.preventDefault();const f=[...e.dataTransfer.files].find(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');if(f)await addPlan(f);else toast('Drop the plan as a PDF');return}
+  const d=e.target.closest('.drop'),bulk=e.target.closest('#bulk');if(!d&&!bulk)return;e.preventDefault();const f=[...e.dataTransfer.files];if(!f.length)return;
   if(d&&f.length===1){const sid=d.closest('.slot').dataset.slot;await setImg(sid,f[0]);render();if(MKIND[KIND(sid).k]){J.mval&&delete J.mval[sid];readShot(sid)}return}await bulkAdd(f)});
 const MATCH=[[/DL_DONOR/,'donor'],[/DL_OUT/,'dlout'],[/ISO_DL|(^|_)ISO_A(_|$)/,'isodl'],[/ISO_UL|(^|_)ISO_B(_|$)/,'isoul'],[/UL_MAX|UL_OUT/,'ulout'],[/SPUR/,'spur'],[/NOISE_ON|DESENSE_ON/,'noiseon'],[/NOISE_OFF|DESENSE_OFF/,'noiseoff']];
 const SPOT=[[/(^|_)COVER(_|$)/,'cover'],[/^([A-Z0-9]+_)?HEADEND_OVERVIEW(_?\d+)?$/,'loc2'],[/^([A-Z0-9]+_)?HEADEND(_?\d+)?$/,'loc1'],[/DONOR_MAP|TOWER_MAP|DONOR_TOWER/,'donormap'],[/(^|_)MAP(_|$)/,'map']];
@@ -772,6 +795,7 @@ function freeIn(name){return (J.lists[name]=J.lists[name]||[]).find(id=>!IMG[id]
 const NALIAS={batterybackupunit:'bbu',errcsequipmentoverview:'headendequipmentoverview',bbuconnections:'bbuconnection',firealarmmodules:'firealarmsmodules',errcsheadendgrounding:'ground',errcsheadendsplitters:'headendsplitters',donorantennaoverview:'donoroverview',donorantennamodel:'donormodel',polyphaseranddonorgrounding:'donorpolyphaser',bdaantennaconnection:'bdaantennaconnections'};
 const norm=t=>{const n=String(t||'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'');return NALIAS[n]||n};
 async function bulkAdd(files){let m=0,x=0,g=0,ph=0,sp=0,pm=0;
+  const pdf=files.find(f=>/\.pdf$/i.test(f.name));if(pdf&&!PRE){await addPlan(pdf);files=files.filter(f=>f!==pdf);if(!files.length)return}
   files=files.filter(f=>/\.(png|jpe?g)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
   for(const f of files){const n=f.name.toUpperCase().replace(/\.[A-Z]+$/,'').replace(/[\s-]+/g,'_');let id=null;
     if(!PRE)for(const [re,k] of MATCH)if(re.test(n)){let bi=0;BANDS().forEach((b,i)=>{if(i>0&&new RegExp('_'+b.key.toUpperCase()+'(_|$)').test(n))bi=i});id=`m${bi}_${k}`;break}
