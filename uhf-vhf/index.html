@@ -267,7 +267,7 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
 <header>
   <h1>BDA Setting Gain · UHF/VHF</h1>
   <p class="sheettype">Worksheet: <b>UHF/VHF, shared antennas</b> <a href="../commission/">Change type</a></p>
-                                                    <p>For dual-band BDAs. Go top to bottom. Physical stuff (site, cable lengths, splitters, building) is typed once. Anything that changes with frequency is worked per band, side by side. Type readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
+                                                        <p>For dual-band BDAs. Go top to bottom. Physical stuff (site, cable lengths, splitters, building) is typed once. Anything that changes with frequency is worked per band, side by side. Type readings in the <b>yellow</b> boxes, the <b>blue</b> boxes fill in. This is just the paper math, the grid walk and talk test are what actually pass the system.</p>
 </header>
 <div class="tools">
   <button type="button" id="mkreport" class="primary">Make report</button>
@@ -305,7 +305,8 @@ function calc(s,chans,ants,band){
   o.cap=v('cap');
   o.gd=v('gd');
   o.connL=(v('conn')||0)*0.15;
-  o.loss=(isN(v('cft'))&&isN(v('cl')))?v('cft')*v('cl')/100+(v('pad')||0)+o.connL:null;
+  o.filtL=(v('filt')||0)*(isN(v('filtdb'))?v('filtdb'):1);
+  o.loss=(isN(v('cft'))&&isN(v('cl')))?v('cft')*v('cl')/100+(v('pad')||0)+o.filtL+o.connL:null;
   const fs=chans.map(c=>num(c.f)).filter(isN), ps=chans.map(c=>num(c.p)).filter(isN);
   o.nch=fs.length; o.strong=ps.length?Math.max(...ps):null; o.weak=ps.length?Math.min(...ps):null;
   o.fdl=fs.length?Math.max(...fs):band.fmid;
@@ -535,10 +536,10 @@ function render(){
 
   H.push(card(2,'Donor antenna and line',
     `<p class="use"><b>Use:</b> donor antenna label or design, cable spec sheet, riser.</p>`+
-    `<ul class="ins"><li>Donor gain in <b>dBd</b>. Spec sheet only shows dBi? Subtract 2.15. Wideband donors list a different gain per band.</li><li>½" plenum loss per 100 ft: ${both(B=>`about <b>${B.cable} dB</b>`)}.</li><li>Add anything between the donor and the BDA: pad, filter, splitter, jumpers.</li><li><b>Connectors:</b> count every connector from the donor antenna down to the BDA. Each one loses about <b>0.15 dB</b>.</li>${two()?"<li><b>Two donors:</b> each column gets its own donor, cable and miles. A combiner or 2-way splitter joining them goes in each band's pad (a 2-way splitter is about 3 dB).</li>":"<li><b>One donor:</b> type the cable length once below. A diplexer or filter in line goes in each band's pad.</li>"}</ul>`+
+    `<ul class="ins"><li>Donor gain in <b>dBd</b>. Spec sheet only shows dBi? Subtract 2.15. Wideband donors list a different gain per band.</li><li>½" plenum loss per 100 ft: ${both(B=>`about <b>${B.cable} dB</b>`)}.</li><li>Count the <b>filters</b> between the donor and the BDA. Type the pad's dB off its label in <b>Pad / other</b>, plus anything else like a splitter or combiner.</li><li><b>Connectors:</b> count every connector from the donor antenna down to the BDA. Each one loses about <b>0.15 dB</b>.</li>${two()?"<li><b>Two donors:</b> each column gets its own donor, cable and miles. A combiner or 2-way splitter joining them goes in each band's pad (a 2-way splitter is about 3 dB).</li>":"<li><b>One donor:</b> type the cable length once below. A diplexer or filter in line goes in each band's <b>Filters</b> count.</li>"}</ul>`+
     (two()?'':`<div class="fields">${fld('cft','Donor cable (ft), both bands','100',0,`<input data-k="b.0.cft" data-mirror="b.1.cft" id="f${++uid}" inputmode="decimal" placeholder="100" value="${S.b[0].cft??''}">`)}</div>`)+
-    duo(i=>`<div class="fields">${fld('mi','Miles to its tower','e.g. 8',i)}${fld('gd','Donor gain (dBd)','9',i)}${two()?fld('cft','Donor cable (ft)','100',i):''}${fld('pad','Pad / combiner / filter (dB)','0',i)}${fld('conn','Connectors (count)','4',i)}</div>`+
-      eq('Donor-side loss = ft × loss ÷ 100 + pad + connectors × 0.15',[['','Cable (ft)',two()?'in':'calc',two()?'cft':'b_cft'],['×','Loss / 100 ft','in','cl'],['÷','','fixed','100'],['+','Pad / filter','calc','pad'],['+','Connectors × 0.15','calc','connL']],'Loss (dB)','loss',i))));
+    duo(i=>`<div class="fields">${fld('mi','Miles to its tower','e.g. 8',i)}${fld('gd','Donor gain (dBd)','9',i)}${two()?fld('cft','Donor cable (ft)','100',i):''}${fld('pad','Pad / other (dB)','0',i)}${fld('conn','Connectors (count)','4',i)}${fld('filt','Filters (count)','0',i)}${fld('filtdb','dB each filter (blank = 1.0)','1.0',i)}</div>`+
+      eq('Donor-side loss = ft × loss ÷ 100 + pad + filters + connectors × 0.15',[['','Cable (ft)',two()?'in':'calc',two()?'cft':'b_cft'],['×','Loss / 100 ft','in','cl'],['÷','','fixed','100'],['+','Pad / other','calc','pad'],['+','Filters','calc','filtL'],['+','Connectors × 0.15','calc','connL']],'Loss (dB)','loss',i))));
 
   H.push(card(3,'Program the BDA (RF output still off)',
     `<ul class="ins"><li>Laptop → BDA (USB, Ethernet or web GUI).</li><li>Turn on both bands: ${BN.join(' and ')}.</li><li>Program every licensed DL channel and its UL pair (Class A filters) in each band. Set the filter width.</li><li>DL = TX column on the frequency list. ${both(B=>B.ulrule)}.</li><li>Once channels are in, the GUI shows Power IN per channel.</li></ul>`));
