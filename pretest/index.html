@@ -195,7 +195,7 @@ footer{font-size:13px;color:var(--muted);margin-top:20px}
 .slot:not(.has) .drop{background:repeating-linear-gradient(45deg,#fafafa 0 10px,#f1f4f7 10px 20px);border:2px dashed #b8c4cf;margin:6px}
 .hint{color:#6b7785;font-size:13px}.hint small{font-size:11px}
 .drop.over{outline:3px solid var(--blue)}
-.slot.big .drop img{max-height:3.3in}.slot.pg{border:0}.slot.pg .drop{min-height:3in}.slot.pg .drop img{max-height:8.4in}.planpg{text-align:center}.planpg img{display:block;margin:0 auto;max-width:100%;max-height:8.6in;object-fit:contain}.plandrop{border:2px dashed #9bb3cc;border-radius:10px;padding:48px 20px;margin:30px 0;text-align:center;cursor:pointer;color:#2f4a66;font-size:15px}.plandrop:hover,.plandrop:focus{background:#f1f6fb;outline:none}.planctl{text-align:center;margin-top:10px}
+.slot.big .drop img{max-height:3.3in}.slot.pg{border:0}.slot.pg .drop{min-height:3in}.slot.pg .drop img{max-height:8.4in}.certs2 .slot.pg .drop{min-height:2in}.certs2 .slot.pg .drop img{max-height:4.05in;width:auto;max-width:100%}.certs2 .slot.pg+.slot.pg{margin-top:.2in}.planpg{text-align:center}.planpg img{display:block;margin:0 auto;max-width:100%;max-height:8.6in;object-fit:contain}.plandrop{border:2px dashed #9bb3cc;border-radius:10px;padding:48px 20px;margin:30px 0;text-align:center;cursor:pointer;color:#2f4a66;font-size:15px}.plandrop:hover,.plandrop:focus{background:#f1f6fb;outline:none}.planctl{text-align:center;margin-top:10px}
 .slot:not(.has).pg .drop{min-height:6in}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:.18in}
 .g2.phg .drop img{max-height:3.6in}
@@ -508,7 +508,9 @@ function pages(){
   chunk(listIds('photos').filter(id=>!PRINT||IMG[id]),4,!PRINT).forEach((ids,k,arr)=>pg(k===0?(PRE?'Site Photos':'Site Photo'):'',`<div class="g2 phg${PRE?' sq':''}">${ids.map(id=>id?slot(id,'',{list:'J|photos',nocap:PRE}):'').join('')}</div>${k===arr.length-1?addBtn('photos','Add photo'):''}`,{title:k===0?(PRE?'SITE PHOTOS':'SITE PHOTO'):''}));
   if(!PRE)planPages(pg);
   if(!PRINT||IMG.keep_fcc)pg('FCC License',slot('keep_fcc','',{nocap:1,page:1})+(PRINT?'':'<p class="tip noprint">Your FCC license. Add it once, it stays for every report.</p>'),{title:'FCC LICENSE'});
-  const certs=listIds('certs',1);(certs.length?certs:(PRINT?[]:[null])).forEach((id,k,arr)=>pg(k===0?(PRE?'Certifications':'Manufacturer Certifications'):'',(id?slot(id,'',{nocap:1,page:1,list:'C|certs'}):'<p class="tip noprint">Your manufacturer training certificates (Fiplex, Comba, ADRF…). Add them once, they stay for every report.</p>')+(k===arr.length-1?addBtn('certs','Add certificate',1):''),{title:k===0?(PRE?'CERTIFICATIONS':'MANUFACTURER CERTIFICATIONS'):''}));
+  // two certificates to a page, each half the page; one on its own just takes the top half
+  const certs=listIds('certs',1),cg=[];for(let i=0;i<certs.length;i+=2)cg.push(certs.slice(i,i+2));
+  (cg.length?cg:(PRINT?[]:[null])).forEach((ids,k,arr)=>pg(k===0?(PRE?'Certifications':'Manufacturer Certifications'):'',(ids?`<div class="certs2">${ids.map(id=>slot(id,'',{nocap:1,page:1,list:'C|certs'})).join('')}</div>`:'<p class="tip noprint">Your manufacturer training certificates (Fiplex, Comba, ADRF…). Add them once, they stay for every report.</p>')+(k===arr.length-1?addBtn('certs','Add certificate',1):''),{title:k===0?(PRE?'CERTIFICATIONS':'MANUFACTURER CERTIFICATIONS'):''}));
   return P;
 }
 
@@ -818,7 +820,7 @@ async function bulkAdd(files){let m=0,x=0,g=0,ph=0,sp=0,pm=0;
   files=files.filter(f=>/\.(png|jpe?g)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
   for(const f of files){const n=f.name.toUpperCase().replace(/\.[A-Z]+$/,'').replace(/[\s-]+/g,'_');let id=null;
     if(!PRE)for(const [re,k] of MATCH)if(re.test(n)){let bi=0;BANDS().forEach((b,i)=>{if(i>0&&new RegExp('_'+b.key.toUpperCase()+'(_|$)').test(n))bi=i});id=`m${bi}_${k}`;break}
-    if(id&&IMG[id]&&MKIND[KIND(id).k]==='iso'){const ex=J.lists.meas.find(x=>x.startsWith(id+'_')&&!IMG[x]);id=ex||addSameKind(id,f.name.replace(/\.[^.]+$/,'').replace(/_/g,' '))}
+    if(id&&IMG[id]&&MKIND[KIND(id).k]==='iso'){const ex=J.lists.meas.find(x=>x.startsWith(id+'_')&&!IMG[x]);id=ex||addSameKind(id)}
     if(id){if(J.lists.meas.includes(id)&&!IMG[id])m++;else id=null}
     if(!id&&!PRE&&/(^|_)GUI(_|$|\d)/.test(n)){id=freeIn('gui')||(()=>{const i='gui_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);J.lists.gui.push(i);return i})();g++}
     if(!id)for(const [re,k] of SPOT)if((!PRE||k==='cover')&&re.test(n)&&!IMG[k]){id=k;sp++;break}
