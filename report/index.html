@@ -281,6 +281,8 @@ try{C=JSON.parse(localStorage.getItem('report2-company')||'{}')}catch(e){C={}}
 {const D={co:'Amplified Wireless Solutions',coAddr:'6000 NE 88th St, Unit C107, Vancouver, WA 98665',coPhone:'503-686-0670',coEmail:'jmuzynoski@a-w-s-inc.com'};for(const k in D)if(C[k]==null)C[k]=D[k];}
 const noGain=()=>J.noGain!=null?!!J.noGain:!!(SRC&&SRC.opt&&SRC.opt.sg===0);
 const BANDS=()=>SRC&&SRC.bands?SRC.bands:[];
+const DSG=()=>{if(!SRC||!SRC.page)return null;try{return JSON.parse(localStorage.getItem('ws-design:'+SRC.page)||'null')}catch(e){return null}};
+const dsgErp=i=>{const d=DSG(),b=BANDS()[i];const v=d&&b&&d.bands&&d.bands[b.key]?d.bands[b.key].erp:null;return v==null?null:v};
 const PHOTOS=['Headend Equipment Overview','BDA','BDA Internal','BDA Model','BDA Antenna Connections','BBU','BBU Internal','BBU Model','BBU Connection','Electrical Breaker','AC Disconnect','EPO Switch','Annunciator','Fire Alarms Modules','Headend Splitters','Ground','Headend Room','Headend Room Overview','Service Antenna','Donor Overview','Donor Model','Donor Poly Phaser','Donor Grounding','Floor Photo','Floor Photo'];
 function defaults(){
   J.ov=J.ov||{};J.cap=J.cap||{};J.lists=J.lists||{};J.gain=J.gain||[];J.alarms=J.alarms||[];C.cap=C.cap||{};C.lists=C.lists||{};
@@ -440,9 +442,9 @@ function pages(){
     <h4>Calculated Path Loss</h4><table class="t"><tr><th>Frequency</th><th>Free Space Path Loss (dB)</th><th>Donor Antenna Gain (dBd)</th><th>Cable Loss (dB)</th><th>Calculated Path Loss (dB)</th></tr>
     ${(bs.length?bs:[{i:0,name:''}]).map(b=>`<tr><td>${A('cf'+b.i,b.name)}</td><td>${A('cfs'+b.i,f2(b.fs))}</td><td>${A('cgd'+b.i,fd(b.gd))}</td><td>${A('ccl'+b.i,f2(b.loss))}</td><td>${A('ccpl'+b.i,f2(b.cpl))}</td></tr>`).join('')}</table>
     <h4>Measured Path Loss – Donor Signal</h4><table class="t"><tr><th>Cell</th><th>Tower Output ERP (dBm)</th><th>Calculated Path Loss (dB)</th><th>Expected Donor Signal (dBm)</th><th>Measured Donor Signal (dBm)</th><th>Measured Path Loss (dB)</th></tr>
-    ${(bs.length?bs:[{i:0,name:''}]).map(b=>{const erp=num(J['erp'+b.i]);const cpl=num(J.ov['ccpl'+b.i])??b.cpl;const md=b.ref?b.ref.p:null;
+    ${(bs.length?bs:[{i:0,name:''}]).map(b=>{const erp=num(J['erp'+b.i])??dsgErp(b.i);const cpl=num(J.ov['ccpl'+b.i])??b.cpl;const md=b.ref?b.ref.p:null;
       return `<tr><td>${A('mc'+b.i,b.name)}</td><td>${E('erp'+b.i,'',{ph:'50'})}</td><td>${A('mcpl'+b.i,f2(cpl))}</td><td>${A('mexp'+b.i,isN(erp)&&isN(cpl)?f2(erp-cpl):'')}</td><td>${A('mmd'+b.i,fd(md))}</td><td>${A('mpl'+b.i,isN(erp)&&isN(md)?f2(erp-md):'')}</td></tr>`}).join('')}</table>
-    ${PRINT?'':'<p class="tip noprint">Tower ERP comes from the licensee or the donor site sheet. Measured donor signal is the control channel from your worksheet (or the strongest one if none is marked). Click any number to change it.</p>'}`,{title:'DONOR TOWER INFORMATION'});
+    ${PRINT?'':'<p class="tip noprint">Tower ERP comes from the licensee or the donor site sheet (filled from the design if you used Fill from the design on the worksheet). Measured donor signal is the control channel from your worksheet (or the strongest one if none is marked). Click any number to change it.</p>'}`,{title:'DONOR TOWER INFORMATION'});
   const tested=bs.map(b=>b.ch.map(c=>c.f.toFixed(5)).join('\n')).join('\n');
   pg('Test Procedures & Setting',`<p class="para">${A('proc',`${J.site||'The site'} was tested for ${bandList()||'the assigned'} signal coverage using the assigned frequencies. The floor was divided into 20 grids of equal size. The center of each grid was tested for signal strength using a calibrated ${C.pctel||'PCTEL'}.`,{block:1})}</p>
     <table class="t te"><tr><th colspan="4">Test Equipment &amp; Setting</th></tr>
@@ -938,7 +940,13 @@ async function importPctel(file,mode){
 {const inp=document.createElement('input');inp.type='file';inp.id='pctelFile';inp.accept='.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document';inp.multiple=true;inp.hidden=true;document.body.appendChild(inp);
   // pick one report, or both bands at once: the first one goes in (or asks), the rest are added after it
   inp.addEventListener('change',async()=>{const fs=[...inp.files];inp.value='';for(const [k,f] of fs.entries())await importPctel(f,k?'add':'')})}
-(async()=>{await dbOpen();await preKeep();for(const [k,v] of await dbAll())IMG[k]={url:URL.createObjectURL(v.blob),name:v.name};save();render()})();
+(async()=>{await dbOpen();await preKeep();for(const [k,v] of await dbAll())IMG[k]={url:URL.createObjectURL(v.blob),name:v.name};
+  if(!PRE){const d=DSG();if(d&&d.models&&J.eq){const M={'Signal Booster':d.models.bda,'Donor Antenna':d.models.donor,'Service Antenna':d.models.svc};J.eq.forEach(r=>{if(!String(r[1]||'').trim()&&M[r[0]])r[1]=M[r[0]]})}
+    BANDS().forEach((b,i)=>{const v=dsgErp(i);if(v!=null&&!String(J['erp'+i]??'').trim())J['erp'+i]=String(v)});
+    let pend=null;try{pend=JSON.parse(localStorage.getItem('report-plan-pending')||'null')}catch(e){}
+    if(pend&&pend.length&&pend.every(id=>IMG[id])){for(const id of (J.lists.plan||[]))if(!pend.includes(id)){await dbDel(id);if(IMG[id]){URL.revokeObjectURL(IMG[id].url);delete IMG[id]}}
+      J.lists.plan=pend;J.noPlan=false;try{localStorage.removeItem('report-plan-pending')}catch(e){}setTimeout(()=>toast(`ERRCS plan set added from the worksheet: ${pend.length} pages.`),400)}}
+  save();render()})();
 
 
 const bg=$('burger'),mn=$('menu');bg.onclick=e=>{e.stopPropagation();const o=!mn.classList.contains('open');mn.classList.toggle('open',o);bg.setAttribute('aria-expanded',o)};

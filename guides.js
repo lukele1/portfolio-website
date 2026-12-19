@@ -504,7 +504,7 @@
     const app = document.getElementById('app'); if (!app) return;
     if (!document.getElementById('wsview')) {
       const w = document.createElement('div'); w.id = 'wsview';
-      w.innerHTML = '<details id="shotwrap"><summary>Screenshot checklist</summary><div id="shotlist"></div></details>';
+      w.innerHTML = dsgBox() + '<details id="shotwrap"><summary>Screenshot checklist</summary><div id="shotlist"></div></details>';
       app.before(w);
       const d = dev(); w.querySelectorAll('[data-dev]').forEach(b => { b.classList.toggle('on', b.dataset.dev === d); b.setAttribute('aria-pressed', b.dataset.dev === d); });
     }
@@ -552,7 +552,7 @@
   vcss.textContent = '#wsview{margin:10px 0 14px}#wsview .seg{display:flex;gap:0;border:1px solid var(--line,#2a3a52);border-radius:10px;overflow:hidden;width:max-content;max-width:100%}#wsview .seg button{font:600 15px/1.2 inherit;padding:10px 16px;border:0;background:transparent;color:inherit;cursor:pointer}#wsview .seg button+button{border-left:1px solid var(--line,#2a3a52)}#wsview .seg button.on{background:var(--accent,#2f6fb5);color:#fff}#wsview .vnote{font-size:14px;color:var(--muted,#8a9bb3);margin:6px 0 0}#shotwrap{margin-top:10px}#shotwrap>summary{cursor:pointer;font-weight:600;font-size:15px}html.view-s #wsview .vc,html.view-c #wsview .vs{display:none}' +
     '.shotnote{margin:6px 0 10px;padding:8px 12px;border-left:3px solid #34d399;background:rgba(16,185,129,.08);border-radius:6px;font-size:14.5px;line-height:1.6}.shotnote code{margin-right:4px}.shotnote button{margin-left:6px;font:600 13px inherit;padding:4px 10px;border-radius:6px;border:1px solid #34d399;background:transparent;color:inherit;cursor:pointer}html.view-c .shotnote .gostep,html.view-s .shotnote .goshot{display:none}' +
     '#shotlist{margin:12px 0 0;padding:12px 14px;border:1px solid var(--line,#2a3a52);border-radius:10px;background:var(--card,transparent)}#shotlist .slhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}#shotlist .slcount{color:var(--muted,#8a9bb3);font-size:14px}#shotlist .slclear{margin-left:auto;font:600 13px inherit;padding:4px 10px;border-radius:6px;border:1px solid var(--line,#2a3a52);background:transparent;color:inherit;cursor:pointer}#shotlist .slband{font-weight:700;margin:8px 0 2px}#shotlist ol.sl{list-style:none;margin:0;padding:0}#shotlist ol.sl li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line,rgba(127,127,127,.2))}#shotlist ol.sl label{display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;flex-wrap:wrap}#shotlist input[type=checkbox]{width:20px;height:20px;accent-color:#10b981;flex:none}#shotlist li:has(input:checked) span,#shotlist li:has(input:checked) code{opacity:.55;text-decoration:line-through}#shotlist .sgo{font:600 13px inherit;padding:3px 10px;border-radius:6px;border:1px solid #34d399;background:transparent;color:inherit;cursor:pointer}#shotlist details.slx{margin-top:8px}#shotlist details.slx summary{cursor:pointer;font-size:14px;color:var(--muted,#8a9bb3)}html.view-c #shotlist{display:none}'+'#app .card{scroll-margin-top:72px}html.view-c details.shotg{display:none}html.view-s #app .card:not(.has-shots){display:none}html.view-s .card.has-shots>:not(h2):not(.shotnote):not(.shot-keep){display:none}html.view-s .shot-keep:not(details)>:not(.shot-keep){display:none}html.view-s #step- h2{display:none}' +
-    'html.dev-sh details.g-anr,html:not(.dev-sh) details.g-sh{display:none!important}#wsview .devrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:15px}#wsview .dseg button{padding:8px 14px;font-size:14px}.lkwrap{overflow-x:auto;margin-top:12px}.lkt{border-collapse:collapse;width:100%;font-size:14px}.lkt th,.lkt td{border:1px solid var(--line,rgba(127,127,127,.35));padding:4px 6px;text-align:left}.lkt input.lk{width:100%;min-width:60px;box-sizing:border-box;padding:4px 6px;font:inherit;border:1px solid #d4a017;border-radius:5px;background:#fff8dc;color:#222}.lkctl{margin:8px 0;font-size:14px;line-height:2}.lkctl input.lk{width:70px;padding:3px 6px;font:inherit;border:1px solid #d4a017;border-radius:5px;background:#fff8dc;color:#222}details.full{margin:12px 0 4px;border:1px solid var(--line,rgba(127,127,127,.35));border-radius:8px;padding:0 10px}details.full>summary{cursor:pointer;font-weight:700;padding:9px 0;color:var(--accent,#2f6fb5)}details.full .fb{padding-bottom:8px}.antrow{margin:6px 0 10px;padding:8px 10px;border-radius:6px;background:rgba(127,127,127,.08);font-size:14px;line-height:1.9}.antrow input{width:70px;padding:4px 6px;font:inherit;border:1px solid #d4a017;border-radius:5px;background:#fff8dc;color:#222}button.cp{font:600 12px inherit;padding:2px 8px;margin:0 4px;border-radius:6px;border:1px solid #34d399;background:transparent;color:inherit;cursor:pointer;vertical-align:middle}';
+    'html.dev-sh details.g-anr,html:not(.dev-sh) details.g-sh{display:none!important}#wsview .devrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:15px}#wsview .dseg button{padding:8px 14px;font-size:14px}.dsgn{border:2px dashed var(--line,rgba(127,127,127,.45));border-radius:10px;padding:10px 12px;margin:0 0 10px}.dsgrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.dsgbtn{font:700 15px inherit;padding:9px 14px;border-radius:8px;border:1px solid #34d399;background:#34d39922;color:inherit;cursor:pointer}.dsgchk{font-size:14px;display:flex;gap:6px;align-items:center}.dsgst{margin:6px 0 0;font-size:14px}.dsgl{margin:6px 0 0 18px;padding:0;font-size:14px;line-height:1.6}.lkwrap{overflow-x:auto;margin-top:12px}.lkt{border-collapse:collapse;width:100%;font-size:14px}.lkt th,.lkt td{border:1px solid var(--line,rgba(127,127,127,.35));padding:4px 6px;text-align:left}.lkt input.lk{width:100%;min-width:60px;box-sizing:border-box;padding:4px 6px;font:inherit;border:1px solid #d4a017;border-radius:5px;background:#fff8dc;color:#222}.lkctl{margin:8px 0;font-size:14px;line-height:2}.lkctl input.lk{width:70px;padding:3px 6px;font:inherit;border:1px solid #d4a017;border-radius:5px;background:#fff8dc;color:#222}details.full{margin:12px 0 4px;border:1px solid var(--line,rgba(127,127,127,.35));border-radius:8px;padding:0 10px}details.full>summary{cursor:pointer;font-weight:700;padding:9px 0;color:var(--accent,#2f6fb5)}details.full .fb{padding-bottom:8px}.antrow{margin:6px 0 10px;padding:8px 10px;border-radius:6px;background:rgba(127,127,127,.08);font-size:14px;line-height:1.9}.antrow input{width:70px;padding:4px 6px;font:inherit;border:1px solid #d4a017;border-radius:5px;background:#fff8dc;color:#222}button.cp{font:600 12px inherit;padding:2px 8px;margin:0 4px;border-radius:6px;border:1px solid #34d399;background:transparent;color:inherit;cursor:pointer;vertical-align:middle}';
   document.head.appendChild(vcss);
 
   // fill the site code into every SITE_ file name on the page
@@ -606,6 +606,79 @@
   };
   document.addEventListener('input', e => { const i = e.target; if (!i.dataset || !i.dataset.lk) return; const a = lkGet(); a[i.dataset.lk] = i.value; try { localStorage.setItem(LKK, JSON.stringify(a)) } catch (x) {} });
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-lkadd]'); if (!b) return; const a = lkGet(); a.n = Math.max(10, a.n || 0) + 1; try { localStorage.setItem(LKK, JSON.stringify(a)) } catch (x) {} const c = document.getElementById('step-LK'); if (c) c.dataset.sig = ''; leakCard(); });
+
+  // ---------- Fill from the design: drop the AWS design PDF, the Donor Site Information numbers fill the sheet ----------
+  // Values sit on the same line as their label, a bit to the right, so match by position (both bands can be on one page).
+  const DSG_LABELS = { mi: 'Distance to Donor Site', erp: 'Donor Site ERP', dlf: 'Downlink Frequency', gd: 'Donor Antenna Gain', dcl: 'Donor Cable & Attenuation Loss',
+    weak: ['Weakest Antena Cable Loss', 'Weakest Antenna Cable Loss'], far: 'Far Distance to Server Antenna (Feet)', port: 'Portable Radio Output Power', nch: 'Number of Channels', dlg: 'Downlink Gain', ulg: 'Uplink Gain', ulmax: 'Max Uplink Output Power' };
+  const dsgBand = f => f >= 758 && f < 776 ? '700' : f >= 788 && f < 806 ? '700' : f >= 851 && f < 870 ? '800' : f >= 806 && f < 825 ? '800' : f >= 400 && f < 520 ? 'uhf' : f >= 136 && f < 175 ? 'vhf' : null;
+  const dsgPage = () => { try { if (typeof RSRC === 'function') return RSRC().page; } catch (e) {} try { if (typeof PAIR !== 'undefined' && PAIR.key) return PAIR.key; if (typeof BAND !== 'undefined') return BAND.slug || BAND.key; } catch (e) {} return location.pathname; };
+  async function dsgRead(file, wantPlan, status) {
+    const lib = await import('/report/pdf/pdf.min.mjs'); lib.GlobalWorkerOptions.workerSrc = '/report/pdf/pdf.worker.min.mjs';
+    const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), standardFontDataUrl: '/report/pdf/standard_fonts/' }).promise;
+    const bands = {}, models = {}, N = doc.numPages, planIds = [], stamp = Date.now().toString(36);
+    let db = null; if (wantPlan) db = await new Promise(res => { try { const r = indexedDB.open('report2-imgs', 1); r.onupgradeneeded = () => r.result.createObjectStore('img'); r.onsuccess = () => res(r.result); r.onerror = () => res(null) } catch (e) { res(null) } });
+    for (let p = 1; p <= N; p++) {
+      status(`Reading page ${p} of ${N}…`);
+      const page = await doc.getPage(p), tc = await page.getTextContent();
+      const it = tc.items.filter(i => i.str && i.str.trim()).map(i => ({ s: i.str.trim(), x: i.transform[4], y: i.transform[5] }));
+      const txt = it.map(i => i.s).join(' ');
+      // equipment models, from the link budget tables
+      const MD = '((?=[A-Z0-9-]*[A-Z])(?=[A-Z0-9-]*-)[A-Z0-9][A-Z0-9-]{4,})', mdl = (a, b) => { const m = new RegExp(MD + '\\s+' + a + '|' + b + '\\s+' + MD).exec(txt); return m ? (m[1] || m[2]) : null; };
+      models.bda = models.bda || mdl('BDA1\\b', '\\bBDA1');
+      models.donor = models.donor || mdl('Donor \\(ANT', 'Donor \\(ANT [^)]*\\)');
+      models.svc = models.svc || mdl('ANT \\d+\\.\\d+ \\(dBd\\)', 'ANT \\d+\\.\\d+ \\(dBd\\)');
+      const anchors = it.filter(i => i.s === 'Distance to Donor Site').sort((a, b) => b.y - a.y);
+      if (anchors.length) {
+        const num = /^-?\d+(\.\d+)?$/, blocks = anchors.map(() => ({}));
+        const valOf = L => { const c = it.filter(i => num.test(i.s) && Math.abs(i.y - L.y) <= 4 && i.x > L.x && i.x < L.x + 600).sort((a, b) => a.x - b.x); return c.length ? +c[0].s : null };
+        for (const [k, lab] of Object.entries(DSG_LABELS)) for (const L of it.filter(i => [].concat(lab).includes(i.s))) {
+          const bi = anchors.reduce((best, A, j) => (A.y >= L.y - 4 && (best < 0 || A.y < anchors[best].y)) ? j : best, -1); if (bi < 0) continue;
+          const v = valOf(L); if (v != null && blocks[bi][k] == null) blocks[bi][k] = v;
+        }
+        blocks.forEach(b => { const key = b.dlf ? dsgBand(b.dlf) : null; if (key && !bands[key]) bands[key] = b; });
+      }
+      if (db) { // the plan set for the report: same as dropping it there
+        const v1 = page.getViewport({ scale: 1 }), rot = (page.rotate + (v1.width > v1.height ? 90 : 0)) % 360, v0 = page.getViewport({ scale: 1, rotation: rot });
+        const vp = page.getViewport({ scale: Math.min(4, 2400 / Math.max(v0.width, v0.height)), rotation: rot });
+        const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+        await page.render({ canvasContext: x, viewport: vp }).promise; const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88)); c.width = c.height = 0;
+        const id = 'plan_' + stamp + '_' + p; await new Promise(res => { const t = db.transaction('img', 'readwrite'); t.objectStore('img').put({ blob, name: 'ERRCS plan page ' + p + '.jpg' }, id); t.oncomplete = res; t.onerror = res; }); planIds.push(id);
+      }
+      page.cleanup();
+    }
+    doc.destroy(); if (db) db.close();
+    return { bands, models, planIds, file: file.name };
+  }
+  // type a value into the sheet's own box, so it saves and recalculates the normal way; never over something already typed
+  const dsgSet = (k, i, v) => { const el = [`b.${i}.${k}`, `sh.${k}`, `s.${k}`].map(p => document.querySelector(`input[data-k="${p}"]`)).find(Boolean);
+    if (!el) return 'nobox'; if (String(el.value).trim() !== '') return 'kept:' + el.value; el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); return 'filled'; };
+  async function dsgGo(file) {
+    const out = document.getElementById('dsgnout'), st = t => { if (out) out.innerHTML = `<p class="dsgst">${t}</p>`; };
+    const wantPlan = !!(document.getElementById('dsgnplan') || {}).checked;
+    let r; try { r = await dsgRead(file, wantPlan, st) } catch (e) { st("Couldn't read that PDF. Is it the AWS design?"); return; }
+    const sheet = devBands(), rows = [], NAMES = { mi: 'Miles to its tower', gd: 'Donor gain (dBd)', dasOv: 'DAS loss', dr: 'Air distance to nearest antenna', radio: 'Radio power' };
+    const found = sheet.filter(B => r.bands[B.key]);
+    if (!found.length) { try { if (r.planIds.length) localStorage.setItem('report-plan-pending', JSON.stringify(r.planIds)); } catch (e) {}
+      st(`No Donor Site Information found for ${sheet.map(B => B.name).join(' / ')} in ${esc(r.file)}. Type the numbers in like normal.` + (r.planIds.length ? ` The plan set (${r.planIds.length} pages) still goes to the report.` : '')); return; }
+    const sharedDone = {};
+    sheet.forEach((B, i) => { const d = r.bands[B.key]; if (!d) { rows.push(`<li><b>${B.name}:</b> not on this design</li>`); return; }
+      const pairs = [['mi', d.mi], ['gd', d.gd], ['dasOv', d.weak], ['dr', d.far], ['radio', d.port]].filter(p => p[1] != null);
+      const res = pairs.map(([k, v]) => { const shared = !!document.querySelector(`input[data-k="sh.${k}"]`); if (shared && sharedDone[k]) return null; if (shared) sharedDone[k] = 1;
+        const how = dsgSet(k, i, v); if (how === 'nobox') return null;
+        return how === 'filled' ? `${NAMES[k]} <b>${v}</b>` : `${NAMES[k]} kept yours (${esc(how.slice(5))}, design says ${v})`; }).filter(Boolean);
+      rows.push(`<li><b>${B.name}:</b> ${res.join(' · ') || 'nothing new to fill'}${d.dcl != null ? `<br><small>Design donor cable &amp; attenuation loss: ${d.dcl} dB. Your cable, pad, filters and connectors should add up to about that.</small>` : ''}${d.erp != null ? `<br><small>Tower ERP ${d.erp} dBm goes to the report.</small>` : ''}</li>`); });
+    try { localStorage.setItem('ws-design:' + dsgPage(), JSON.stringify({ when: Date.now(), file: r.file, bands: r.bands, models: r.models })); if (r.planIds.length) localStorage.setItem('report-plan-pending', JSON.stringify(r.planIds)); } catch (e) {}
+    const eq = [r.models.bda && 'BDA ' + esc(r.models.bda), r.models.donor && 'donor ' + esc(r.models.donor), r.models.svc && 'service antennas ' + esc(r.models.svc)].filter(Boolean).join(', ');
+    if (out) out.innerHTML = `<p class="dsgst"><b>Filled from ${esc(r.file)}</b></p><ul class="dsgl">${rows.join('')}</ul>` + (eq ? `<p class="dsgst"><small>Equipment for the report's Site Info: ${eq}.</small></p>` : '') +
+      (r.planIds.length ? `<p class="dsgst"><small>Plan set: ${r.planIds.length} pages, added to the report's ERRCS Plan Set the next time you open the report.</small></p>` : '');
+  }
+  const dsgBox = () => `<div class="dsgn" tabindex="0"><div class="dsgrow"><button type="button" class="dsgbtn" data-dsgn="pick">Fill from the design (PDF)</button><label class="dsgchk"><input type="checkbox" id="dsgnplan" checked> Add the plan set to the report too</label></div><p class="dsgst"><small>Drop the AWS design here, or tap the button. It fills miles, donor gain, DAS loss, air distance and radio power from the Donor Site Information page, and never types over a number you already put in.</small></p><div id="dsgnout"></div></div>`;
+  const dsgPick = document.createElement('input'); dsgPick.type = 'file'; dsgPick.accept = 'application/pdf,.pdf'; dsgPick.hidden = true;
+  dsgPick.onchange = () => { const f = dsgPick.files[0]; dsgPick.value = ''; if (f) dsgGo(f); };
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-dsgn]')) { if (!dsgPick.isConnected) document.body.appendChild(dsgPick); dsgPick.click(); } });
+  document.addEventListener('dragover', e => { if (e.target.closest && e.target.closest('.dsgn')) e.preventDefault(); });
+  document.addEventListener('drop', e => { const z = e.target.closest && e.target.closest('.dsgn'); if (!z) return; e.preventDefault(); const f = [...e.dataTransfer.files].find(f => /\.pdf$/i.test(f.name)); if (f) dsgGo(f); });
 
   const fill = () => {
     shSwap();
