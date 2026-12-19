@@ -551,14 +551,65 @@
   vcss.textContent = '#wsview{margin:10px 0 14px}#wsview .seg{display:flex;gap:0;border:1px solid var(--line,#2a3a52);border-radius:10px;overflow:hidden;width:max-content;max-width:100%}#wsview .seg button{font:600 15px/1.2 inherit;padding:10px 16px;border:0;background:transparent;color:inherit;cursor:pointer}#wsview .seg button+button{border-left:1px solid var(--line,#2a3a52)}#wsview .seg button.on{background:var(--accent,#2f6fb5);color:#fff}#wsview .vnote{font-size:14px;color:var(--muted,#8a9bb3);margin:6px 0 0}#shotwrap{margin-top:10px}#shotwrap>summary{cursor:pointer;font-weight:600;font-size:15px}html.view-s #wsview .vc,html.view-c #wsview .vs{display:none}' +
     '.shotnote{margin:6px 0 10px;padding:8px 12px;border-left:3px solid #34d399;background:rgba(16,185,129,.08);border-radius:6px;font-size:14.5px;line-height:1.6}.shotnote code{margin-right:4px}.shotnote button{margin-left:6px;font:600 13px inherit;padding:4px 10px;border-radius:6px;border:1px solid #34d399;background:transparent;color:inherit;cursor:pointer}html.view-c .shotnote .gostep,html.view-s .shotnote .goshot{display:none}' +
     '#shotlist{margin:12px 0 0;padding:12px 14px;border:1px solid var(--line,#2a3a52);border-radius:10px;background:var(--card,transparent)}#shotlist .slhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}#shotlist .slcount{color:var(--muted,#8a9bb3);font-size:14px}#shotlist .slclear{margin-left:auto;font:600 13px inherit;padding:4px 10px;border-radius:6px;border:1px solid var(--line,#2a3a52);background:transparent;color:inherit;cursor:pointer}#shotlist .slband{font-weight:700;margin:8px 0 2px}#shotlist ol.sl{list-style:none;margin:0;padding:0}#shotlist ol.sl li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line,rgba(127,127,127,.2))}#shotlist ol.sl label{display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;flex-wrap:wrap}#shotlist input[type=checkbox]{width:20px;height:20px;accent-color:#10b981;flex:none}#shotlist li:has(input:checked) span,#shotlist li:has(input:checked) code{opacity:.55;text-decoration:line-through}#shotlist .sgo{font:600 13px inherit;padding:3px 10px;border-radius:6px;border:1px solid #34d399;background:transparent;color:inherit;cursor:pointer}#shotlist details.slx{margin-top:8px}#shotlist details.slx summary{cursor:pointer;font-size:14px;color:var(--muted,#8a9bb3)}html.view-c #shotlist{display:none}'+'#app .card{scroll-margin-top:72px}html.view-c details.shotg{display:none}html.view-s #app .card:not(.has-shots){display:none}html.view-s .card.has-shots>:not(h2):not(.shotnote):not(.shot-keep){display:none}html.view-s .shot-keep:not(details)>:not(.shot-keep){display:none}html.view-s #step- h2{display:none}' +
-    'html.dev-sh details.g-anr,html:not(.dev-sh) details.g-sh{display:none!important}#wsview .devrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:15px}#wsview .dseg button{padding:8px 14px;font-size:14px}details.full{margin:12px 0 4px;border:1px solid var(--line,rgba(127,127,127,.35));border-radius:8px;padding:0 10px}details.full>summary{cursor:pointer;font-weight:700;padding:9px 0;color:var(--accent,#2f6fb5)}details.full .fb{padding-bottom:8px}.antrow{margin:6px 0 10px;padding:8px 10px;border-radius:6px;background:rgba(127,127,127,.08);font-size:14px;line-height:1.9}.antrow input{width:70px;padding:4px 6px;font:inherit;border:1px solid #d4a017;border-radius:5px;background:#fff8dc;color:#222}button.cp{font:600 12px inherit;padding:2px 8px;margin:0 4px;border-radius:6px;border:1px solid #34d399;background:transparent;color:inherit;cursor:pointer;vertical-align:middle}';
+    'html.dev-sh details.g-anr,html:not(.dev-sh) details.g-sh{display:none!important}#wsview .devrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:15px}#wsview .dseg button{padding:8px 14px;font-size:14px}.lkwrap{overflow-x:auto;margin-top:12px}.lkt{border-collapse:collapse;width:100%;font-size:14px}.lkt th,.lkt td{border:1px solid var(--line,rgba(127,127,127,.35));padding:4px 6px;text-align:left}.lkt input.lk{width:100%;min-width:60px;box-sizing:border-box;padding:4px 6px;font:inherit;border:1px solid #d4a017;border-radius:5px;background:#fff8dc;color:#222}.lkctl{margin:8px 0;font-size:14px;line-height:2}.lkctl input.lk{width:70px;padding:3px 6px;font:inherit;border:1px solid #d4a017;border-radius:5px;background:#fff8dc;color:#222}details.full{margin:12px 0 4px;border:1px solid var(--line,rgba(127,127,127,.35));border-radius:8px;padding:0 10px}details.full>summary{cursor:pointer;font-weight:700;padding:9px 0;color:var(--accent,#2f6fb5)}details.full .fb{padding-bottom:8px}.antrow{margin:6px 0 10px;padding:8px 10px;border-radius:6px;background:rgba(127,127,127,.08);font-size:14px;line-height:1.9}.antrow input{width:70px;padding:4px 6px;font:inherit;border:1px solid #d4a017;border-radius:5px;background:#fff8dc;color:#222}button.cp{font:600 12px inherit;padding:2px 8px;margin:0 4px;border-radius:6px;border:1px solid #34d399;background:transparent;color:inherit;cursor:pointer;vertical-align:middle}';
   document.head.appendChild(vcss);
 
   // fill the site code into every SITE_ file name on the page
   const codeInput = () => document.querySelector('input[data-k$="site.code"]');
+  // ---------- Leak test: how much of the system's signal gets outside the building ----------
+  // A tone on a dead frequency, injected at the donor level, so whatever the PCTEL hears outside is the system alone.
+  const LKK = 'ws-leak:' + location.pathname;
+  const lkGet = () => { try { return JSON.parse(localStorage.getItem(LKK) || '{}') } catch (e) { return {} } };
+  const leakGuide = (dev, bands, o) => { const sh = dev === 'sh', q = pt(o), G = sh ? 'the Signal Hound generator' : 'the Anritsu (CW Signal Generator mode)';
+    const shortSteps = [
+      `<b>Get the donor level:</b> read the <b>control channel</b> at the BDA ${P(q.dIn)} port, the end of the donor cable (step 4 already has it). Example: <b>−53 dBm</b>.`,
+      `<b>Pick a dead frequency</b> in the band that nobody uses there. Check it on the analyzer: flat floor, nothing on it.`,
+      `<b>Make sure the BDA passes it.</b> Channelized BDA? Add the dead frequency as a temporary channel in the GUI, or pick one inside a filter that's already open. If the BDA blocks it, nothing comes out the antennas and the test "passes" for nothing.`,
+      `<b>Hook up:</b> ${o && o.split ? 'DL donor' : 'Donor'} cable off the BDA ${P(q.dIn)} port. ${sh ? 'Signal Hound generator' : 'Anritsu ' + P('Sig gen out')} → BDA ${P(q.dIn)}.`,
+      `<b>Tone:</b> CW on the dead frequency at the <b>same level as the control channel</b> (the −53). Now the system puts it out exactly like a real channel.`,
+      `<b>Check it's coming out:</b> stand under an inside antenna with the PCTEL on the dead frequency. You should see it strong. No tone inside = the BDA is blocking it, go back to step 3.`,
+      `<b>Walk outside</b>, about 10 to 20 ft from the walls, PCTEL on the dead frequency. Read each corner, the middle of each side, and outside every big door, roll-up door and glass. Log them below.`,
+      `<b>Put it back:</b> tone off, donor cable back on, torqued. Remove the temporary channel if you added one.`,
+      bands.length > 1 ? `<b>Each band on its own:</b> the bands go through separate paths in the BDA. Do it again on ${bands.slice(1).map(B => B.name).join(', ')}, with that band's control channel level and its own dead frequency.` : ''].filter(Boolean);
+    const D = sh ? SR : AR;
+    const full = fullBox('Full setup from a fresh preset, every click', [
+      `<b>Donor level (analyzer):</b> ${D.mode.replace('<b>Mode:</b> ', '')} ${D.preset.replace('<b>Preset:</b> ', '')} Donor cable → ${sh ? 'the Signal Hound' : 'S412E ' + P('RF In')}, no pad. Ref Level −20, Center on the control channel, Span 1 MHz, RBW 3 kHz. Marker 1 → Set Freq / type the control channel. Write the dBm down.`,
+      `<b>Dead frequency check:</b> same screen, Center → the dead frequency. Flat floor = good.`,
+      sh ? `<b>Generator:</b> in the generator app, <b>Freq</b> → the dead frequency, <b>Level</b> → the control channel level (like −53 dBm), <b>Mod</b> off, <b>RF</b> on. The Signal Hound generator goes much higher than this, −53 is easy.`
+        : `<b>Generator:</b> <b>Menu</b> → <b>CW Signal Generator</b> → Shift → <b>Preset (1)</b> → Preset → <b>Freq</b> → type the dead frequency → <b>MHz</b> → <b>Amplitude</b> → <b>Power Level</b> → type the control channel level (like −53) → <b>dBm</b> ${neg}. The bottom right button says <b>Turn Sig-Gen OFF</b> when it's on. The Anritsu tops out at 0 dBm, so −53 is plenty, no extra power needed. One Anritsu is enough: it makes the tone, the PCTEL does the reading.`,
+      `<b>Hook up:</b> donor cable off the BDA ${P(q.dIn)}. Generator → BDA ${P(q.dIn)}, short jumper.`,
+      `<b>PCTEL:</b> same setup as the grid walk, just tuned to the <b>dead frequency</b> instead of your channels.`,
+      `<b>Inside check, then the outside walk:</b> strong under an inside antenna first, then the outside spots. Type each reading in the table.`,
+      `<b>Put it back:</b> ${sh ? 'RF off in the generator app' : 'Turn Sig-Gen OFF, or leave CW mode'}, donor cable back on the BDA, torqued.`]);
+    return box(`Step by step: leak test on the ${sh ? 'Signal Hound' : 'Anritsu'}`, ol(shortSteps) + ex('Reading it:', 'the tower isn\'t on the dead frequency, so every reading outside is your system alone. Lower is better. A spot that reads strong outside is where the system leaks, usually an antenna near an outside wall, a roll-up door or glass. Those are your isolation suspects too.') + ex('The limit:', 'depends on the AHJ, and some don\'t ask for this test at all. Check what yours wants before you call it a pass.') + full); };
+  const leakTable = bands => { const a = lkGet(), rows = Math.max(10, (a.n || 0));
+    const cell = (k, ph, w) => `<input class="lk" data-lk="${k}" placeholder="${ph}" value="${esc(a[k] || '')}"${w ? ' inputmode="decimal"' : ''}>`;
+    return `<div class="lkwrap"><table class="lkt"><tr><th>Spot outside</th>${bands.map(B => `<th>${B.name} dBm</th>`).join('')}</tr>` +
+      Array.from({ length: rows }, (_, r) => `<tr><td>${cell('s' + r, r === 0 ? 'NE corner' : r === 1 ? 'Roll-up door 2' : '')}</td>${bands.map(B => `<td>${cell('v' + r + '_' + B.key, '−', 1)}</td>`).join('')}</tr>`).join('') +
+      `</table><p class="lkctl"><button type="button" class="cp" data-lkadd="1">Add a row</button> <span class="lkhint">Control channel level injected: ${bands.map(B => `${B.name} ${cell('inj_' + B.key, '−53', 1)}`).join(' ')}</span></p></div>`; };
+  const leakCard = () => {
+    const app = document.getElementById('app'), bands = devBands(); if (!app || !bands.length) return;
+    const o = /\/split/.test(location.pathname) ? { split: true } : {};
+    const sig = bands.map(B => B.key).join(',');
+    let c = document.getElementById('step-LK');
+    if (c && c.dataset.sig === sig) return;
+    const open = c ? [...c.querySelectorAll('details')].map(d => d.open) : [];
+    if (!c) { c = document.createElement('section'); c.className = 'card'; c.id = 'step-LK'; app.after(c); }
+    c.dataset.sig = sig;
+    c.innerHTML = `<h2><span class="n">LK</span>Leak test (outside)<span class="tag">SYSTEM ON</span></h2>` +
+      `<p class="why"><b>What it is:</b> a check of how much of your system's signal gets outside the building. A fake channel on a dead frequency goes in at the donor level, and you walk the outside with the PCTEL.</p>` +
+      `<p class="why"><b>Why:</b> some AHJs want proof the system doesn't spill outside, and the hot spots point you at isolation problems.</p>` +
+      leakGuide('anr', bands, o).replace('<details class="how guide"', '<details class="how guide g-anr shotg"') +
+      leakGuide('sh', bands, o).replace('<details class="how guide"', '<details class="how guide g-sh shotg"') + leakTable(bands);
+    c.querySelectorAll('details').forEach((d, i) => { if (open[i]) d.open = true; });
+  };
+  document.addEventListener('input', e => { const i = e.target; if (!i.dataset || !i.dataset.lk) return; const a = lkGet(); a[i.dataset.lk] = i.value; try { localStorage.setItem(LKK, JSON.stringify(a)) } catch (x) {} });
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-lkadd]'); if (!b) return; const a = lkGet(); a.n = Math.max(10, a.n || 0) + 1; try { localStorage.setItem(LKK, JSON.stringify(a)) } catch (x) {} const c = document.getElementById('step-LK'); if (c) c.dataset.sig = ''; leakCard(); });
+
   const fill = () => {
     shSwap();
     fullSwap();
+    leakCard();
     shots();
     // optional steps / parts get a one-line flag at the top
     const optTag = (el, t) => { if (!el || el.querySelector(':scope > .optnote')) return; const p = document.createElement('p'); p.className = 'note optnote'; p.style.fontSize = '15px'; p.innerHTML = '<b>' + t + '</b>'; const h = el.querySelector(':scope > h2'); h ? h.after(p) : el.prepend(p); };
