@@ -342,7 +342,7 @@ function slot(id,defCap,o={}){
   return `<figure class="slot${im?' has':''}${o.big?' big':''}${o.page?' pg':''}" data-slot="${id}">
     ${o.nocap?'':`<figcaption><span class="ed capt" contenteditable="true" spellcheck="false" data-cap="${id}" data-ph="Name this picture">${esc(c)}</span></figcaption>`}
     <div class="drop" tabindex="0" role="button" aria-label="Add picture${c?': '+esc(c):''}">${im?`<img src="${im.url}" alt="${esc(c)}">`:`<span class="hint">Click to add a picture<br><small>or drop one here</small></span>`}</div>
-    <div class="slotbar noprint">${im?`<button data-rm="${id}">Remove picture</button>`:''}${o.list?`<button data-del="${o.list}|${id}">Delete box</button>`:''}</div></figure>`;
+    <div class="slotbar noprint">${im?`<button data-rm="${id}">Remove picture</button>`:''}${o.list?`<button data-del="${o.list}|${id}">Delete box</button><button data-insafter="${o.list}|${id}">+ Add one here</button>`:''}</div></figure>`;
 }
 const listIds=(name,keep)=>(keep?C.lists[name]:J.lists[name])||[];
 const addBtn=(name,label,keep)=>PRINT?'':`<button class="addslot noprint" data-add="${keep?'C':'J'}|${name}">+ ${label}</button>`;
@@ -534,7 +534,11 @@ function getP(path){let o=J.cv||{};for(const k of path.split('.')){if(o==null)re
 function setP(path,v){const ks=path.split('.');let o=J.cv;ks.slice(0,-1).forEach((k,i)=>{if(o[k]==null)o[k]=/^\d+$/.test(ks[i+1])?[]:{};o=o[k]});o[ks.at(-1)]=v}
 
 // ---------- measurement boxes (picture left, math right) ----------
-const KIND=id=>{const m=/^m(\d+)_(\w+)$/.exec(id);return m?{b:+m[1],k:m[2]}:{b:0,k:'x'}};
+const KIND=id=>{const m=/^m(\d+)_([a-z]+)(?:_\w+)?$/.exec(id);return m?{b:+m[1],k:m[2]}:{b:0,k:'x'}};
+// another box of the same kind, right under the last one of that kind and band
+function addSameKind(id,cap){const {b,k}=KIND(id),base=`m${b}_${k}`,L=J.lists.meas;let last=-1;L.forEach((x,i)=>{if(x===base||x.startsWith(base+'_'))last=i});
+  const nid=base+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,4);L.splice(last<0?L.length:last+1,0,nid);
+  const n=L.filter(x=>x===base||x.startsWith(base+'_')).length;J.cap[nid]=cap||((J.cap[base]||'').replace(/\s+\d+$/,'')+' '+n).trim();return nid}
 const MKIND={donor:'list',dlout:'list',isodl:'iso',isoul:'iso',ulout:'ulmax',noiseon:'noise',noiseoff:'noise'};
 const MHOW={
 spur:'<p>Needs a spectrum analyzer (an Anritsu with the Spectrum Analyzer icon, or the Signal Hound). BDA on, both cables off the BDA.</p><ol><li>Generator → BDA <b>DAS / Server</b> port, on an unused UL test frequency.</li><li>BDA <b>Donor</b> port → <b>30 dB pad</b> → Anritsu <b>RF In</b>. Amplitude: External Loss <b>30 dB</b>, Ref Level <b>+20 dBm</b>, Atten <b>20 dB</b>.</li><li>Turn the tone up until the output stops climbing (that is the UL max output). Leave it there.</li><li>Center = middle of the UL band, Span wide enough to see past both band edges (about 30 MHz for 800, 70 MHz for 700). RBW 10 kHz, VBW 3 kHz, Trace Max Hold.</li><li>Marker 1 → Peak Search on the tone. Marker 2 → Next Peak on the highest thing outside the band.</li><li>Shift → File (7) → Save, type JPEG, name it <b>SITE_UL_SPUR</b>. Generator off, cables back on.</li></ol><p>Good: nothing outside the band above <b>−13 dBm</b>.</p>',
@@ -583,7 +587,7 @@ function measBox(id,bs){
   return `<figure class="slot mbox${im?' has':''}" data-slot="${id}"><figcaption><span class="ed capt" contenteditable="true" spellcheck="false" data-cap="${id}" data-ph="Name this screenshot">${esc(c)}</span></figcaption>
     <div class="mrow${kind?'':' full'}"><div class="mimg"><div class="drop" tabindex="0" role="button" aria-label="Add screenshot${c?': '+esc(c):''}">${im?`<img src="${im.url}" alt="${esc(c)}">`:`<span class="hint">Click to add the screenshot<br><small>or drop one here</small></span>`}</div></div>${kind?`<div class="mside">${side}${status}</div>`:''}</div>
     ${!PRINT&&howFor(k)?`<details class="noprint mhow"><summary>How to get this screenshot</summary>${howFor(k)}</details>`:''}
-    <div class="slotbar noprint">${im?`<button data-rm="${id}">Remove picture</button>`:''}<button data-del="J|meas|${id}">Delete box</button></div></figure>`;
+    <div class="slotbar noprint">${im?`<button data-rm="${id}">Remove picture</button>`:''}<button data-del="J|meas|${id}">Delete box</button>${/^m\d+_/.test(id)?`<button data-isoadd="${id}">+ Add another here</button>`:`<button data-insafter="J|meas|${id}">+ Add one here</button>`}</div></figure>`;
 }
 // ---------- read numbers off an analyzer screenshot (Anritsu or Signal Hound) ----------
 const OCRST={};let OCRW=null;
@@ -762,6 +766,15 @@ document.addEventListener('click',async e=>{const t=e.target;
   if(t.dataset.del){const [sc,name,id]=t.dataset.del.split('|');const L2=(sc==='C'?C.lists:J.lists);L2[name]=(L2[name]||[]).filter(x=>x!==id);await dbDel(id);delete IMG[id];save();render();return}
   if(t.dataset.rowx){(J.rowx=J.rowx||{})[t.dataset.rowx]=1;save();render();return}
   if(t.dataset.rowback){t.dataset.rowback.split(',').forEach(k=>{if(J.rowx)delete J.rowx[k]});save();render();return}
+  if(t.dataset.insafter){const [sc,name,id]=t.dataset.insafter.split('|');const L2=(sc==='C'?C.lists:J.lists);const L=(L2[name]=L2[name]||[]);
+    const nid=(sc==='C'?'keep_':'')+name+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,4);const capO=(sc==='C'?C.cap:J.cap);
+    const base=capO[id]||'',b0=base.replace(/\s+\d+$/,''),same=x=>b0&&(capO[x]||'').replace(/\s+\d+$/,'')===b0;
+    // goes after the last box with the same name, so BDA, BDA 2, BDA 3 stay in order
+    let i=L.indexOf(id);while(i>=0&&i+1<L.length&&same(L[i+1]))i++;
+    const n=L.filter(same).length+1;L.splice(i<0?L.length:i+1,0,nid);
+    if(b0&&!PRE)capO[nid]=b0+' '+n;
+    save();render();return}
+  if(t.dataset.isoadd){addSameKind(t.dataset.isoadd);save();render();return}
   if(t.dataset.add){const [sc,name]=t.dataset.add.split('|');const id=(sc==='C'?'keep_':'')+name+'_'+Date.now().toString(36);const L2=(sc==='C'?C.lists:J.lists);(L2[name]=L2[name]||[]).push(id);save();render();return}
   if(t.dataset.cyc){const [b,r,k]=t.dataset.cyc.split('.');const cur=J.alarms[b][r][k];J.alarms[b][r][k]=cur===''?'PASS':cur==='PASS'?'FAIL':cur==='FAIL'?'N/A':'';save();render();return}
   if(t.dataset.allpass){J.alarms[t.dataset.allpass].forEach(a=>{a.an='PASS';a.fa='PASS'});save();render();return}
@@ -805,6 +818,7 @@ async function bulkAdd(files){let m=0,x=0,g=0,ph=0,sp=0,pm=0;
   files=files.filter(f=>/\.(png|jpe?g)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
   for(const f of files){const n=f.name.toUpperCase().replace(/\.[A-Z]+$/,'').replace(/[\s-]+/g,'_');let id=null;
     if(!PRE)for(const [re,k] of MATCH)if(re.test(n)){let bi=0;BANDS().forEach((b,i)=>{if(i>0&&new RegExp('_'+b.key.toUpperCase()+'(_|$)').test(n))bi=i});id=`m${bi}_${k}`;break}
+    if(id&&IMG[id]&&MKIND[KIND(id).k]==='iso'){const ex=J.lists.meas.find(x=>x.startsWith(id+'_')&&!IMG[x]);id=ex||addSameKind(id,f.name.replace(/\.[^.]+$/,'').replace(/_/g,' '))}
     if(id){if(J.lists.meas.includes(id)&&!IMG[id])m++;else id=null}
     if(!id&&!PRE&&/(^|_)GUI(_|$|\d)/.test(n)){id=freeIn('gui')||(()=>{const i='gui_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);J.lists.gui.push(i);return i})();g++}
     if(!id)for(const [re,k] of SPOT)if((!PRE||k==='cover')&&re.test(n)&&!IMG[k]){id=k;sp++;break}
