@@ -112,7 +112,7 @@ button.add{font:600 13.5px var(--sans);border:1px dashed var(--line);background:
 .chk input{width:20px;height:20px;min-height:0;flex:none;margin-top:2px;accent-color:var(--ok)}
 /* result bar */
 #bar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.1)}
-#bar .in{max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:7px max(12px,env(safe-area-inset-left,0px)) calc(7px + env(safe-area-inset-bottom,0px))}
+#bar .in{max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;padding:7px max(12px,env(safe-area-inset-left,0px)) calc(7px + env(safe-area-inset-bottom,0px))}
 #bar div{text-align:center;font-size:11px;color:var(--muted);line-height:1.2}
 #bar b{display:block;font:600 15px var(--mono);color:var(--ink)}
 #bar .ok b{color:var(--ok)} #bar .bad b{color:var(--bad)}#bar .warn b{color:#B7791F}@media (max-width:640px){#bar .rg{display:none}}@media (max-width:420px){#bar b{font-size:13px}#bar div{font-size:10px}#bar .in{gap:2px;padding-left:6px;padding-right:6px}}
@@ -291,14 +291,6 @@ table.grid select{min-width:66px;width:100%;padding:6px 24px 6px 8px}
     <p class="explain"><b>Duplex (shared antennas):</b> one cable up to the donor and one cable out to the DAS.</p>
     <p class="explain"><b>Simplex (split antennas):</b> two donor cables (one DL, one UL), and/or two DAS feeds (one DL, one UL). Labels usually say DL / UL or TX / RX. The design's riser shows it too. Only one side split? Still pick Simplex.</p>
   </div></details>
-</section>
-<section class="card">
-  <h2><span class="n">3</span>What are you testing with?</h2>
-  <div class="pick c2" role="group" aria-label="Test gear">
-    <button type="button" data-d="anr">Anritsu<small>With the spectrum analyzer. Sweeps, isolation, donor, output, all on one box.</small></button>
-    <button type="button" data-d="sh">Signal Hound<small>Generator and analyzer.</small></button>
-  </div>
-  <p class="sub" style="font-weight:400;opacity:.8">This only changes the step-by-step guides. File names and the report are the same either way. You can switch it at the top of any sheet.</p>
 </section>
 <button type="button" id="go" disabled>Pick a band and an antenna setup</button>
 <footer>Every sheet has a "Change type" link at the top if you picked wrong. Check against your AHJ rules, the design and your BDA manual.</footer>

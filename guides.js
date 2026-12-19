@@ -172,7 +172,9 @@
   // Set Freq, Peak Search, Next Peak), Settings → Reference Level Offset, File → Save as Image.
   // VSG generator software: Freq, Level (dBm), RF on, Mod off = plain CW tone.
   const DEVK = 'ws-dev';
-  const dev = () => { try { return localStorage.getItem(DEVK) === 'sh' ? 'sh' : 'anr' } catch (e) { return 'anr' } };
+  // Anritsu S412E + PCTEL only (the Signal Hound pick was taken out); Signal Hound guides below are kept but never shown
+  const dev = () => 'anr';
+  try { localStorage.removeItem(DEVK) } catch (e) {}
   const RLO = n => `Settings → <b>Reference Level Offset ${n} dB</b>${n ? ' (RLO shows on the screen)' : ''}`;
   const gen = (f, lvl) => `<b>Generator:</b> Freq <b>${f}</b>, Level <b>${lvl}</b>, Mod <b>off</b>, RF <b>on</b>.`;
   const saveSH = n => `<b>Save:</b> File → <b>Save as Image</b> → PNG, name it ${n}. Keep the whole picture, don't crop the top right corner. That's where Spike prints the markers, and where the report reads them.`;
@@ -447,6 +449,7 @@
       const t = ((d.querySelector(':scope > summary') || {}).textContent || '').trim();
       const hit = SHMAP.find(([re]) => re.test(t)); if (!hit) return;
       d.classList.add('g-anr');
+      if (dev() === 'anr') return;
       const sig = hit[1] + '|' + bands.map(B => B.key).join(',');
       const tmp = document.createElement('div'); tmp.innerHTML = SH[hit[1]](bands, o);
       const n = tmp.firstElementChild; n.classList.add('g-sh'); n.dataset.sig = sig; if (d.open) n.open = true;
@@ -501,9 +504,7 @@
     const app = document.getElementById('app'); if (!app) return;
     if (!document.getElementById('wsview')) {
       const w = document.createElement('div'); w.id = 'wsview';
-      w.innerHTML = '<div class="devrow"><span>Testing with:</span><div class="seg dseg" role="group" aria-label="Test gear"><button type="button" data-dev="anr">Anritsu</button><button type="button" data-dev="sh">Signal Hound</button></div></div>' +
-        '<p class="vnote">Changes every step by step on this sheet to that gear. File names stay the same.</p>' +
-        '<details id="shotwrap"><summary>Screenshot checklist</summary><div id="shotlist"></div></details>';
+      w.innerHTML = '<details id="shotwrap"><summary>Screenshot checklist</summary><div id="shotlist"></div></details>';
       app.before(w);
       const d = dev(); w.querySelectorAll('[data-dev]').forEach(b => { b.classList.toggle('on', b.dataset.dev === d); b.setAttribute('aria-pressed', b.dataset.dev === d); });
     }
@@ -600,7 +601,7 @@
       `<p class="why"><b>What it is:</b> a check of how much of your system's signal gets outside the building. A fake channel on a dead frequency goes in at the donor level, and you walk the outside with the PCTEL.</p>` +
       `<p class="why"><b>Why:</b> some AHJs want proof the system doesn't spill outside, and the hot spots point you at isolation problems.</p>` +
       leakGuide('anr', bands, o).replace('<details class="how guide"', '<details class="how guide g-anr shotg"') +
-      leakGuide('sh', bands, o).replace('<details class="how guide"', '<details class="how guide g-sh shotg"') + leakTable(bands);
+      leakTable(bands);
     c.querySelectorAll('details').forEach((d, i) => { if (open[i]) d.open = true; });
   };
   document.addEventListener('input', e => { const i = e.target; if (!i.dataset || !i.dataset.lk) return; const a = lkGet(); a[i.dataset.lk] = i.value; try { localStorage.setItem(LKK, JSON.stringify(a)) } catch (x) {} });
