@@ -342,7 +342,7 @@ function slot(id,defCap,o={}){
   return `<figure class="slot${im?' has':''}${o.big?' big':''}${o.page?' pg':''}" data-slot="${id}">
     ${o.nocap?'':`<figcaption><span class="ed capt" contenteditable="true" spellcheck="false" data-cap="${id}" data-ph="Name this picture">${esc(c)}</span></figcaption>`}
     <div class="drop" tabindex="0" role="button" aria-label="Add picture${c?': '+esc(c):''}">${im?`<img src="${im.url}" alt="${esc(c)}">`:`<span class="hint">Click to add a picture<br><small>or drop one here</small></span>`}</div>
-    <div class="slotbar noprint">${im?`<button data-rm="${id}">Remove picture</button>`:''}${o.list?`<button data-del="${o.list}|${id}">Delete box</button><button data-insafter="${o.list}|${id}">+ Add one here</button>`:''}</div></figure>`;
+    <div class="slotbar noprint">${im?`<button data-rm="${id}">Remove picture</button>`:''}${o.list?`<button data-del="${o.list}|${id}">Delete box</button><button data-insafter="${o.list}|${id}">${/\|photos$/.test(o.list)?'+ Add extra photo':'+ Add extra screenshot'}</button>`:''}</div></figure>`;
 }
 const listIds=(name,keep)=>(keep?C.lists[name]:J.lists[name])||[];
 const addBtn=(name,label,keep)=>PRINT?'':`<button class="addslot noprint" data-add="${keep?'C':'J'}|${name}">+ ${label}</button>`;
@@ -589,7 +589,7 @@ function measBox(id,bs){
   return `<figure class="slot mbox${im?' has':''}" data-slot="${id}"><figcaption><span class="ed capt" contenteditable="true" spellcheck="false" data-cap="${id}" data-ph="Name this screenshot">${esc(c)}</span></figcaption>
     <div class="mrow${kind?'':' full'}"><div class="mimg"><div class="drop" tabindex="0" role="button" aria-label="Add screenshot${c?': '+esc(c):''}">${im?`<img src="${im.url}" alt="${esc(c)}">`:`<span class="hint">Click to add the screenshot<br><small>or drop one here</small></span>`}</div></div>${kind?`<div class="mside">${side}${status}</div>`:''}</div>
     ${!PRINT&&howFor(k)?`<details class="noprint mhow"><summary>How to get this screenshot</summary>${howFor(k)}</details>`:''}
-    <div class="slotbar noprint">${im?`<button data-rm="${id}">Remove picture</button>`:''}<button data-del="J|meas|${id}">Delete box</button>${/^m\d+_/.test(id)?`<button data-isoadd="${id}">+ Add another here</button>`:`<button data-insafter="J|meas|${id}">+ Add one here</button>`}</div></figure>`;
+    <div class="slotbar noprint">${im?`<button data-rm="${id}">Remove picture</button>`:''}<button data-del="J|meas|${id}">Delete box</button>${/^m\d+_/.test(id)?`<button data-isoadd="${id}">+ Add extra screenshot</button>`:`<button data-insafter="J|meas|${id}">+ Add extra screenshot</button>`}</div></figure>`;
 }
 // ---------- read numbers off an analyzer screenshot (Anritsu or Signal Hound) ----------
 const OCRST={};let OCRW=null;
