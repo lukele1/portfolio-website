@@ -607,7 +607,7 @@
   document.addEventListener('input', e => { const i = e.target; if (!i.dataset || !i.dataset.lk) return; const a = lkGet(); a[i.dataset.lk] = i.value; try { localStorage.setItem(LKK, JSON.stringify(a)) } catch (x) {} });
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-lkadd]'); if (!b) return; const a = lkGet(); a.n = Math.max(10, a.n || 0) + 1; try { localStorage.setItem(LKK, JSON.stringify(a)) } catch (x) {} const c = document.getElementById('step-LK'); if (c) c.dataset.sig = ''; leakCard(); });
 
-  // ---------- Fill from the design: drop the AWS design PDF, the Donor Site Information numbers fill the sheet ----------
+  // ---------- Import design: drop the AWS design PDF, the Donor Site Information numbers fill the sheet ----------
   // Values sit on the same line as their label, a bit to the right, so match by position (both bands can be on one page).
   const DSG_LABELS = { mi: 'Distance to Donor Site', erp: 'Donor Site ERP', dlf: 'Downlink Frequency', gd: 'Donor Antenna Gain', dcl: 'Donor Cable & Attenuation Loss',
     weak: ['Weakest Antena Cable Loss', 'Weakest Antenna Cable Loss'], far: 'Far Distance to Server Antenna (Feet)', port: 'Portable Radio Output Power', nch: 'Number of Channels', dlg: 'Downlink Gain', ulg: 'Uplink Gain', ulmax: 'Max Uplink Output Power' };
@@ -670,10 +670,10 @@
       rows.push(`<li><b>${B.name}:</b> ${res.join(' · ') || 'nothing new to fill'}${d.dcl != null ? `<br><small>Design donor cable &amp; attenuation loss: ${d.dcl} dB. Your cable, pad, filters and connectors should add up to about that.</small>` : ''}${d.erp != null ? `<br><small>Tower ERP ${d.erp} dBm goes to the report.</small>` : ''}</li>`); });
     try { localStorage.setItem('ws-design:' + dsgPage(), JSON.stringify({ when: Date.now(), file: r.file, bands: r.bands, models: r.models })); if (r.planIds.length) localStorage.setItem('report-plan-pending', JSON.stringify(r.planIds)); } catch (e) {}
     const eq = [r.models.bda && 'BDA ' + esc(r.models.bda), r.models.donor && 'donor ' + esc(r.models.donor), r.models.svc && 'service antennas ' + esc(r.models.svc)].filter(Boolean).join(', ');
-    if (out) out.innerHTML = `<p class="dsgst"><b>Filled from ${esc(r.file)}</b></p><ul class="dsgl">${rows.join('')}</ul>` + (eq ? `<p class="dsgst"><small>Equipment for the report's Site Info: ${eq}.</small></p>` : '') +
+    if (out) out.innerHTML = `<p class="dsgst"><b>Imported ${esc(r.file)}</b></p><ul class="dsgl">${rows.join('')}</ul>` + (eq ? `<p class="dsgst"><small>Equipment for the report's Site Info: ${eq}.</small></p>` : '') +
       (r.planIds.length ? `<p class="dsgst"><small>Plan set: ${r.planIds.length} pages, added to the report's ERRCS Plan Set the next time you open the report.</small></p>` : '');
   }
-  const dsgBox = () => `<div class="dsgn" tabindex="0"><div class="dsgrow"><button type="button" class="dsgbtn" data-dsgn="pick">Fill from the design (PDF)</button><label class="dsgchk"><input type="checkbox" id="dsgnplan" checked> Add the plan set to the report too</label></div><p class="dsgst"><small>Drop the AWS design here, or tap the button. It fills miles, donor gain, DAS loss, air distance and radio power from the Donor Site Information page, and never types over a number you already put in.</small></p><div id="dsgnout"></div></div>`;
+  const dsgBox = () => `<div class="dsgn" tabindex="0"><div class="dsgrow"><button type="button" class="dsgbtn" data-dsgn="pick">Import design (PDF)</button><label class="dsgchk"><input type="checkbox" id="dsgnplan" checked> Add the plan set to the report too</label></div><p class="dsgst"><small>Drop the AWS design here, or tap the button. It fills miles, donor gain, DAS loss, air distance and radio power from the Donor Site Information page, and never types over a number you already put in.</small></p><div id="dsgnout"></div></div>`;
   const dsgPick = document.createElement('input'); dsgPick.type = 'file'; dsgPick.accept = 'application/pdf,.pdf'; dsgPick.hidden = true;
   dsgPick.onchange = () => { const f = dsgPick.files[0]; dsgPick.value = ''; if (f) dsgGo(f); };
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-dsgn]')) { if (!dsgPick.isConnected) document.body.appendChild(dsgPick); dsgPick.click(); } });
